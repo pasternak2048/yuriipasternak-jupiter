@@ -1,6 +1,6 @@
 # Jupiter Prototype v0.0.1
 
-Approved iteration: v0.12. HTML reference pending upload.
+Approved iteration: v0.12. HTML reference: [Jupiter Prototype v0.0.1](Jupiter-prototype-v0.0.1.html).
 
 ## Visual contract
 Neutral dark and light themes; customizable accent. Cards, mini-player and large artwork: 6 dp radius; small artwork: 4 dp. Preserve circular controls and pills. Official Lucide icons, nominal 24 dp, 2 dp stroke. Verify prototype icons against official assets. Adapt to Android viewport without changing relative layout.
