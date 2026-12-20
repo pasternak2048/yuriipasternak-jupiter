@@ -1,0 +1,4 @@
+# Product baseline
+Offline-first Android and Google TV music player. Shared core, separate UI. Kotlin, Compose, Compose for TV, Media3, Room, MediaStore and Hilt are proposed stack; validate versions before implementation. Local files and embedded metadata are authoritative. No accounts, telemetry, backend or online metadata enrichment. Chromecast is an optional network exception. Local network phone-to-TV playback is proposed.
+Incremental indexing, folder tree, context-specific playback queues, artists, albums, genres, playlists, search, local statistics and recommendations. Dark restrained design, green accent, Lucide-like icons, animated wavy seekbar; Cast only in full player. Approved mockup must be supplied separately.
+First milestone: index 8,000+ tracks, browse and play on mobile; preserve TV architecture. Jupiter is a working name, not legally cleared.
