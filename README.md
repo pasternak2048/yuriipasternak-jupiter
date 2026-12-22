@@ -24,9 +24,13 @@ Built by **Yurii Pasternak** with Kotlin, Jetpack Compose, Room, Hilt and Media3
 
 ## Build and verify
 
-[GitHub Actions](https://github.com/pasternak2048/yuriipasternak-jupiter/actions/workflows/android.yml) builds a debug APK, runs JVM tests and checks lint on pushes and pull requests to `main`, version tags and manual runs. Download the APK from a successful run. CI uses a temporary debug signing key.
+[GitHub Actions](https://github.com/pasternak2048/yuriipasternak-jupiter/actions/workflows/android.yml) builds a debug APK, runs JVM tests and checks lint on pushes and pull requests to `main` and manual runs. CI uses a temporary debug signing key.
 
-Versioning starts at `0.1.0` (code `1`). For each new version, update `versionName` and increment `versionCode` in `app/build.gradle.kts`. After the main build passes, push the matching tag, for example `v0.1.0`. A mismatched tag fails the build.
+### Releases
+
+Download signed APKs from [GitHub Releases](https://github.com/pasternak2048/yuriipasternak-jupiter/releases). After a successful main build, push a version tag such as `v0.1.0`. The [release workflow](.github/workflows/release.yml) takes the version name from the tag and the version code from the workflow run number. It publishes the signed APK, generated notes and `jupiter-update.json` with the APK SHA-256 checksum. Tags like `v0.1.1.qa.1` and `v0.1.1.dev.1` create prereleases.
+
+Signing uses repository secrets `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS` and `KEY_PASSWORD`. Keep the original release key for future updates. The debug and release builds use different signatures.
 
 Use Android Studio’s bundled JDK, the Android SDK with platform 37 and the checked-in Gradle wrapper. Set `ANDROID_HOME` or create a local `local.properties` with `sdk.dir`. Run from the repository root in PowerShell.
 

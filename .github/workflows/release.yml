@@ -1,0 +1,63 @@
+name: Jupiter Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Build & Release APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+      - name: Set version and channel
+        run: |
+          [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(\.(qa|dev)\.[0-9]+)?$ ]] || exit 1
+          echo "CHANNEL=${BASH_REMATCH[2]:-stable}" >> "$GITHUB_ENV"
+          echo "VERSION_NAME=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"
+          echo "VERSION_CODE=$GITHUB_RUN_NUMBER" >> "$GITHUB_ENV"
+      - name: Install Android platform
+        run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37"'
+      - name: Test and lint
+        run: ./gradlew :core:test testDebugUnitTest lintDebug
+      - name: Build and verify signed release
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          export KEYSTORE_PATH="$RUNNER_TEMP/jupiter-release.jks"
+          trap 'rm -f "$KEYSTORE_PATH"' EXIT
+          umask 077
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"
+          unset KEYSTORE_BASE64
+          ./gradlew --no-daemon :app:assembleRelease
+          apk="Jupiter-$GITHUB_REF_NAME.apk"
+          mv app/build/outputs/apk/release/app-release.apk "$apk"
+          signer=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
+          "$signer" verify "$apk"
+          sha=$(sha256sum "$apk" | cut -d' ' -f1)
+          jq -n --arg apk "$apk" --arg sha "$sha" '{
+            schema:1, tag:env.GITHUB_REF_NAME, channel:env.CHANNEL,
+            versionName:env.VERSION_NAME, versionCode:(env.VERSION_CODE|tonumber),
+            apkName:$apk, sha256:$sha
+          }' > jupiter-update.json
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          flags=(--verify-tag --generate-notes)
+          if [[ "$CHANNEL" != stable ]]; then flags+=(--prerelease); fi
+          gh release create "$GITHUB_REF_NAME" "Jupiter-$GITHUB_REF_NAME.apk" jupiter-update.json "${flags[@]}"

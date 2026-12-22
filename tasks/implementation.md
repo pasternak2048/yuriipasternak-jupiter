@@ -1,5 +1,7 @@
 # Implementation
 
+**Release workflow** — Owner requested the Luminote flow and authorized a dedicated signing key. Version tags drive signed APKs, release notes, QA/dev prereleases and a checksum manifest. The first hosted build could not find sdkmanager on PATH. Both workflows now call its Android SDK path directly.
+
 **Android CI** — Owner authorized publishing the workflow and tagging the first passing main build as `v0.1.0`. Debug APK naming uses Gradle output metadata. CI runs JVM tests and lint. The initial lint run flagged a direct queue StateFlow read, replaced with lifecycle-aware collection.
 
 **Publication · 2026-12-22** — Owner authorized commit and push. Updated the English GitHub description and README. Captured Library, Player and Queue from the Pixel with the isolated Compose fixture and synthetic artwork. The opt-in `MobileFlowTest.readmeScreenshots` test passed with instrumentation argument `screenshots=true`.

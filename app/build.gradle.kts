@@ -11,12 +11,21 @@ android {
     defaultConfig {
         applicationId = "com.yp.jupiter"
         targetSdk = 37
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = providers.environmentVariable("VERSION_CODE").orNull?.toInt() ?: 1
+        versionName = providers.environmentVariable("VERSION_NAME").orNull ?: "0.1.0"
         minSdk = 29
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     buildFeatures { compose = true }
+    providers.environmentVariable("KEYSTORE_PATH").orNull?.let { path ->
+        val releaseKey = signingConfigs.create("release") {
+            storeFile = file(path)
+            storePassword = providers.environmentVariable("KEYSTORE_PASSWORD").get()
+            keyAlias = providers.environmentVariable("KEY_ALIAS").get()
+            keyPassword = providers.environmentVariable("KEY_PASSWORD").get()
+        }
+        buildTypes.getByName("release") { signingConfig = releaseKey }
+    }
     // Connected tests uninstall their target. Keep the developer's installed library intact.
     buildTypes.getByName("debug") {
         if (providers.gradleProperty("jupiterIsolatedTest").isPresent) applicationIdSuffix = ".instrumented"
