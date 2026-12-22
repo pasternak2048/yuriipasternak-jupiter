@@ -24,7 +24,7 @@ jobs:
           java-version: '21'
           cache: gradle
       - name: Install Android platform
-        run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37"'
+        run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0"'
       - name: Build, test and lint
         run: ./gradlew --no-daemon :app:assembleDebug :core:test testDebugUnitTest lintDebug
       - name: Verify version and name APK
