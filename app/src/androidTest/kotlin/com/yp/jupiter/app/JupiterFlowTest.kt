@@ -1,0 +1,202 @@
+package com.yp.jupiter.app
+
+import android.content.BroadcastReceiver
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.content.pm.ApplicationInfo
+import android.content.pm.PackageManager
+import android.provider.DocumentsContract
+import android.view.WindowManager
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.test.platform.app.InstrumentationRegistry
+import androidx.lifecycle.Lifecycle
+import androidx.media3.session.MediaController
+import androidx.media3.session.SessionToken
+import com.yp.jupiter.core.PlaybackCommand
+import com.yp.jupiter.core.ScanState
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
+import org.junit.Assert.*
+import org.junit.Assume.assumeTrue
+import org.junit.Rule
+import org.junit.Test
+import java.util.concurrent.TimeUnit
+
+class JupiterFlowTest {
+    @get:Rule val compose = createAndroidComposeRule<MainActivity>()
+
+    @Test fun offlineManifestAndNoPlaybackOnLaunch() {
+        val context = compose.activity
+        val info = context.packageManager.getPackageInfo(context.packageName, PackageManager.GET_PERMISSIONS)
+        val permissions = info.requestedPermissions.orEmpty().toSet()
+        assertFalse("android.permission.INTERNET" in permissions)
+        assertFalse("android.permission.ACCESS_NETWORK_STATE" in permissions)
+        assertEquals(0, context.applicationInfo.flags and ApplicationInfo.FLAG_ALLOW_BACKUP)
+        assertFalse(context.playback.state.value.playing)
+    }
+
+    private fun tap(label: String) {
+        compose.waitUntil(12_000) { compose.onAllNodesWithText(label).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText(label).performClick()
+    }
+
+    @Test fun manualFolderScanToRoomToPlayerAndPausedCheckpoint() {
+        val app = compose.activity
+        assumeTrue(app.packageName == "com.yp.jupiter.instrumented")
+        val stage = InstrumentationRegistry.getArguments().getString("jupiterRestart")
+        val large = InstrumentationRegistry.getArguments().getString("jupiterLibrary") == "8001"
+        val count = if (large) 8001 else 2
+        if (large) compose.runOnUiThread {
+            // Keep only the instrumentation window awake during the long metadata scan.
+            app.window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        }
+        if (stage == "restore") {
+            val saved = runBlocking { app.store.restore() }
+            assertTrue(saved.queue.shuffle && saved.queue.repeat)
+            assertEquals(count, saved.queue.order.size)
+            assertTrue(saved.positionMs >= 500)
+            compose.waitUntil(8_000) { app.playback.state.value.track?.title == "Beta" }
+            val restored = app.playback.state.value
+            assertFalse(restored.playing || restored.playWhenReady)
+            assertEquals(saved.queue, restored.queue)
+            assertEquals(saved.positionMs, restored.positionMs)
+            assertEquals(ScanState.Idle, app.indexer.state.value)
+            assertEquals(2, runBlocking { app.store.statistics.first() }.sumOf { it.starts })
+            return
+        }
+        val fixtureTree = DocumentsContract.buildTreeDocumentUri("com.yp.jupiter.tests.audio", "root")
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val grant = CompletableDeferred<Unit>()
+        app.sendOrderedBroadcast(
+            Intent().setComponent(ComponentName(instrumentation.context.packageName, FixtureProvider.Grant::class.java.name))
+                .putExtra("large", large),
+            null, object : BroadcastReceiver() {
+                override fun onReceive(context: Context, intent: Intent) { grant.complete(Unit) }
+            }, null, 0, null, null,
+        )
+        runBlocking {
+            withTimeout(10_000) {
+                grant.await()
+                assertTrue("Test folder grant failed", app.indexer.addFolder(fixtureTree.toString()))
+                assertTrue(app.indexer.folders.first().single().available)
+                assertEquals(ScanState.Idle, app.indexer.state.value)
+            }
+        }
+        if (runBlocking { app.catalog.tracks.first().isEmpty() }) tap("До сканування")
+        else {
+            compose.onNodeWithContentDescription("Налаштування").performClick()
+            compose.onNodeWithText("Сканувати бібліотеку").performScrollTo().performClick()
+        }
+        compose.waitUntil(5_000) { compose.onAllNodesWithText("Test music").fetchSemanticsNodes().isNotEmpty() }
+        tap("Сканувати бібліотеку")
+        runBlocking {
+            val result = withTimeout(if (large) 420_000 else 10_000L) {
+                app.indexer.state.first { it !is ScanState.Running && it != ScanState.Idle }
+            }
+            assertEquals(ScanState.Complete(count, 0), result)
+            val tracks = app.catalog.tracks.first().filter { it.available }
+            assertEquals(count, tracks.size)
+            assertEquals(listOf("Alpha", "Beta"), tracks.take(2).map { it.title })
+        }
+        tap("До бібліотеки")
+        tap("Треки")
+        tap("Alpha")
+        val client = app.playback
+        compose.waitUntil(12_000) { client.state.value.let { it.playing && it.positionMs >= 500 } }
+        assertEquals("Alpha", client.state.value.track?.title)
+        assertEquals(count, client.state.value.queue.order.size)
+        compose.onNodeWithContentDescription("Пауза").performClick()
+        compose.waitUntil(5_000) { !client.state.value.playing }
+        val saved = runBlocking {
+            withTimeout(5_000) {
+                while (app.store.restore().positionMs < 500) delay(20)
+                app.store.restore()
+            }
+        }
+        assertEquals(client.state.value.queue, saved.queue)
+        assertTrue(saved.positionMs >= 500)
+        assertTrue(requireNotNull(saved.event).listenedMs > 0)
+        assertFalse(saved.event!!.qualified)
+        compose.activityRule.scenario.recreate()
+        compose.waitForIdle()
+        assertFalse(compose.activity.playback.state.value.playing)
+        assertEquals(saved.queue, compose.activity.playback.state.value.queue)
+        val foreground = compose.activity
+        val token = SessionToken(foreground,
+            ComponentName(foreground, "com.yp.jupiter.playback.JupiterService"))
+        val connection = compose.runOnUiThread { MediaController.Builder(foreground, token).buildAsync() }
+        val controller = connection.get(10, TimeUnit.SECONDS)
+        val lockTest = InstrumentationRegistry.getArguments().getString("jupiterLock") == "sleep"
+        val keyguard = foreground.getSystemService(android.app.KeyguardManager::class.java)
+        try {
+            compose.runOnUiThread {
+                assertEquals("Alpha", controller.mediaMetadata.title.toString())
+                assertTrue(controller.hasNextMediaItem())
+                controller.seekToNextMediaItem()
+            }
+            compose.waitUntil(12_000) { client.state.value.let { it.playing && it.track?.title == "Beta" } }
+            compose.activityRule.scenario.moveToState(Lifecycle.State.CREATED)
+            runBlocking {
+                if (lockTest) {
+                    // Opt-in physical test. Never dismiss the keyguard or change lock settings.
+                    android.os.ParcelFileDescriptor.AutoCloseInputStream(
+                        instrumentation.uiAutomation.executeShellCommand("input keyevent KEYCODE_SLEEP")
+                    ).use { it.readBytes() }
+                    withTimeout(15_000) {
+                        while (!keyguard.isKeyguardLocked) delay(100)
+                    }
+                    assertTrue(client.state.value.playing)
+                }
+                withTimeout(8_000) {
+                    val initial = client.state.value.positionMs
+                    client.state.first { it.playing && it.positionMs >= initial + 500 }
+                    instrumentation.runOnMainSync { controller.pause() }
+                    val acknowledged = client.state.first { !it.playing && !it.playWhenReady }
+                    // The final engine position can follow the controller acknowledgement.
+                    kotlinx.coroutines.delay(350)
+                    val paused = client.state.value
+                    assertTrue(!paused.playing && !paused.playWhenReady)
+                    assertTrue(kotlin.math.abs(paused.positionMs - acknowledged.positionMs) <= 250)
+                    kotlinx.coroutines.delay(600)
+                    assertEquals(paused.positionMs, client.state.value.positionMs)
+                    instrumentation.runOnMainSync {
+                        assertEquals("Beta", controller.mediaMetadata.title.toString())
+                        controller.play()
+                    }
+                    client.state.first { it.playing && it.track?.title == "Beta" && it.positionMs >= paused.positionMs + 500 }
+                    if (lockTest) {
+                        instrumentation.runOnMainSync { controller.seekToPreviousMediaItem() }
+                        client.state.first { it.playing && it.track?.title == "Alpha" }
+                        assertTrue(keyguard.isKeyguardLocked)
+                    }
+                    instrumentation.runOnMainSync { controller.pause() }
+                    client.state.first { !it.playing && !it.playWhenReady }
+                    if (lockTest) assertTrue(keyguard.isKeyguardLocked)
+                }
+            }
+        } finally {
+            instrumentation.runOnMainSync { controller.release() }
+            if (!lockTest) compose.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
+        }
+        if (lockTest) return
+        if (stage == "save") {
+            compose.runOnIdle {
+                client.send(PlaybackCommand.ToggleRepeat)
+                client.send(PlaybackCommand.ToggleShuffle)
+            }
+            compose.waitUntil(5_000) { client.state.value.queue.let { it.shuffle && it.repeat } }
+            return
+        }
+        compose.runOnIdle { client.send(PlaybackCommand.Clear) }
+        compose.waitUntil(5_000) { client.state.value.queue.order.isEmpty() }
+    }
+}

@@ -1,6 +1,6 @@
 # Architecture discovery
 
-Status: discovery and independent review complete. Awaiting owner approval. No implementation authorized.
+Status: complete. The owner approved the five-module architecture and initial Media3 implementation. Follow [implementation](implementation.md) for current work.
 Owner: Juno. Galileo designs; Callisto independently reviews.
 
 Read AGENTS.md, docs/product.md, docs/design/DESIGN.md and the approved prototype.
@@ -47,5 +47,5 @@ Callisto must review independently. Return findings and architecture proposal to
 - **Changes** — [Proposed architecture](../docs/architecture.md), [audio evidence and validation plan](../docs/audio-validation.md), [MVP acceptance matrix](../docs/mvp-coverage.md), [ADR-001 and ADR-002](../docs/decisions.md), [verified lessons](../docs/lessons.md) and [glossary](../docs/glossary.md). This file remains the single task record.
 - **Verification** — Reviewed the tracked diff and the three new documents. Checked Markdown rendering, table structure, link targets, prototype fingerprint, tokens, 22 distinct icon names, seven swatches, two audio defaults, duration range and M01–M14 identifiers. Checked the Android and Media3 sources cited in the proposal. Ran `git diff --check` and a separate whitespace check covering new files.
 - **Unverified** — No browser interaction, application build, automated app tests, device playback, audio capture or 8,000-track benchmark. No application code was written.
-- **Blockers to implementation** — Owner decisions on scope and policies, separate spike permission, measured engine feasibility and approval, missing design treatments, and explicit application authorization. No mobile feature was dropped.
-- **Next step** — Request approval of the architecture and proposed validation criteria. If separately authorized, run the isolated audio experiment against an agreed support matrix and return its evidence for engine selection.
+- **Owner decision** — Architecture and implementation authorized. Validation now belongs inside `:playback`. This supersedes the earlier separate experiment proposal.
+- **Next step** — [Implementation and evidence](implementation.md).

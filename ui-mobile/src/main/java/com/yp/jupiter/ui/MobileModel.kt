@@ -1,0 +1,143 @@
+package com.yp.jupiter.ui
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import com.yp.jupiter.core.Catalog
+import com.yp.jupiter.core.Collections
+import com.yp.jupiter.core.Indexer
+import com.yp.jupiter.core.Playback
+import com.yp.jupiter.core.PlaybackCommand
+import com.yp.jupiter.core.PlaylistId
+import com.yp.jupiter.core.Preferences
+import com.yp.jupiter.core.ScanRootId
+import com.yp.jupiter.core.ScanState
+import com.yp.jupiter.core.Track
+import com.yp.jupiter.core.TrackId
+import com.yp.jupiter.core.TrackStats
+import com.yp.jupiter.core.UserSettings
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+
+internal class SearchResults(private val query: String, private val rows: List<Track>) {
+    fun forQuery(current: String): List<Track> = if (query == current) rows else emptyList()
+}
+
+internal class LibraryView(raw: List<Track>) {
+    val tracks = raw.filter { it.available }
+    val byId = raw.associateBy { it.id }
+
+    fun ordered(ids: List<TrackId>) = ids.mapNotNull { byId[it] }
+
+    fun search(text: String): List<Track> {
+        val key = text.trim()
+        return if (key.isEmpty()) tracks else tracks.filter {
+            "${it.title} ${it.artist}".contains(key, ignoreCase = true)
+        }
+    }
+
+    fun shelves(stats: List<TrackStats>, current: TrackId?): List<List<Track>> {
+        val recent = ordered(stats.sortedWith(
+            compareByDescending<TrackStats> { it.lastStartMs }.thenBy { it.track.value },
+        ).map { it.track }).filter { it.available }
+        val popular = stats.filter { it.qualifiedPlays > 0 }
+            .sortedWith(compareByDescending<TrackStats> { it.qualifiedPlays }
+                .thenByDescending { it.lastStartMs }.thenBy { it.track.value })
+        return listOf(
+            (listOfNotNull(byId[current]?.takeIf { it.available }) + recent).distinctBy { it.id }.take(3),
+            recent,
+            tracks.sortedWith(compareByDescending<Track> { it.addedAtMs }.thenByDescending { it.id.value }),
+            ordered(popular.map { it.track }).filter { it.available },
+        )
+    }
+}
+
+/** Only explicit actions start work. Lifecycle changes reattach to the existing streams. */
+class MobileModel(
+    internal val catalog: Catalog,
+    private val collections: Collections,
+    internal val indexer: Indexer,
+    internal val playback: Playback,
+    statistics: Flow<List<TrackStats>>,
+    private val preferences: Preferences,
+) : ViewModel() {
+    companion object {
+        fun factory(
+            catalog: Catalog, collections: Collections, indexer: Indexer,
+            playback: Playback, statistics: Flow<List<TrackStats>>, preferences: Preferences,
+        ) = viewModelFactory {
+            initializer { MobileModel(catalog, collections, indexer, playback, statistics, preferences) }
+        }
+    }
+
+    private val sharing = SharingStarted.WhileSubscribed(5_000)
+    private val settingsWriter = Mutex()
+    internal val settings = preferences.settings.stateIn(viewModelScope, sharing, UserSettings())
+    internal val favorites = collections.favorites.stateIn(viewModelScope, sharing, emptyList())
+    internal val playlists = collections.playlists.stateIn(viewModelScope, sharing, emptyList())
+    internal val folders = indexer.folders.stateIn(viewModelScope, sharing, emptyList())
+    internal val audioGranted = MutableStateFlow<Boolean?>(null)
+    internal val denied = combine(audioGranted, folders, indexer.state) { granted, roots, scan ->
+        (granted == false || (granted == null && scan == ScanState.PermissionRequired)) && roots.none { it.available }
+    }.stateIn(viewModelScope, sharing, false)
+    internal val permissionRequested = MutableStateFlow(false)
+    internal val folderRejected = MutableStateFlow(false)
+    internal val scanAcknowledged = MutableStateFlow(false)
+    internal val writeFailed = MutableStateFlow(false)
+    internal val stats = statistics.stateIn(viewModelScope, sharing, emptyList())
+    internal val library = catalog.tracks.map(::LibraryView).flowOn(Dispatchers.Default)
+        .stateIn(viewModelScope, sharing, LibraryView(emptyList()))
+    internal val query = MutableStateFlow("")
+    @OptIn(ExperimentalCoroutinesApi::class)
+    internal val results = combine(library, query, ::Pair).mapLatest { (items, search) ->
+        SearchResults(search, items.search(search))
+    }.flowOn(Dispatchers.Default).stateIn(viewModelScope, sharing, SearchResults("", emptyList()))
+    internal val shelves = combine(
+        library, stats, playback.state.map { it.track?.id }.distinctUntilChanged(),
+    ) { items, history, current -> items.shelves(history, current) }.flowOn(Dispatchers.Default)
+        .stateIn(viewModelScope, sharing, List(4) { emptyList<Track>() })
+
+    internal fun play(tracks: List<Track>, index: Int = 0, shuffled: Boolean = false) {
+        val selected = tracks.getOrNull(index)?.takeIf { it.available } ?: return
+        val ids = tracks.mapNotNull { it.takeIf(Track::available)?.id }
+        playback.send(PlaybackCommand.Start(ids, ids.indexOf(selected.id), shuffled))
+    }
+
+    private fun write(action: suspend () -> Unit) = viewModelScope.launch {
+        try {
+            action()
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            writeFailed.value = true
+        }
+    }
+
+    internal fun favorite(id: TrackId) = write { collections.toggleFavorite(id) }
+    internal fun addToList(playlist: PlaylistId, id: TrackId) =
+        write { collections.addToPlaylist(playlist, id) }
+    internal fun createPlaylist(name: String) = write { collections.createPlaylist(name) }
+    internal fun addFolder(uri: String) = write {
+        folderRejected.value = !indexer.addFolder(uri)
+        scanAcknowledged.value = true
+    }
+    internal fun removeFolder(id: ScanRootId) = write {
+        indexer.removeFolder(id)
+        scanAcknowledged.value = true
+    }
+    internal fun startScan() {
+        scanAcknowledged.value = false
+        folderRejected.value = false
+        indexer.scan()
+    }
+
+    internal fun update(change: (UserSettings) -> UserSettings) = write {
+        settingsWriter.withLock { preferences.saveSettings(change(preferences.settings.first())) }
+    }
+}

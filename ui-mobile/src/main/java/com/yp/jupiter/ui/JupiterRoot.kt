@@ -1,0 +1,323 @@
+package com.yp.jupiter.ui
+
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalActivity
+import androidx.annotation.StringRes
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.paneTitle
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.core.view.WindowCompat
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.yp.jupiter.core.ScanState
+
+private enum class Tab(@StringRes val title: Int, val icon: ImageVector) {
+    ForYou(R.string.tab_for_you, JupiterIcons.House),
+    Search(R.string.tab_search, JupiterIcons.Search),
+    Library(R.string.tab_library, JupiterIcons.Music),
+    Collection(R.string.tab_collection, JupiterIcons.Heart),
+}
+
+private enum class Entry(@StringRes val title: Int) {
+    Settings(R.string.settings),
+    About(R.string.about),
+    Scan(R.string.scan),
+    Player(R.string.playing),
+    Queue(R.string.queue),
+    Shelf(R.string.tab_for_you),
+    Group(R.string.tab_library),
+    Playlist(R.string.playlist),
+}
+
+@Composable
+fun JupiterRoot(model: MobileModel) {
+    val settings by model.settings.collectAsStateWithLifecycle()
+    val dark = !settings.lightTheme
+    val window = LocalActivity.current?.window
+    SideEffect {
+        if (window != null) {
+            WindowCompat.getInsetsController(window, window.decorView).apply {
+                isAppearanceLightStatusBars = !dark
+                isAppearanceLightNavigationBars = !dark
+            }
+        }
+    }
+    JupiterTheme(dark = dark, accent = Color(settings.accent)) {
+        Surface(modifier = Modifier.fillMaxSize()) {
+            JupiterNavigation(model)
+            RecoveryDialog(model)
+        }
+    }
+}
+
+@Composable
+private fun JupiterNavigation(model: MobileModel) {
+    var tab by rememberSaveable { mutableStateOf(Tab.ForYou) }
+    var entry by rememberSaveable { mutableStateOf<Entry?>(null) }
+    var category by rememberSaveable { mutableStateOf(Category.Artists) }
+    var groupKey by rememberSaveable { mutableStateOf("") }
+    var shelf by rememberSaveable { mutableStateOf(Shelf.Continue) }
+    var playlistId by rememberSaveable { mutableStateOf<Long?>(null) }
+    val screens = rememberSaveableStateHolder()
+    val library by model.library.collectAsStateWithLifecycle()
+    ObserveAudioAccess(model, library)
+    val denied by model.denied.collectAsStateWithLifecycle()
+    val hasMusic = library.tracks.isNotEmpty() && !denied
+    val fullScreen = entry == Entry.Player || entry == Entry.Queue
+    fun acknowledgeScan() {
+        if (entry == Entry.Scan && model.indexer.state.value is ScanState.Complete) {
+            model.scanAcknowledged.value = true
+        }
+    }
+    fun goTo(next: Tab) {
+        acknowledgeScan()
+        tab = next
+        entry = null
+    }
+    fun back() {
+        acknowledgeScan()
+        when (entry) {
+            Entry.Group -> {
+                val parent = groupKey.dropLast(1).substringBeforeLast('/', "")
+                if (category == Category.Folders && parent.isNotEmpty()) groupKey = "$parent/"
+                else entry = null
+            }
+            Entry.Queue -> entry = if (model.playback.state.value.track == null) null else Entry.Player
+            Entry.About -> entry = Entry.Settings
+            null -> goTo(Tab.ForYou)
+            else -> entry = null
+        }
+    }
+    fun openScan() {
+        entry = Entry.Scan
+    }
+    BackHandler(enabled = entry != null || tab != Tab.ForYou) { back() }
+    val title = stringResource(entry?.title ?: tab.title)
+    Column(
+        Modifier
+            .fillMaxSize()
+            .windowInsetsPadding(WindowInsets.safeDrawing.union(WindowInsets(top = 23.dp))),
+    ) {
+        Header(title, onSettings = {
+            acknowledgeScan()
+            entry = Entry.Settings
+        })
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .semantics { paneTitle = title }
+                .padding(horizontal = 20.dp),
+        ) {
+            val page = entry
+            screens.SaveableStateProvider(page?.name ?: tab.name) {
+                when (page) {
+                    Entry.Settings -> Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 18.dp)) {
+                        BackAction { back() }
+                        SettingsScreen(model, ::openScan) { entry = Entry.About }
+                    }
+                    Entry.About -> AboutScreen(::back)
+                    Entry.Scan -> ScanScreen(model, ::back) { goTo(Tab.Library) }
+                    Entry.Player -> PlayerScreen(model, ::back) { entry = Entry.Queue }
+                    Entry.Queue -> QueueScreen(model, library, ::back)
+                    Entry.Group -> GroupScreen(model, library, category, groupKey, ::back) { groupKey = it }
+                    Entry.Shelf -> ShelfScreen(model, shelf, ::back)
+                    Entry.Playlist -> PlaylistScreen(model, library, playlistId, ::back)
+                    null -> when {
+                        tab == Tab.Collection -> CollectionScreen(model) {
+                            screens.removeState(Entry.Playlist.name)
+                            playlistId = it
+                            entry = Entry.Playlist
+                        }
+                        !hasMusic -> Column(Modifier.verticalScroll(rememberScrollState())) {
+                            EmptyLibrary(denied, ::openScan)
+                        }
+                        tab == Tab.ForYou -> HomeScreen(model) {
+                            screens.removeState(Entry.Shelf.name)
+                            shelf = it
+                            entry = Entry.Shelf
+                        }
+                        tab == Tab.Library -> LibraryScreen(model, library, category, { category = it }) {
+                            screens.removeState(Entry.Group.name)
+                            groupKey = it
+                            entry = Entry.Group
+                        }
+                        else -> SearchScreen(model, ::back)
+                    }
+                }
+            }
+        }
+        if (!fullScreen) {
+            if (hasMusic) MiniPlayer(model) {
+                acknowledgeScan()
+                entry = Entry.Player
+            }
+            BottomNavigation(selected = tab.takeIf { entry == null }, onSelect = ::goTo)
+        }
+    }
+}
+
+@Composable
+internal fun ActionIcon(
+    icon: ImageVector,
+    label: String,
+    enabled: Boolean = true,
+    active: Boolean? = null,
+    onClick: () -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    val tint = if (active == true) colors.primary else colors.onSurface
+    Icon(
+        imageVector = icon,
+        contentDescription = label,
+        tint = if (enabled) tint else tint.copy(alpha = 0.45f),
+        modifier = Modifier
+            .size(48.dp)
+            .focusOutline()
+            .clip(MaterialTheme.shapes.medium)
+            .then(
+                if (active != null) Modifier.selectable(active, enabled = enabled, role = Role.Button, onClick = onClick)
+                else Modifier.clickable(enabled = enabled, role = Role.Button, onClick = onClick),
+            )
+            .padding(12.dp),
+    )
+}
+
+@Composable
+private fun Header(title: String, onSettings: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 22.dp, end = 20.dp, bottom = 10.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleLarge,
+            modifier = Modifier.weight(1f).semantics { heading() },
+        )
+        ActionIcon(JupiterIcons.EllipsisVertical, stringResource(R.string.settings), onClick = onSettings)
+    }
+}
+
+@Composable
+internal fun BackAction(@StringRes label: Int = R.string.back, onBack: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .heightIn(min = 48.dp)
+            .focusOutline()
+            .clip(MaterialTheme.shapes.medium)
+            .clickable(role = Role.Button, onClick = onBack)
+            .padding(horizontal = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Icon(JupiterIcons.ChevronLeft, contentDescription = null)
+        Text(stringResource(label), style = MaterialTheme.typography.bodyLarge)
+    }
+}
+
+@Composable
+private fun BottomNavigation(selected: Tab?, onSelect: (Tab) -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    if (colors.outlineVariant != Color.Transparent) HorizontalDivider(color = colors.outlineVariant)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .selectableGroup()
+            .padding(start = 10.dp, end = 10.dp, top = 6.dp, bottom = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Tab.entries.forEach { tab ->
+            val active = selected == tab
+            val color = if (active) colors.primary else colors.onSurface
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .heightIn(min = 48.dp)
+                    .focusOutline()
+                    .clip(MaterialTheme.shapes.medium)
+                    .selectable(
+                        selected = active,
+                        role = Role.Tab,
+                        onClick = { onSelect(tab) },
+                    )
+                    .padding(horizontal = 2.dp, vertical = 5.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Icon(tab.icon, contentDescription = null, tint = color)
+                Text(
+                    text = stringResource(tab.title),
+                    color = color,
+                    style = MaterialTheme.typography.labelSmall,
+                    textAlign = TextAlign.Center,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+internal fun Modifier.focusOutline(): Modifier {
+    var focused by remember { mutableStateOf(false) }
+    val color = MaterialTheme.colorScheme.primary
+    return onFocusChanged { focused = it.isFocused }.drawBehind {
+        if (focused) {
+            val outset = 3.dp.toPx()
+            drawRoundRect(
+                color = color,
+                topLeft = Offset(-outset, -outset),
+                size = Size(size.width + outset * 2, size.height + outset * 2),
+                cornerRadius = CornerRadius(15.dp.toPx()),
+                style = Stroke(2.dp.toPx()),
+            )
+        }
+    }
+}

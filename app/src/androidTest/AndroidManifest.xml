@@ -1,0 +1,10 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <receiver android:name="com.yp.jupiter.app.FixtureProvider$Grant" android:exported="true" />
+        <provider
+            android:name="com.yp.jupiter.app.FixtureProvider"
+            android:authorities="com.yp.jupiter.tests.audio"
+            android:exported="false"
+            android:grantUriPermissions="true" />
+    </application>
+</manifest>

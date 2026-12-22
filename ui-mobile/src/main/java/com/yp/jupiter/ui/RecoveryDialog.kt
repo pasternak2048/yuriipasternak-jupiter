@@ -1,0 +1,73 @@
+package com.yp.jupiter.ui
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.yp.jupiter.core.EntryId
+import com.yp.jupiter.core.PlaybackCommand
+import com.yp.jupiter.core.PlaybackFailure
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+
+private data class Problem(val reason: PlaybackFailure, val entry: EntryId?, val canSkip: Boolean)
+
+@Composable
+internal fun RecoveryDialog(model: MobileModel) {
+    val player = model.playback
+    val problem by remember(player) {
+        player.state.map { state ->
+            state.failure?.let { reason ->
+                val queue = state.queue
+                val skip = queue.order.size > 1 && (queue.repeat || queue.current != queue.order.last())
+                Problem(reason, queue.current, skip)
+            }
+        }.distinctUntilChanged()
+    }.collectAsStateWithLifecycle(initialValue = null)
+    val writeFailed by model.writeFailed.collectAsStateWithLifecycle()
+    val issue = if (writeFailed) Problem(PlaybackFailure.STORAGE, null, false) else problem
+    var dismissed by rememberSaveable(issue) { mutableStateOf(false) }
+    if (issue == null || dismissed) return
+    fun dismiss() {
+        if (writeFailed) model.writeFailed.value = false else dismissed = true
+    }
+    val title = if (issue.reason == PlaybackFailure.STORAGE) R.string.save_error else R.string.playback_error
+    val hint = when (issue.reason) {
+        PlaybackFailure.UNAVAILABLE -> R.string.unavailable
+        PlaybackFailure.UNSUPPORTED -> R.string.unsupported
+        else -> R.string.try_again
+    }
+    val canRetry = issue.entry != null && issue.reason != PlaybackFailure.CONFLICT && issue.reason != PlaybackFailure.STORAGE
+    ThemedDialog(stringResource(title), ::dismiss) {
+        Column(
+            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Icon(JupiterIcons.CircleAlert, null, Modifier.size(48.dp), tint = MaterialTheme.colorScheme.primary)
+            Text(stringResource(hint), Modifier.padding(vertical = 12.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (canRetry) {
+                TextButton(onClick = {
+                    dismiss()
+                    issue.entry?.let { player.send(PlaybackCommand.Select(it)) }
+                }) { Text(stringResource(R.string.retry)) }
+                if (issue.canSkip) {
+                    TextButton(onClick = {
+                        dismiss()
+                        player.send(PlaybackCommand.Next)
+                    }) { Text(stringResource(R.string.skip)) }
+                }
+            }
+            TextButton(onClick = ::dismiss) { Text(stringResource(R.string.close)) }
+        }
+    }
+}

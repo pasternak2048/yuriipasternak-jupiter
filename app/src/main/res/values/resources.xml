@@ -1,0 +1,7 @@
+<resources>
+    <string name="app_name" translatable="false">Jupiter</string>
+    <style name="Theme.Jupiter" parent="android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#0b0c0e</item>
+        <item name="android:colorAccent">#43e879</item>
+    </style>
+</resources>

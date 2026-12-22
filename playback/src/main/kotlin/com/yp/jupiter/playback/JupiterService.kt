@@ -1,0 +1,79 @@
+package com.yp.jupiter.playback
+
+import android.app.PendingIntent
+import android.os.Process
+import android.os.SystemClock
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.session.MediaSession
+import androidx.media3.session.MediaSessionService
+import androidx.media3.session.SessionCommands
+import com.google.common.util.concurrent.Futures
+import com.yp.jupiter.core.Catalog
+import com.yp.jupiter.core.PlaybackStore
+import com.yp.jupiter.core.Preferences
+import com.yp.jupiter.core.SourceResolver
+import dagger.hilt.android.AndroidEntryPoint
+import javax.inject.Inject
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+
+@UnstableApi
+@AndroidEntryPoint
+internal class JupiterService : MediaSessionService() {
+    @Inject lateinit var client: PlaybackClient
+    @Inject lateinit var catalog: Catalog
+    @Inject lateinit var resolver: SourceResolver
+    @Inject lateinit var store: PlaybackStore
+    @Inject lateinit var preferences: Preferences
+    @Inject lateinit var renderer: ExoEngine
+
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private lateinit var coordinator: PlaybackCoordinator
+    private lateinit var session: MediaSession
+    private lateinit var player: SessionPlayer
+
+    override fun onCreate() {
+        super.onCreate()
+        val focus = AudioFocus(this) { coordinator.focusChanged(it) }
+        player = SessionPlayer({ client.commands.trySend(it) }) { coordinator.setPlaying(it) }
+        val builder = MediaSession.Builder(this, player)
+            .setCallback(object : MediaSession.Callback {
+                override fun onConnectAsync(
+                    session: MediaSession, controller: MediaSession.ControllerInfo,
+                ) = Futures.immediateFuture(
+                    if (!allowed(controller)) MediaSession.ConnectionResult.reject()
+                    else MediaSession.ConnectionResult.AcceptedResultBuilder(session, controller)
+                        .setAvailableSessionCommands(SessionCommands.EMPTY)
+                        .build()
+                )
+            })
+        packageManager.getLaunchIntentForPackage(packageName)?.let {
+            builder.setSessionActivity(PendingIntent.getActivity(this, 0, it, PendingIntent.FLAG_IMMUTABLE))
+        }
+        session = builder.build()
+        coordinator = PlaybackCoordinator(
+            scope, renderer, catalog, resolver, store, preferences, focus::acquire, focus::abandon,
+            SystemClock::elapsedRealtime,
+        ) { state, intent ->
+            client.publish(state)
+            player.publish(state, intent)
+        }
+        coordinator.start(client.commands)
+    }
+
+    private fun allowed(controller: MediaSession.ControllerInfo) =
+        controller.uid == Process.myUid() || controller.isTrusted
+
+    override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? =
+        session.takeIf { allowed(controllerInfo) }
+
+    override fun onDestroy() {
+        coordinator.close()
+        scope.cancel()
+        session.release()
+        player.release()
+        super.onDestroy()
+    }
+}

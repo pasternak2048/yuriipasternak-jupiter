@@ -1,4 +1,38 @@
-# Jupiter agent kit
-Extract into the new repository root, including hidden .codex files. Merge rather than overwrite existing configuration. Open a new Codex session.
-First prompt: Act as Juno. Validate custom agent discovery and configuration against this Codex version. Report readiness without implementing the app.
-Juno is the primary persona; its optional custom agent is for bounded planning. Five specialists are available on demand. The two-subagent limit is an instruction, not a runtime-enforced setting. No fixed model IDs or credentials. TOML syntax and ZIP integrity checked; actual discovery/spawning must be tested locally. Instructions do not constitute sandbox isolation. Approved UI image not bundled.
+# Jupiter
+
+Jupiter is an offline music player for Android 10 and later. Browse your own music by folder, artist, album or genre. Your playlists, listening history and playback position stay on your device. No account, ads or analytics.
+
+<p align="center">
+  <img src="docs/screenshots/library.png" width="31%" alt="Light theme showing the local music library and mini-player">
+  <img src="docs/screenshots/player.png" width="31%" alt="Dark player with cover art and playback controls">
+  <img src="docs/screenshots/queue.png" width="31%" alt="Playback queue with the current track highlighted">
+</p>
+
+*Captured on a Pixel 9a using sample tracks and original test artwork. The interface is in Ukrainian.*
+
+## Features
+
+- Scan local music and selected folders. Play a folder in filename order.
+- Search tracks and artists, save favorites and create playlists.
+- Edit the queue, control background playback and resume where you stopped.
+- Choose gapless playback or a 1–12 second crossfade. Crossfade takes priority when both are enabled.
+- Switch between light and dark themes and choose an accent color.
+
+Jupiter is in active development. [Audio validation](docs/audio-validation.md) is ongoing across formats and output devices.
+
+Built by **Yurii Pasternak** with Kotlin, Jetpack Compose, Room, Hilt and Media3. See the [product scope](docs/product.md), [architecture](docs/architecture.md), [design](docs/design/DESIGN.md) and [implementation record](tasks/implementation.md).
+
+## Build and verify
+
+Use Android Studio’s bundled JDK, the Android SDK with platform 37 and the checked-in Gradle wrapper. Set `ANDROID_HOME` or create a local `local.properties` with `sdk.dir`. Run from the repository root in PowerShell.
+
+```powershell
+.\gradlew.bat :app:assembleDebug :core:test testDebugUnitTest lintDebug
+.\gradlew.bat :data-local:connectedDebugAndroidTest :ui-mobile:connectedDebugAndroidTest :playback:connectedDebugAndroidTest --no-parallel
+.\gradlew.bat -PjupiterIsolatedTest :app:connectedDebugAndroidTest
+.\gradlew.bat -PjupiterIsolatedTest "-Pandroid.testInstrumentationRunnerArguments.jupiterLibrary=8001" :app:connectedDebugAndroidTest
+```
+
+The connected tests need an unlocked Android device. The app test uses the same app with an isolated debug application ID so Gradle can remove it without disturbing an installed Jupiter library. Always include `-PjupiterIsolatedTest` for this test. Its document provider serves two silent WAV files. Default playback tests mute their own outputs. [Audio validation](docs/audio-validation.md) distinguishes decoded signal checks from calibrated route measurements.
+
+To use the regular debug build, run `.\gradlew.bat :app:installDebug`, open Jupiter and start a manual scan. Grant audio access for MediaStore or choose a local folder. Scanning and playback require no account or network service.

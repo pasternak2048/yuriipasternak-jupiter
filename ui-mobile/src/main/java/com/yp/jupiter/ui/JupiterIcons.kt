@@ -1,0 +1,101 @@
+package com.yp.jupiter.ui
+
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.PathParser
+import androidx.compose.ui.unit.dp
+
+/**
+ * Lucide 0.456.0 from Jupiter-prototype-v0.0.1.html. SVG primitives are expressed
+ * as equivalent paths. The license ships in assets/licenses/lucide-0.456.0.txt.
+ */
+internal object JupiterIcons {
+    // Additional Lucide list glyph for the queue shortcut.
+    val ListIcon by icon("list", "M8 6h13", "M8 12h13", "M8 18h13", "M3 6h.01", "M3 12h.01", "M3 18h.01")
+    val ArrowUp by icon("arrow-up", "m5 12 7-7 7 7", "M12 19V5")
+    val Check by icon("check", "M20 6 9 17l-5-5")
+    val ChevronLeft by icon("chevron-left", "m15 18-6-6 6-6")
+    val ChevronRight by icon("chevron-right", "m9 18 6-6-6-6")
+    val CircleAlert by icon("circle-alert", circle(12, 12, 10), "M12 8L12 12", "M12 16L12.01 16")
+    val EllipsisVertical by icon("ellipsis-vertical", circle(12, 12, 1), circle(12, 5, 1), circle(12, 19, 1))
+    val Folder by icon(
+        "folder",
+        "M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z",
+    )
+    val Heart by icon(
+        "heart",
+        "M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z",
+    )
+    val House by icon(
+        "house",
+        "M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8",
+        "M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z",
+    )
+    val LockKeyhole by icon(
+        "lock-keyhole",
+        circle(12, 16, 1),
+        "M5 10H19a2 2 0 0 1 2 2V20a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V12a2 2 0 0 1 2-2Z",
+        "M7 10V7a5 5 0 0 1 10 0v3",
+    )
+    val Music by icon("music", "M9 18V5l12-2v13", circle(6, 18, 3), circle(18, 16, 3))
+    val Pause by icon(
+        "pause",
+        "M15 4H17a1 1 0 0 1 1 1V19a1 1 0 0 1-1 1H15a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1Z",
+        "M7 4H9a1 1 0 0 1 1 1V19a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1Z",
+    )
+    val Play by icon("play", "M6 3 20 12 6 21 6 3Z")
+    val Plus by icon("plus", "M5 12h14", "M12 5v14")
+    val RefreshCw by icon(
+        "refresh-cw",
+        "M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8",
+        "M21 3v5h-5",
+        "M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16",
+        "M8 16H3v5",
+    )
+    val Repeat by icon(
+        "repeat",
+        "m17 2 4 4-4 4",
+        "M3 11v-1a4 4 0 0 1 4-4h14",
+        "m7 22-4-4 4-4",
+        "M21 13v1a4 4 0 0 1-4 4H3",
+    )
+    val Search by icon("search", circle(11, 11, 8), "m21 21-4.3-4.3")
+    val Shuffle by icon(
+        "shuffle",
+        "M2 18h1.4c1.3 0 2.5-.6 3.3-1.7l6.1-8.6c.7-1.1 2-1.7 3.3-1.7H22",
+        "m18 2 4 4-4 4",
+        "M2 6h1.9c1.5 0 2.9.9 3.6 2.2",
+        "M22 18h-5.9c-1.3 0-2.6-.7-3.3-1.8l-.5-.8",
+        "m18 14 4 4-4 4",
+    )
+    val SkipBack by icon("skip-back", "M19 20 9 12 19 4 19 20Z", "M5 19L5 5")
+    val SkipForward by icon("skip-forward", "M5 4 15 12 5 20 5 4Z", "M19 5L19 19")
+    val UserRound by icon("user-round", circle(12, 8, 5), "M20 21a8 8 0 0 0-16 0")
+    val X by icon("x", "M18 6 6 18", "m6 6 12 12")
+
+    private fun circle(cx: Int, cy: Int, r: Int) =
+        "M${cx - r} $cy a$r $r 0 1 0 ${2 * r} 0 a$r $r 0 1 0 -${2 * r} 0Z"
+
+    private fun icon(name: String, vararg paths: String) = lazy {
+        val builder = ImageVector.Builder(
+            name = name,
+            defaultWidth = 24.dp,
+            defaultHeight = 24.dp,
+            viewportWidth = 24f,
+            viewportHeight = 24f,
+        )
+        paths.forEach { path ->
+            builder.addPath(
+                pathData = PathParser().parsePathString(path).toNodes(),
+                stroke = SolidColor(Color.Black),
+                strokeLineWidth = 2f,
+                strokeLineCap = StrokeCap.Round,
+                strokeLineJoin = StrokeJoin.Round,
+            )
+        }
+        builder.build()
+    }
+}

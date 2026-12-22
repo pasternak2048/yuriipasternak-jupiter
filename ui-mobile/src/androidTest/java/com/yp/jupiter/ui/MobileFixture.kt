@@ -1,0 +1,82 @@
+package com.yp.jupiter.ui
+
+import com.yp.jupiter.core.*
+import com.yp.jupiter.core.Collections
+import kotlinx.coroutines.flow.MutableStateFlow
+
+internal class MobileFixture : Catalog, Collections, Preferences, Indexer {
+    override val tracks = MutableStateFlow(emptyList<Track>())
+    override val favorites = MutableStateFlow(emptyList<TrackId>())
+    override val playlists = MutableStateFlow(emptyList<Playlist>())
+    override val settings = MutableStateFlow(UserSettings())
+    override val folders = MutableStateFlow(emptyList<ScanRoot>())
+    override val state = MutableStateFlow<ScanState>(ScanState.Idle)
+    val statistics = MutableStateFlow(emptyList<TrackStats>())
+    val playbackState = MutableStateFlow(PlaybackState())
+    val commands = mutableListOf<PlaybackCommand>()
+    var starts = 0
+    private val policy = QueuePolicy()
+    private val playback = object : Playback {
+        override val state = playbackState
+        override fun connect() = Unit
+        override fun disconnect() = Unit
+
+        override fun send(command: PlaybackCommand) {
+            commands += command
+            val before = state.value
+            val queue = policy.edit(before.queue, command) ?: before.queue
+            val current = tracks.value.firstOrNull { it.id == queue.currentTrack }
+            state.value = before.copy(
+                track = current, queue = queue,
+                playing = when (command) {
+                    is PlaybackCommand.Start, is PlaybackCommand.Select -> true
+                    PlaybackCommand.Toggle -> !before.playing
+                    PlaybackCommand.Clear -> false
+                    else -> before.playing
+                },
+                positionMs = if (command is PlaybackCommand.Seek) command.positionMs else before.positionMs,
+                failure = null,
+            )
+        }
+    }
+    val model = MobileModel(this, this, this, playback, statistics, this)
+
+    override suspend fun track(id: TrackId) = tracks.value.firstOrNull { it.id == id }
+    var covers: Map<TrackId, ByteArray> = emptyMap()
+    override suspend fun artwork(id: TrackId, maxPixels: Int): ByteArray? = covers[id]
+    override suspend fun toggleFavorite(id: TrackId) {
+        favorites.value = if (id in favorites.value) favorites.value - id else favorites.value + id
+    }
+
+    override suspend fun createPlaylist(name: String): Boolean {
+        if (!validName(name, playlists.value)) return false
+        playlists.value += Playlist(PlaylistId(playlists.value.size + 1L), name.trim(), emptyList())
+        return true
+    }
+
+    override suspend fun addToPlaylist(playlist: PlaylistId, track: TrackId): Boolean {
+        val item = playlists.value.firstOrNull { it.id == playlist } ?: return false
+        if (track in item.tracks) return false
+        playlists.value = playlists.value.map {
+            if (it.id == playlist) it.copy(tracks = it.tracks + track) else it
+        }
+        return true
+    }
+
+    override suspend fun saveSettings(settings: UserSettings) {
+        this.settings.value = settings
+    }
+
+    override fun scan() {
+        starts++
+        state.value = ScanState.Running(0, 10)
+    }
+    override fun cancel() { state.value = ScanState.Cancelled }
+    override suspend fun addFolder(treeUri: String): Boolean {
+        folders.value += ScanRoot(ScanRootId(treeUri), "Music", true)
+        return true
+    }
+    override suspend fun removeFolder(id: ScanRootId) {
+        folders.value = folders.value.filterNot { it.id == id }
+    }
+}

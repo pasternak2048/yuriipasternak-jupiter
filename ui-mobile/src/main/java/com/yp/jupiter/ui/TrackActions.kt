@@ -1,0 +1,169 @@
+package com.yp.jupiter.ui
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.yp.jupiter.core.PlaybackCommand
+import com.yp.jupiter.core.Playlist
+import com.yp.jupiter.core.Track
+import java.text.Normalizer
+
+@Composable
+internal fun ThemedDialog(
+    title: String,
+    onDismiss: () -> Unit,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Dialog(onDismissRequest = onDismiss) {
+        Surface(shape = MaterialTheme.shapes.small, color = MaterialTheme.colorScheme.surfaceContainer) {
+            Column(Modifier.fillMaxWidth().padding(18.dp)) {
+                Text(
+                    title, style = MaterialTheme.typography.titleMedium, maxLines = 2,
+                    modifier = Modifier.padding(bottom = 12.dp).semantics { heading() },
+                )
+                content()
+            }
+        }
+    }
+}
+
+internal fun validName(name: String, playlists: List<Playlist>): Boolean {
+    fun key(s: String) = Normalizer.normalize(s.trim(), Normalizer.Form.NFC).lowercase()
+    val normalized = key(name)
+    return normalized.isNotEmpty() && normalized != "улюблені" && normalized != "favorites" &&
+        playlists.none { key(it.name) == normalized }
+}
+
+@Composable
+internal fun NewPlaylist(model: MobileModel, playlists: List<Playlist>, onDismiss: () -> Unit) {
+    var name by rememberSaveable { mutableStateOf("") }
+    ThemedDialog(stringResource(R.string.playlist_name), onDismiss) {
+        Column(Modifier.verticalScroll(rememberScrollState())) {
+            OutlinedTextField(
+                name, { name = it }, Modifier.fillMaxWidth(), singleLine = true,
+                label = { Text(stringResource(R.string.playlist_name)) },
+                isError = name.isNotEmpty() && !validName(name, playlists),
+            )
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                CancelButton(onDismiss)
+                TextButton(enabled = validName(name, playlists), onClick = {
+                    model.createPlaylist(name.trim())
+                    onDismiss()
+                }) {
+                    Text(stringResource(R.string.create))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CancelButton(onDismiss: () -> Unit) {
+    TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
+}
+
+private enum class Prompt { Actions, Add, Info, Create }
+
+@Composable
+internal fun TrackActions(model: MobileModel, track: Track, onDismiss: () -> Unit) {
+    var prompt by rememberSaveable(track.id.value) { mutableStateOf(Prompt.Actions) }
+    val favorites by model.favorites.collectAsStateWithLifecycle()
+    val playlists by model.playlists.collectAsStateWithLifecycle()
+    fun enqueue(next: Boolean) {
+        model.playback.send(PlaybackCommand.Enqueue(track.id, next))
+        onDismiss()
+    }
+    when (prompt) {
+        Prompt.Actions -> ThemedDialog(track.title, onDismiss) {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                DialogAction(stringResource(R.string.favorite), checked = track.id in favorites) {
+                    model.favorite(track.id)
+                    onDismiss()
+                }
+                DialogAction(stringResource(R.string.play_next), enabled = track.available) { enqueue(next = true) }
+                DialogAction(stringResource(R.string.append), enabled = track.available) { enqueue(next = false) }
+                DialogAction(stringResource(R.string.add_to_playlist)) { prompt = Prompt.Add }
+                DialogAction(stringResource(R.string.track_info)) { prompt = Prompt.Info }
+                CancelButton(onDismiss)
+            }
+        }
+        Prompt.Add -> ThemedDialog(stringResource(R.string.add_to_playlist), onDismiss) {
+            LazyColumn(Modifier.weight(1f, fill = false)) {
+                items(playlists, key = { it.id.value }) { list ->
+                    val included = track.id in list.tracks
+                    DialogAction(list.name, checked = included, enabled = !included) {
+                        model.addToList(list.id, track.id)
+                        onDismiss()
+                    }
+                }
+                item { DialogAction(stringResource(R.string.new_playlist)) { prompt = Prompt.Create } }
+            }
+            CancelButton(onDismiss)
+        }
+        Prompt.Create -> NewPlaylist(model, playlists) { prompt = Prompt.Add }
+        Prompt.Info -> TrackInfo(track, onDismiss)
+    }
+}
+
+@Composable
+private fun DialogAction(
+    label: String,
+    checked: Boolean = false,
+    enabled: Boolean = true,
+    onClick: () -> Unit,
+) {
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 48.dp).focusOutline().semantics { selected = checked }
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(label, Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurface.copy(alpha = if (enabled) 1f else 0.6f))
+        if (checked) Icon(JupiterIcons.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+    }
+}
+
+@Composable
+private fun TrackInfo(track: Track, onDismiss: () -> Unit) {
+    ThemedDialog(stringResource(R.string.track_info), onDismiss) {
+        Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
+            Text(track.title, fontWeight = FontWeight.Bold)
+            InfoLine(R.string.artist, track.artistLabel())
+            InfoLine(R.string.album, track.album)
+            InfoLine(R.string.album_artist, track.albumArtist)
+            InfoLine(R.string.genre, track.genre)
+            InfoLine(R.string.folder, track.folder)
+            InfoLine(R.string.type, track.mimeType)
+            if (track.durationMs > 0) InfoLine(R.string.duration, timeLabel(track.durationMs))
+            if (track.discNumber > 0) InfoLine(R.string.disc_number, track.discNumber.toString())
+            if (track.trackNumber > 0) InfoLine(R.string.track_number, track.trackNumber.toString())
+        }
+        TextButton(onClick = onDismiss) { Text(stringResource(R.string.close)) }
+    }
+}
+
+@Composable
+private fun InfoLine(label: Int, text: String) {
+    if (text.isBlank()) return
+    Text(
+        stringResource(label), Modifier.padding(top = 10.dp),
+        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    Text(text)
+}

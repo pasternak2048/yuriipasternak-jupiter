@@ -1,6 +1,13 @@
 # Verified lessons
 Record reusable lessons with task ID and evidence.
 
+## 2026-12-21 · [implementation](../tasks/implementation.md)
+
+- **Separate observations from acceptance.** A decoded frame count can match the reference while a missing intro is replaced by trailing padding. The nonzero Opus diagnostic exposed this on the Pixel. Inspect the actual join as well as total duration.
+- **Keep app tests isolated.** Connected testing removes its app at the end. Use the isolated application ID and a private document provider. The provider runs in a separate test process without the target app's Kotlin libraries.
+- **Check the exact device toolchain.** On API 37 the initial Compose test setup failed before the first interaction. The explicit Espresso 3.7.0 dependency and application-context resource lookup allowed all nine UI cases to finish.
+- **Time playback events when sampled.** Capture the listening clock and playing flag before queueing a tick. Otherwise a Room suspension can make a queued tick count silence after a stop. The delayed-checkpoint regression holds the write for 12 s after 300 ms of playback.
+
 ## 2026-12-20 · [architecture-discovery](../tasks/architecture-discovery.md)
 
 These are source checks. Device behavior remains unmeasured.

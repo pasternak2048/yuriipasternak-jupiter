@@ -1,6 +1,52 @@
 # Audio engine decision and validation plan
 
-**Proposed · 2026-12-20 · no runtime results.** Both gapless and adjustable crossfade are mandatory. Approving [the architecture](architecture.md) leaves the engine open. A disposable, offline measurement harness needs separate authorization before application implementation.
+**Integrated validation · 2026-12-22 · preliminary device evidence.** The owner authorized Media3/ExoPlayer inside `:playback`. Both gapless and adjustable crossfade are mandatory. Keep rendering replaceable until the required cases pass.
+
+## Pixel 9a diagnostics
+
+Android 17, API 37, Media3 1.11.1. Tests exercised real decoders and AudioTrack under an output wrapper that sets zero gain. No system volume change, microphone or music permission was required. Reported frame counts refer to PCM accepted by the outputs. External acoustic continuity, absolute gains after mixing and audible Bluetooth output remain unverified.
+
+- **Sequential path.** Independent FFmpeg decoding confirmed 30,720 frames for each half at 48 kHz. Initial traces had 431 extra samples with a final MP3 and 648 extra per Ogg Opus stream. The adapter now handles declared MP3 padding on final drain and the Ogg granule endpoint. After correction, targeted pairs met the one-frame total-length tolerance. Lossless comparisons include one Media3 startup ramp. The short three-item repeat chain originally restarted its sink. Reducing the target PCM buffer from 500 to 200 ms delivered all 92,160 frames through one output on this phone.
+- **Opus discontinuities.** A 200 ms start originally lost 648 frames of content and added the same amount of padding. Seeking to 320 ms lost 2,880 frames. The revised extractor, renderer and sink passed paused restore at 200 ms and live seeks at 320 and 327 ms into FLAC. The test checks total length, the last 20 ms of Opus against the source and the entire FLAC successor. Recheck decoder recreation cost and time origins on other devices and every Media3 upgrade.
+- **Two outputs.** The original media-position trigger measured approximately 720, 4,720 and 11,760 ms of overlap for the 1, 5 and 12 second cases. Both submission and startup contributed. Using the outgoing startup delay alone overcorrected by about 40 ms. Changing the platform start threshold did not remove that error and was discarded. The revised scheduling estimate uses advancing timestamps, observed output cadence and the actual prefill interval. It falls back to media positions without reliable timing. Re-evaluate after route changes, pauses and seeks.
+- **Alternative.** If independent captures fail the timing gates, move concatenation and overlap onto a single sample clock using the bounded PCM path below. This removes separate sink startup and gain timing from the join. It adds resampling, decoder scheduling, buffering and power risks. Keep the service, session, queue and contracts unchanged. No separate app is required.
+
+### Muted speaker timing diagnostics
+
+Pixel 9a, API 37, route type 2, mono PCM16 at 48 kHz. One run per setting in the final prefill comparison. The single-output gapless control had zero observed underruns and a handoff 31.57 ms after its expected boundary. The paired tests used 3, 11 and 25 second halves respectively. Values below are derived from [AudioTrack timestamps](https://developer.android.com/reference/android/media/AudioTrack#getTimestamp(android.media.AudioTimestamp)) via [Measure-EngineRoute.ps1](../playback/src/androidTest/Measure-EngineRoute.ps1).
+
+| Requested overlap | Estimated overlap | Handoff after estimated onset | Largest anchor spread | Observed underruns |
+| --- | --- | --- | --- | --- |
+| 1,000 ms | 999.94 ms | 5.26 ms | 0.93 ms | 0 |
+| 5,000 ms | 4,999.97 ms | 8.55 ms | 2.87 ms | 0 |
+| 12,000 ms | 11,999.99 ms | 5.68 ms | 3.40 ms | 0 |
+
+The displayed precision is computational. The differences from target are smaller than the observed timestamp spread. A single trial cannot establish repeatability, p95 error, click-free playback, final mix gain or acoustic alignment. The cadence estimate is a heuristic based on the common divisor of observed frame steps. Test other routes and OEMs before relying on it.
+
+**Handoff correction.** The incoming media clock could run 106.74 ms ahead of estimated playback. The engine now uses predicted onset until the first advancing timestamp. The next three muted runs produced the following values. Positive overlap error means B started early.
+
+| Target | Overlap error | Handoff skew | Reported position minus estimated elapsed | Startup A / B |
+| --- | --- | --- | --- | --- |
+| 1 s | +40.03 ms | +16.49 ms | −0.49 ms | 236.38 / 155.35 ms |
+| 5 s | −0.08 ms | +3.92 ms | −0.92 ms | 221.99 / 180.82 ms |
+| 12 s | −0.06 ms | +6.01 ms | −1.01 ms | 226.54 / 185.26 ms |
+
+There were zero observed underruns. In the 1 s trial startup times differed by 81.03 ms, roughly twice the cycle allowed for by the estimate. Keep this observation separate from subsequent repetitions.
+
+**Repeated 1 s fade, 2026-12-22.** Both settings on, 30 fresh muted instrumentation runs, the same Pixel and speaker route. The test compared the PCM submitted on each deck with its expected samples and observed zero underruns. The earlier 40.03 ms error did not recur. This batch covers one setting and one device. The anchor spread exceeds the measured overlap errors, so these estimates cannot establish sub-millisecond accuracy.
+
+| Absolute value (ms) | p50 | p95 | Maximum |
+| --- | --- | --- | --- |
+| Estimated overlap error | 0.06 | 0.22 | 0.23 |
+| Handoff skew | 6.27 | 9.94 | 10.56 |
+| Position error | 0.68 | 1.21 | 1.24 |
+| Anchor spread | 1.08 | 2.86 | 8.55 |
+
+**Mode controls.** One further muted trial per remaining combination passed the submitted PCM comparison. Gapless alone and both off used the sequential path, with absolute handoff skews of 32.81 and 31.14 ms respectively. Crossfade alone at 1 s had 0.02 ms absolute estimated overlap error and 4.80 ms handoff skew. All three reported zero underruns. A sequential handoff skew measures the metadata timing, not a silent gap.
+
+**Longer fades, Pixel 9a, 2026-12-22.** Three muted 5 s trials measured 5,000.11, 4,999.89 and 5,040.02 ms. The last trial had 245.59 / 164.14 ms startup delays, repeating the roughly 81 ms differential of the earlier 1 s outlier. A single 12 s trial had 0.05 ms absolute overlap error. All four showed zero underruns. Investigate startup variability before accepting the two-output scheduler. These samples are insufficient for a p95 decision.
+
+**Bluetooth A2DP, Pixel 9a, 2026-12-22.** Route type 8 on all four muted split runs, zero reported underruns. The gapless control passed submitted PCM comparison with 29.66 ms absolute metadata handoff skew. Absolute estimated overlap errors for 1/5/12 s were 0.01/0.17/0.04 ms respectively. One trial each. Output timestamps cannot verify sound after Bluetooth encoding, transmission or speaker buffering.
 
 ## What the sources establish
 
@@ -19,7 +65,7 @@
 
 Prefer the least complex candidate passing the whole approved matrix. A fallback that skips an eligible fade or drops gapless on a required transition fails that cell. If both fail, return traces and alternatives for a decision. No switch to a reduced MVP.
 
-## Proposed behavior for approval
+## Transition policy
 
 The [prototype](design/Jupiter-prototype-v0.0.1.html) lines 32 and 42 start both switches on at 5 seconds. Store the independent booleans and integer 1–12 s value. At each automatic boundary resolve one operation.
 
@@ -37,11 +83,28 @@ The [prototype](design/Jupiter-prototype-v0.0.1.html) lines 32 and 42 start both
 - **Publish once.** When the estimate crosses that marker during playback, update logical current, position anchor, session metadata and play ID together, even on a one-item repeat. Match events by plan generation. Use external capture to bound estimation error, including paths without sink access. A becomes a fading tail. Its end cannot advance the queue. Settings during overlap apply to the next pair.
 - **Pending output.** If an edit or seek arrives between submission and the handoff callback, first reconcile the presentation estimate. Before the marker, invalidate B and flush cancellable frames only when the change invalidates the plan. If B is irrevocably queued, serialize affected edits against the committed transition, revalidate the target entry and reject any seek targeting a stale occurrence. Never advance metadata early. Pause, stop, clear and focus loss always interrupt immediately. Suppress invalidated callbacks and measure residual buffered sound.
 - During overlap, seek collapses to B at the requested position. Next skips B exactly once. Previous selects by the logical order. Removing A silences its tail. Removing B stops both and advances once. Clear stops both. B failure before submission preserves A, invalidates B and replans. For already submitted B, reconcile committed frames first. After handoff keep B as the failed current, stop the tail and use the [service error policy](architecture.md). Never resurrect A silently.
-- Focus loss and pause apply to both sources. Resume an intact plan from its frozen clocks, or discard the tail and resume the logical current after invalidation. On route loss stop output before replanning. Cold restore uses a single paused item. Confirm policy for unknown duration, late edits, short tracks, same-album boundaries and both-on precedence with the owner.
+- Focus loss and pause apply to both sources. Resume an intact plan from its frozen clocks, or discard the tail and resume the logical current after invalidation. On route loss stop output before replanning. Cold restore uses a single paused item. Confirm policy for unknown duration, late edits, short tracks, same-album boundaries with the owner.
 
-## Reproducible spike
+## Reproducible in-module validation
 
-**Two stages.** Before application work, use a separately authorized disposable harness with a minimal real service, controller and button path, a local checkpoint journal and a bounded workload reading 8,000+ fixtures and writing temporary batches. Exercise interruptions and recovery there. After application authorization, repeat the accepted matrix with the actual coordinator, Room, manual scan and mobile UI before release. Harness results establish engine feasibility only.
+With the Android SDK tools and FFmpeg available, use PowerShell from the repository root. The default instrumentation suite is silent. For retained timing evidence install the playback instrumentation APK directly because Gradle removes test packages on completion. Use a fresh run per route.
+
+```powershell
+.\playback\src\androidTest\EngineFixtures.ps1 -VerifyOnly
+.\gradlew.bat :playback:testDebugUnitTest :playback:connectedDebugAndroidTest
+adb install -r -t playback/build/outputs/apk/androidTest/debug/playback-debug-androidTest.apk
+foreach ($seconds in 0,1,5,12) {
+    .\playback\src\androidTest\Test-EngineRoute.ps1 -Seconds $seconds -Runs 1
+}
+```
+
+Use `-Runs 30` per setting and repeat with `-DisableGapless`. [Test-EngineRoute.ps1](../playback/src/androidTest/Test-EngineRoute.ps1) saves each muted batch under `playback/build/route-*`. Supply `-Replay` with the CSV paths from one batch to recompute nearest-rank percentiles of absolute errors. Keep batches for distinct builds or physical devices separate even when model and software labels match. Preserve evidence before cleaning Gradle outputs.
+
+The script uses the median of timestamp minus presented frames divided by sample rate for each deck. Subtracting the two inferred frame-zero times from the first file's duration estimates overlap. Anchor spread describes variation within a run, not absolute timing accuracy. For a gapless join the single output has no independent second anchor. Its handoff is compared to the known first-file length.
+
+Use `jupiterOutput calibrated` **only with a prepared external recording rig**. This enables audible output at 15% player gain, writes the reference PCM and logs timestamps. The user controls system volume and route. `jupiterFadeSeconds 0` selects the playlist path and `jupiterGapless false` disables the gapless setting. Repeat for speaker, wired and Bluetooth routes, retaining the raw files before uninstalling the test package.
+
+**Execution.** Exercise the actual engine in `:playback` using JVM policy tests and Android instrumentation. Verify service, controller, Room recovery and real scan load through the main app. Do not create a separate experimental application.
 
 **Proposed test floor.** Confirm the supported device, format and output combinations before running. A cell identifies the engine build, device/OS, route, ordered input pair, mode and duration. Record each as pass, fail, blocked or unmeasured. Include the following cases before proposing any compatibility claim.
 
@@ -49,7 +112,7 @@ The [prototype](design/Jupiter-prototype-v0.0.1.html) lines 32 and 42 start both
 | --- | --- |
 | Fixtures | Generate a continuous, non-silent signal with known markers and split at a nonzero crossing. Encode halves independently. Include WAV PCM16 and FLAC, MP3 with LAME/Xing, AAC-LC/M4A with edit list, Ogg Opus with end trim. Add authored silence, VBR, untagged lossy, short, missing, malformed and truncated files as controls. Retain exact source frame counts and encoder settings. |
 | Boundaries | Same-format pairs for each, WAV ↔ FLAC, MP3 ↔ AAC, FLAC ↔ Opus. Cover matched clocks, 44.1 ↔ 48 kHz and mono ↔ stereo in both directions where valid. Test both natural progression and repeat wrap, including identical track IDs with distinct entries, single-entry repeat and mixed-rate A → B → C chains with short and repeated middle tracks. |
-| Hardware | Physical phones spanning the proposed minimum API and current target, at least two OEMs including a constrained device. Test internal speaker, wired/USB loopback and Bluetooth, plus route changes. Record device/build, actual sample rate, route, decoder, extensions, offload and thermal conditions. |
+| Hardware | Physical phones spanning the minimum API 29 and current target, at least two OEMs including a constrained device. Test internal speaker, wired/USB loopback and Bluetooth, plus route changes. Record device/build, actual sample rate, route, decoder, extensions, offload and thermal conditions. |
 | Runs | Start with a short diagnostic run. For acceptance use 30 repetitions per required steady-state cell for gapless and 1/5/12 s fades. Exercise both-on and crossfade-only. Check every slider value on a reference pair and in policy tests. Include both-off and ineligible cases as controls. |
 | Faults | Inject each of seek, skip, pause, current/next removal, reorder, play-next, append, shuffle, repeat, clear, settings change, decoder failure, missing file, access revocation and focus/route events before arming, after arming, between B submission and the handoff callback, during overlap and after the outgoing tail ends. Repeat with locked screen, notification and headset controls. Kill the process around checkpoint writes and reconnect. |
 
@@ -57,7 +120,7 @@ The [prototype](design/Jupiter-prototype-v0.0.1.html) lines 32 and 42 start both
 
 **Measure the signal.** Capture post-trim PCM with frame indices per stream, final mixed PCM where available and calibrated device output. For dual sinks, separate PCM taps alone miss output skew. Use synchronized loopback or a validated digital mix capture. Compare with independently decoded, delay-corrected reference files. Align markers by correlation, remove fixed capture latency and measure drift against a single-file control. If B begins with authored silence, identify a later marker and subtract its known frame offset to reconstruct the handoff. Silence alone cannot establish onset. Mark any unresolved estimate blocked. Test for lost, duplicated or inserted content, including preserved intentional silence. Measure overlap using two distinct tones and fit per-source gains over time. Include a correlated near-full-scale pair to expose clipping. Trace [output timestamps and underruns](https://developer.android.com/reference/android/media/AudioTrack), decoder init, position, session changes and queue events on one clock. Report capture resolution and uncertainty. Bluetooth or speaker recordings alone cannot establish frame accuracy.
 
-**Proposed gates, all unmeasured**
+**Proposed gates, final acceptance open**
 
 | Check | Required result |
 | --- | --- |
@@ -66,6 +129,6 @@ The [prototype](design/Jupiter-prototype-v0.0.1.html) lines 32 and 42 start both
 | Crossfade | Both tones actually overlap. Across repetitions, absolute overlap-duration error p95 ≤20 ms and maximum ≤50 ms versus the effective target. Estimate gains on 20 ms tone windows. Require absolute gain error ≤0.05 relative to the planned curves, monotonic within that tolerance, zero clipping, no lost intro, leaked tail or duplicate advance. Compare device timing with PCM traces. |
 | Handoff | Proposed maximum absolute skew of 100 ms between captured B onset and the app's logical current/session metadata change. Apply the same bound to the reported position against the reference clock. Record controller and system UI propagation separately. Include muted preloading, authored silence, missing timestamps and an edit or seek during committed output. |
 | Commands and recovery | Zero stale starts, incorrect current entries, duplicate events, unexpected auto-resumes or surviving audio after stop beyond measured output buffering. One session and one focus owner. Restore all acknowledged edits and the last committed position after process death. |
-| Endurance | Two hours screen-off with repeated boundaries and the concurrent 8,000+ track workload for the current stage. Zero crashes, ANRs, interruptions caused by the scan or growing decoder count. Compare CPU, memory, battery and thermal traces against the playlist control on the same hardware. Agree power limits before selection. |
+| Endurance | Two hours screen-off with repeated boundaries and the concurrent 8,000+ track scan workload. Zero crashes, ANRs, interruptions caused by the scan or growing decoder count. Compare CPU, memory, battery and thermal traces against the playlist control on the same hardware. Agree power limits before selection. |
 
 Retain an offline report with fixture hashes, reference and capture method, raw frame/error counts, p50/p95/max, event timelines, reproducible failures and comparisons. Missing evidence or uncertainty larger than the tolerance leaves a gate open. Do not average away a failed cell. Require separate engine sign-off before proceeding.

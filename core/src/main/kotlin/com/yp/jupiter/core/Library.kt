@@ -1,0 +1,80 @@
+package com.yp.jupiter.core
+
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.StateFlow
+
+@JvmInline value class TrackId(val value: Long)
+@JvmInline value class PlaylistId(val value: Long)
+@JvmInline value class ScanRootId(val value: String)
+
+data class Track(
+    val id: TrackId,
+    val title: String,
+    val artist: String,
+    val album: String,
+    val genre: String,
+    val folder: String,
+    val durationMs: Long,
+    val addedAtMs: Long,
+    val artworkRevision: Long,
+    val trackNumber: Int = 0,
+    val discNumber: Int = 0,
+    val albumArtist: String = "",
+    val mimeType: String = "",
+    val available: Boolean = true,
+    val fileName: String = "",
+)
+
+interface Catalog {
+    /** Lightweight metadata only. Open artwork lazily for visible items. */
+    val tracks: Flow<List<Track>>
+    suspend fun track(id: TrackId): Track?
+    suspend fun artwork(id: TrackId, maxPixels: Int): ByteArray?
+}
+
+/** Used by the service only. Callers cannot supply an arbitrary file to the player. */
+interface SourceResolver {
+    suspend fun localUri(id: TrackId): String?
+}
+
+data class ScanRoot(val id: ScanRootId, val label: String, val available: Boolean)
+
+sealed interface ScanState {
+    data object Idle : ScanState
+    data object PermissionRequired : ScanState
+    data class Running(val processed: Int, val total: Int) : ScanState
+    data class Complete(val count: Int, val skipped: Int) : ScanState
+    data object Cancelled : ScanState
+    data object Failed : ScanState
+}
+
+interface Indexer {
+    val state: StateFlow<ScanState>
+    val folders: Flow<List<ScanRoot>>
+    fun scan()
+    fun cancel()
+    /** A persisted Android document-tree grant, selected by the user. */
+    suspend fun addFolder(treeUri: String): Boolean
+    suspend fun removeFolder(id: ScanRootId)
+}
+
+data class Playlist(val id: PlaylistId, val name: String, val tracks: List<TrackId>)
+
+interface Collections {
+    val favorites: Flow<List<TrackId>>
+    val playlists: Flow<List<Playlist>>
+    suspend fun toggleFavorite(id: TrackId)
+    suspend fun createPlaylist(name: String): Boolean
+    suspend fun addToPlaylist(playlist: PlaylistId, track: TrackId): Boolean
+}
+
+data class UserSettings(
+    val lightTheme: Boolean = false,
+    val accent: Int = 0xFF43E879.toInt(),
+    val transitions: TransitionSettings = TransitionSettings(),
+)
+
+interface Preferences {
+    val settings: Flow<UserSettings>
+    suspend fun saveSettings(settings: UserSettings)
+}

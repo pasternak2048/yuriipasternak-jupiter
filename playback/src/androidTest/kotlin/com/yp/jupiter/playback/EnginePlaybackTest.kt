@@ -1,0 +1,248 @@
+package com.yp.jupiter.playback
+
+import androidx.media3.common.C
+import androidx.media3.common.util.UnstableApi
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.yp.jupiter.core.EntryId
+import com.yp.jupiter.core.PlaybackCommand
+import com.yp.jupiter.core.PlaybackFailure
+import com.yp.jupiter.core.QueueEntry
+import com.yp.jupiter.core.QueuePolicy
+import com.yp.jupiter.core.QueueState
+import com.yp.jupiter.core.TransitionSettings
+import kotlin.math.abs
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@UnstableApi
+@RunWith(AndroidJUnit4::class)
+class EnginePlaybackTest {
+    private val files = EngineFixtures()
+    private val gapless = TransitionSettings(crossfade = false)
+    private val fade = TransitionSettings(seconds = 1)
+
+    @After fun cleanUp() = files.close()
+
+    @Test
+    fun oneOutputAcceptsExactWavFramesIncludingAuthoredSilence() = runBlocking {
+        val first = files.tone(800, 440, channels = 2)
+        val second = files.tone(800, 440, channels = 2, offsetFrames = 38_400)
+        // Leave the nonzero join intact. Insert an intentional 100 ms rest later in B.
+        second.fill(0, 4 * 4_800, 4 * 9_600)
+        val a = files.wav(first, channels = 2)
+        val b = files.wav(second, channels = 2)
+        EngineRun.run {
+            engine.load(a, 0, play = true)
+            engine.plan(b, gapless)
+            await("WAV end") { ends == 1 }
+            assertEquals(b.entry, handoffs.single().entry)
+            assertTrue(handoffs.single().positionMs > 0)
+            assertFalse(handoffs.single().overlap)
+            val output = decks.single().single()
+            assertFalse(output.config.isOffload)
+            assertFalse(output.config.isTunneling)
+            assertEquals(C.ENCODING_PCM_16BIT, output.config.encoding)
+            assertEquals(48_000, output.config.sampleRate)
+            assertArrayEquals(files.withStartupRamp(first + second, channels = 2), output.captured())
+        }
+    }
+
+    @Test
+    fun nativePlaylistDistinguishesRepeatAndDuplicateOccurrences() = runBlocking {
+        val a = files.encoded(0, "wav")
+        val duplicate = a.copy(entry = EntryId("another occurrence"))
+        EngineRun.run {
+            engine.load(a, 0, play = false)
+            engine.plan(a, gapless)
+            delay(100)
+            assertFalse(engine.playing)
+            assertEquals(0L, engine.positionMs)
+            engine.play()
+            await("single-item repeat") { handoffs.size == 1 }
+            engine.plan(duplicate, gapless)
+            await("duplicate end") { ends == 1 }
+            assertEquals(listOf(a.entry, duplicate.entry), handoffs.map { it.entry })
+            assertTrue(handoffs.all { !it.overlap && it.positionMs > 0 })
+            val pcm = files.referencePcm(0)
+            assertArrayEquals(files.withStartupRamp(pcm + pcm + pcm), decks.single().single().captured())
+        }
+    }
+
+    @Test
+    fun realDecksOverlapOncePauseTogetherAndReceiveComplementaryCommands() = runBlocking {
+        val a = files.wav(files.tone(2_500, 440))
+        val intro = files.tone(2_500, 880)
+        val b = files.wav(intro)
+        EngineRun.run {
+            engine.load(a, 0, play = true)
+            engine.plan(b, fade)
+            await("playing A") { engine.positionMs >= 200 }
+            assertEquals(2, decks.size)
+            assertTrue(decks[1].all { it.firstPlayNs == 0L })
+            assertTrue(handoffs.isEmpty())
+            await("both decks playing") { engine.overlapPlaying }
+            val outgoing = decks[0].single()
+            val incoming = decks[1].single()
+            assertTrue(incoming.firstPlayNs > outgoing.firstPlayNs)
+            assertTrue(handoffs.single().overlap)
+            assertEquals(b.entry, engine.current?.entry)
+            // Both real output wrappers now exist and always forward zero to AudioTrack.
+            engine.setGain(1f)
+            await("partial gains") {
+                engine.positionMs >= 300 && (incoming.commands().lastOrNull() ?: 0f) in 0.1f..0.8f
+            }
+            engine.pause()
+            delay(80)
+            val frozen = engine.positionMs
+            val beforeDuck = incoming.commands().last()
+            delay(150)
+            assertFalse(engine.overlapPlaying)
+            assertEquals(frozen, engine.positionMs)
+            assertEquals(beforeDuck, incoming.commands().last(), 0f)
+            assertEquals(1f, outgoing.commands().last() + beforeDuck, 0.001f)
+            engine.setGain(0.2f)
+            await("both ducked") {
+                abs(outgoing.commands().last() + incoming.commands().last() - 0.2f) < 0.001f
+            }
+            assertEquals(0.2f * beforeDuck, incoming.commands().last(), 0.001f)
+            val inStart = incoming.commands().size
+            val outStart = outgoing.commands().size
+            engine.setGain(1f)
+            engine.play()
+            await("tail retirement") { engine.positionMs > 1_100 }
+            assertFalse(engine.overlapPlaying)
+            val rising = incoming.commands().drop(inStart)
+            val falling = outgoing.commands().drop(outStart)
+            assertTrue(rising.size > 3 && rising.zipWithNext().all { (x, y) -> x <= y })
+            assertTrue(falling.size > 3 && falling.zipWithNext().all { (x, y) -> x >= y })
+            assertEquals(1f, rising.last(), 0f)
+            await("B ended") { ends == 1 }
+            assertEquals(1, handoffs.size)
+            assertNull(engine.lastFadeIssue)
+            assertArrayEquals(files.withStartupRamp(intro), incoming.captured())
+        }
+    }
+
+    @Test
+    fun editedSuccessorSwitchesPathsAndSeekingCollapsesToNewCurrent() = runBlocking {
+        val a = files.wav(files.tone(2_800, 400))
+        val b = files.wav(files.tone(2_400, 600))
+        val c = files.wav(files.tone(2_400, 800))
+        val byEntry = listOf(a, b, c).associateBy { it.entry }
+        val queue = QueueState(byEntry.values.map { QueueEntry(it.entry, it.track.id) })
+        val policy = QueuePolicy()
+        val moved = checkNotNull(policy.edit(queue, PlaybackCommand.Move(c.entry, 1, queue.revision)))
+        EngineRun.run {
+            engine.load(a, 0, play = true)
+            engine.plan(byEntry.getValue(checkNotNull(policy.next(queue))), fade)
+            await("B cued") { decks.size == 2 && engine.positionMs > 200 }
+            engine.plan(b, gapless)
+            engine.plan(byEntry.getValue(checkNotNull(policy.next(moved))), gapless)
+            engine.seek(600)
+            engine.plan(c, fade.copy(gapless = false))
+            engine.plan(c, fade.copy(gapless = false))
+            await("C promoted") { engine.overlapPlaying }
+            assertEquals(c.entry, engine.current?.entry)
+            assertEquals(listOf(c.entry), handoffs.map { it.entry })
+            engine.seek(1_600)
+            assertFalse(engine.overlapPlaying)
+            assertTrue(engine.positionMs >= 1_600)
+            await("C ended") { ends == 1 }
+            assertEquals(1, handoffs.size)
+            assertTrue(failures.isEmpty())
+        }
+    }
+
+    @Test
+    fun seekAfterFadeDeadlineUsesPlaylistAndStopCancelsCallbacks() = runBlocking {
+        val a = files.wav(files.tone(3_000, 440))
+        val b = files.wav(files.tone(2_500, 880))
+        EngineRun.run {
+            engine.load(a, 0, play = true)
+            engine.plan(b, fade)
+            await("A started") { engine.positionMs > 120 }
+            engine.seek(2_400)
+            await("late sequential handoff") { handoffs.isNotEmpty() }
+            assertEquals(ExoEngine.FadeIssue.LATE_PLAN, engine.lastFadeIssue)
+            assertFalse(handoffs.single().overlap)
+            assertTrue(decks[1].all { it.firstPlayNs == 0L })
+            engine.plan(a, fade)
+            engine.stop()
+            delay(200)
+            assertNull(engine.current)
+            assertFalse(engine.playing)
+            assertEquals(0, ends)
+            assertEquals(1, handoffs.size)
+        }
+    }
+
+    @Test
+    fun removingOutgoingEntryDiscardsOnlyItsTail() = runBlocking {
+        val a = files.wav(files.tone(2_200, 330))
+        val b = files.wav(files.tone(2_200, 550))
+        EngineRun.run {
+            engine.load(a, 0, play = true)
+            engine.plan(b, fade)
+            await("overlap") { engine.overlapPlaying }
+            engine.removeTail(b.entry)
+            assertTrue(engine.overlapPlaying)
+            engine.removeTail(a.entry)
+            assertFalse(engine.overlapPlaying)
+            assertEquals(b.entry, engine.current?.entry)
+            await("B still playing") { engine.positionMs > 300 && engine.playing }
+            assertEquals(listOf(b.entry), handoffs.map { it.entry })
+            assertEquals(0, ends)
+        }
+    }
+
+    @Test
+    fun emptySuccessorWithStalePositiveDurationCannotBlockCompletion() = runBlocking {
+        val a = files.wav(files.tone(1_200, 330))
+        val empty = files.wav(ByteArray(0))
+        val stale = empty.copy(track = empty.track.copy(durationMs = 2_000))
+        EngineRun.run {
+            engine.load(a, 0, play = true)
+            engine.plan(stale, fade)
+            await("empty successor") { ends == 1 }
+            assertFalse(engine.playWhenReady)
+            assertFalse(engine.buffering)
+            assertTrue(handoffs.isEmpty())
+        }
+    }
+
+    @Test
+    fun failedPreloadLeavesOutgoingPlayingAndMissingCurrentCanBeReplaced() = runBlocking {
+        val bad = files.malformed()
+        val missing = files.missing()
+        val a = files.wav(files.tone(3_000, 330))
+        EngineRun.run {
+            engine.load(a, 0, play = true)
+            engine.plan(bad, fade)
+            await("failed preload") {
+                engine.lastFadeIssue == ExoEngine.FadeIssue.PREPARATION_FAILED && engine.playing
+            }
+            assertEquals(a.entry, engine.current?.entry)
+            assertTrue(failures.isEmpty())
+            assertTrue(handoffs.isEmpty())
+            engine.load(missing, 0, play = true)
+            await("missing source") { failures.isNotEmpty() }
+            assertEquals(PlaybackFailure.UNAVAILABLE, failures.single())
+            assertFalse(engine.playing)
+            failures.clear()
+            engine.load(a, 600, play = false)
+            assertFalse(engine.playWhenReady)
+            engine.play()
+            await("explicit retry") { engine.playing && engine.positionMs > 700 }
+            assertEquals(a.entry, engine.current?.entry)
+            assertTrue(handoffs.isEmpty())
+        }
+    }
+}
