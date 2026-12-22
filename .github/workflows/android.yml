@@ -1,0 +1,48 @@
+name: Android
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+      - name: Install Android platform
+        run: sdkmanager "platforms;android-37"
+      - name: Build, test and lint
+        run: ./gradlew --no-daemon :app:assembleDebug :core:test testDebugUnitTest lintDebug
+      - name: Verify version and name APK
+        id: apk
+        working-directory: app/build/outputs/apk/debug
+        run: |
+          version=$(jq -er '.elements[0].versionName' output-metadata.json)
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          if [[ "$GITHUB_REF_TYPE" == tag && "$GITHUB_REF_NAME" != "v$version" ]]; then
+            echo "::error::Tag must match app version v$version"
+            exit 1
+          fi
+          name="Jupiter-v$version-debug"
+          mv app-debug.apk "$name.apk"
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.apk.outputs.name }}
+          path: app/build/outputs/apk/debug/${{ steps.apk.outputs.name }}.apk
+          if-no-files-found: error

@@ -14,6 +14,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -24,16 +25,13 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yp.jupiter.core.PlaybackCommand
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.map
 
 @Composable
 internal fun QueueScreen(model: MobileModel, library: LibraryView, onBack: () -> Unit) {
     val player = model.playback
-    val queue by remember(player) {
-        player.state.map { it.queue }.distinctUntilChanged()
-    }.collectAsStateWithLifecycle(initialValue = player.state.value.queue)
+    val playback = player.state.collectAsStateWithLifecycle()
+    val queue by remember(playback) { derivedStateOf { playback.value.queue } }
     // Resolve the current occurrence once per opening, then let the user scroll freely.
     val listState = remember(player) {
         val index = queue.current?.let { queue.order.indexOf(it) } ?: 0

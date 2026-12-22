@@ -24,6 +24,10 @@ Built by **Yurii Pasternak** with Kotlin, Jetpack Compose, Room, Hilt and Media3
 
 ## Build and verify
 
+[GitHub Actions](https://github.com/pasternak2048/yuriipasternak-jupiter/actions/workflows/android.yml) builds a debug APK, runs JVM tests and checks lint on pushes and pull requests to `main`, version tags and manual runs. Download the APK from a successful run. CI uses a temporary debug signing key.
+
+Versioning starts at `0.1.0` (code `1`). For each new version, update `versionName` and increment `versionCode` in `app/build.gradle.kts`. After the main build passes, push the matching tag, for example `v0.1.0`. A mismatched tag fails the build.
+
 Use Android Studio’s bundled JDK, the Android SDK with platform 37 and the checked-in Gradle wrapper. Set `ANDROID_HOME` or create a local `local.properties` with `sdk.dir`. Run from the repository root in PowerShell.
 
 ```powershell

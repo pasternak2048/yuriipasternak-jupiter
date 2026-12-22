@@ -1,5 +1,7 @@
 # Implementation
 
+**Android CI** — Owner authorized publishing the workflow and tagging the first passing main build as `v0.1.0`. Debug APK naming uses Gradle output metadata. CI runs JVM tests and lint. The initial lint run flagged a direct queue StateFlow read, replaced with lifecycle-aware collection.
+
 **Publication · 2026-12-22** — Owner authorized commit and push. Updated the English GitHub description and README. Captured Library, Player and Queue from the Pixel with the isolated Compose fixture and synthetic artwork. The opt-in `MobileFlowTest.readmeScreenshots` test passed with instrumentation argument `screenshots=true`.
 
 **About · 2026-12-22** — Owner approved Settings → Про Jupiter with an accent-colored planet, installed version, offline privacy summary, author Yurii Pasternak and an explicit link to the GitHub origin. The OS handles the external link. Jupiter retains its offline permissions.
