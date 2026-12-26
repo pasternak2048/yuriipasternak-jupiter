@@ -18,6 +18,13 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @UnstableApi
 @AndroidEntryPoint
@@ -61,6 +68,31 @@ internal class JupiterService : MediaSessionService() {
             player.publish(state, intent)
         }
         coordinator.start(client.commands)
+        scope.launch {
+            client.state.map { it.track }.distinctUntilChanged().collectLatest { track ->
+                if (track == null) return@collectLatest
+                val cover = try {
+                    catalog.artwork(track.id, 512)
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    null // A missing or unreadable cover must not interrupt audio.
+                }
+                player.publishArtwork(track, cover)
+            }
+        }
+        scope.launch {
+            client.frames.subscriptionCount.collectLatest { count ->
+                if (count > 0) {
+                    while (true) {
+                        val inputs = renderer.spectrumInputs()
+                        val frame = withContext(Dispatchers.Default) { mixBands(inputs) }
+                        client.frames.tryEmit(frame)
+                        delay(32)
+                    }
+                }
+            }
+        }
     }
 
     private fun allowed(controller: MediaSession.ControllerInfo) =

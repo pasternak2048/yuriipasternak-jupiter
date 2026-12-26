@@ -110,6 +110,7 @@ internal fun PlayerScreen(model: MobileModel, onBack: () -> Unit, onQueue: () ->
             }
         }
         val track = state.track ?: return@Column
+        var hue by remember(track.id, track.artworkRevision) { mutableStateOf<Float?>(null) }
         BoxWithConstraints(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
             val wide = maxWidth >= 560.dp && (maxWidth > maxHeight || maxWidth >= 800.dp)
             if (wide) {
@@ -120,12 +121,12 @@ internal fun PlayerScreen(model: MobileModel, onBack: () -> Unit, onQueue: () ->
                     horizontalArrangement = Arrangement.spacedBy(32.dp, Alignment.CenterHorizontally),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    PlayerCover(model, track, edge, onBack)
+                    PlayerCover(model, track, edge, onBack, { hue = it })
                     Column(
                         Modifier.widthIn(max = 460.dp).fillMaxWidth().verticalScroll(rememberScrollState()),
                     ) {
                         TrackDetails(model, track)
-                        Spacer(Modifier.height(if (compact) 4.dp else 24.dp))
+                        SpectrumWaves(model.playback, state, if (compact) 36.dp else 64.dp, hue)
                         SeekControl(state, model.playback::send)
                         Transport(state, model.playback::send, compact = compact)
                     }
@@ -133,15 +134,17 @@ internal fun PlayerScreen(model: MobileModel, onBack: () -> Unit, onQueue: () ->
             } else {
                 // Keep the controls within reach on short screens. Large text can still scroll.
                 val scroll = rememberScrollState()
-                val edge = minOf(maxWidth, (maxHeight - 260.dp).coerceAtLeast(160.dp), 560.dp)
+                val visualHeight = (maxHeight * .10f).coerceIn(40.dp, 80.dp)
+                val edge = minOf(maxWidth, (maxHeight - 260.dp - visualHeight).coerceAtLeast(144.dp), 560.dp)
                 Column(
                     Modifier.widthIn(max = 560.dp).fillMaxSize().verticalScroll(scroll).padding(bottom = 8.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    PlayerCover(model, track, edge, onBack) { scroll.value == 0 }
+                    PlayerCover(model, track, edge, onBack, { hue = it }) { scroll.value == 0 }
                     Spacer(Modifier.height(18.dp))
                     TrackDetails(model, track)
                     Spacer(Modifier.weight(1f))
+                    SpectrumWaves(model.playback, state, visualHeight, hue)
                     SeekControl(state, model.playback::send)
                     Transport(state, model.playback::send)
                 }
@@ -152,12 +155,14 @@ internal fun PlayerScreen(model: MobileModel, onBack: () -> Unit, onQueue: () ->
 
 @Composable
 private fun PlayerCover(
-    model: MobileModel, track: Track, edge: Dp, onBack: () -> Unit, canDismiss: () -> Boolean = { true },
+    model: MobileModel, track: Track, edge: Dp, onBack: () -> Unit, onHue: (Float?) -> Unit,
+    canDismiss: () -> Boolean = { true },
 ) {
     Artwork(
         model.catalog, track,
         Modifier.size(edge).onSwipe(75.dp, enabled = canDismiss, action = onBack),
         description = stringResource(R.string.album_art),
+        onCoverHue = onHue,
     )
 }
 
@@ -176,7 +181,8 @@ private fun TrackDetails(model: MobileModel, track: Track) {
                 maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
         }
-        ActionIcon(JupiterIcons.Heart, stringResource(R.string.favorite), active = track.id in favorites) {
+        val liked = track.id in favorites
+        ActionIcon(if (liked) JupiterIcons.HeartFilled else JupiterIcons.Heart, stringResource(R.string.favorite), active = liked) {
             model.favorite(track.id)
         }
     }

@@ -87,6 +87,7 @@ internal fun Artwork(
     modifier: Modifier = Modifier,
     thumbnail: Boolean = false,
     description: String? = null,
+    onCoverHue: ((Float?) -> Unit)? = null,
 ) {
     var edge by remember { mutableIntStateOf(0) }
     val image by produceState<ImageBitmap?>(null, track.id, track.artworkRevision, edge, track.available) {
@@ -96,6 +97,12 @@ internal fun Artwork(
                 val bytes = catalog.artwork(track.id, edge) ?: return@withContext null
                 BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap()
             }
+        }
+    }
+    if (onCoverHue != null) {
+        val cover = image
+        LaunchedEffect(cover, track.id) {
+            onCoverHue(cover?.let { withContext(Dispatchers.Default) { coverHue(it) } })
         }
     }
     Box(

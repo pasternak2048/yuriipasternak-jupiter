@@ -75,8 +75,18 @@ class MobileFlowTest {
             }
         }
         capture("home")
-        action(R.string.open_player).performClick()
-        capture("player")
+        if (export) compose.mainClock.autoAdvance = false
+        try {
+            action(R.string.open_player).performClick()
+            if (export) {
+                compose.mainClock.advanceTimeBy(200)
+                Thread.sleep(400)
+                compose.mainClock.advanceTimeBy(1200)
+            }
+            capture("player")
+        } finally {
+            compose.mainClock.autoAdvance = true
+        }
         action(R.string.queue).performClick()
         capture("queue")
         back()

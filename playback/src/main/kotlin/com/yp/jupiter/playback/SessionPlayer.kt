@@ -10,6 +10,7 @@ import androidx.media3.common.util.UnstableApi
 import com.google.common.util.concurrent.Futures
 import com.yp.jupiter.core.PlaybackCommand
 import com.yp.jupiter.core.PlaybackState
+import com.yp.jupiter.core.Track
 
 /** A single public timeline. URI, queue membership and play history remain private. */
 @UnstableApi
@@ -19,8 +20,16 @@ internal class SessionPlayer(
 ) : SimpleBasePlayer(Looper.getMainLooper()) {
     private var snapshot = PlaybackState()
     private var intent = false
+    private var artwork: ByteArray? = null
+
+    fun publishArtwork(track: Track, bytes: ByteArray?) {
+        if (track != snapshot.track) return
+        artwork = bytes
+        invalidateState()
+    }
 
     fun publish(state: PlaybackState, playWhenReady: Boolean) {
+        if (snapshot.track != state.track) artwork = null
         snapshot = state
         intent = playWhenReady
         invalidateState()
@@ -45,6 +54,7 @@ internal class SessionPlayer(
             commands.add(COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM)
             val metadata = MediaMetadata.Builder()
                 .setTitle(current.title).setArtist(current.artist).setAlbumTitle(current.album)
+                .apply { artwork?.let { setArtworkData(it, MediaMetadata.PICTURE_TYPE_FRONT_COVER) } }
                 .setMediaType(MediaMetadata.MEDIA_TYPE_MUSIC).build()
             val id = snapshot.queue.current?.value ?: current.id.value.toString()
             val item = MediaItem.Builder().setMediaId(id).setMediaMetadata(metadata).build()

@@ -236,7 +236,7 @@ internal fun SearchScreen(model: MobileModel, onBack: () -> Unit) {
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 keyboardActions = KeyboardActions(onSearch = { focus.clearFocus() }),
-                modifier = Modifier.weight(1f).focusOutline().padding(12.dp).semantics { contentDescription = hint },
+                modifier = Modifier.weight(1f).padding(12.dp).semantics { contentDescription = hint },
                 textStyle = MaterialTheme.typography.bodyLarge.copy(color = colors.onSurface),
                 cursorBrush = SolidColor(colors.primary),
                 decorationBox = { field ->

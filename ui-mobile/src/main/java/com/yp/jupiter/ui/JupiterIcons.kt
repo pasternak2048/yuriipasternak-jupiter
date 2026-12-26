@@ -25,10 +25,10 @@ internal object JupiterIcons {
         "folder",
         "M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z",
     )
-    val Heart by icon(
-        "heart",
-        "M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z",
-    )
+    private const val HEART_PATH =
+        "M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"
+    val Heart by icon("heart", HEART_PATH)
+    val HeartFilled by icon("heart-filled", HEART_PATH, filled = true)
     val House by icon(
         "house",
         "M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8",
@@ -79,7 +79,7 @@ internal object JupiterIcons {
     private fun circle(cx: Int, cy: Int, r: Int) =
         "M${cx - r} $cy a$r $r 0 1 0 ${2 * r} 0 a$r $r 0 1 0 -${2 * r} 0Z"
 
-    private fun icon(name: String, vararg paths: String) = lazy {
+    private fun icon(name: String, vararg paths: String, filled: Boolean = false) = lazy {
         val builder = ImageVector.Builder(
             name = name,
             defaultWidth = 24.dp,
@@ -90,6 +90,7 @@ internal object JupiterIcons {
         paths.forEach { path ->
             builder.addPath(
                 pathData = PathParser().parsePathString(path).toNodes(),
+                fill = if (filled) SolidColor(Color.Black) else null,
                 stroke = SolidColor(Color.Black),
                 strokeLineWidth = 2f,
                 strokeLineCap = StrokeCap.Round,

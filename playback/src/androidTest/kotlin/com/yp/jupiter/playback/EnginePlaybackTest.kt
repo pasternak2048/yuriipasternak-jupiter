@@ -31,6 +31,22 @@ class EnginePlaybackTest {
 
     @After fun cleanUp() = files.close()
 
+    @Test fun spectrumFollowsDecodedToneAndDoesNotChangeOutput() = runBlocking {
+        val pcm = files.tone(2400, 440, channels = 2)
+        val item = files.wav(pcm, channels = 2)
+        EngineRun.run {
+            engine.setGain(1f) // EngineOutput still mutes the physical track.
+            engine.load(item, 0, play = true)
+            await("active bands") { mixBands(engine.spectrumInputs()).any { it > .2f } }
+            engine.pause()
+            assertTrue(engine.spectrumInputs().isEmpty())
+            engine.play()
+            await("resumed bands") { mixBands(engine.spectrumInputs()).any { it > .2f } }
+            await("end") { ends == 1 }
+            assertArrayEquals(files.withStartupRamp(pcm, channels = 2), decks.single().single().captured())
+        }
+    }
+
     @Test
     fun oneOutputAcceptsExactWavFramesIncludingAuthoredSilence() = runBlocking {
         val first = files.tone(800, 440, channels = 2)

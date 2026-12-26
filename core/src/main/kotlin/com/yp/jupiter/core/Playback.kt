@@ -96,6 +96,8 @@ sealed interface PlaybackCommand {
 }
 
 interface Playback {
+    /** Eight normalized frequency bands from bass to treble, independent of queue updates. */
+    val spectrum: Flow<List<Float>> get() = kotlinx.coroutines.flow.emptyFlow()
     val state: StateFlow<PlaybackState>
     fun connect()
     fun disconnect()

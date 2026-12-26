@@ -17,6 +17,7 @@ internal class MobileFixture : Catalog, Collections, Preferences, Indexer {
     var starts = 0
     private val policy = QueuePolicy()
     private val playback = object : Playback {
+        override val spectrum = MutableStateFlow(listOf(.69f, .51f, .81f, .42f, .6f, .28f, .44f, .26f))
         override val state = playbackState
         override fun connect() = Unit
         override fun disconnect() = Unit

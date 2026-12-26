@@ -33,6 +33,10 @@ internal class PlaybackClient @Inject constructor(
 ) : Playback {
     private val latest = MutableStateFlow(PlaybackState())
     override val state = latest.asStateFlow()
+    internal val frames = kotlinx.coroutines.flow.MutableSharedFlow<List<Float>>(
+        extraBufferCapacity = 1, onBufferOverflow = kotlinx.coroutines.channels.BufferOverflow.DROP_OLDEST,
+    )
+    override val spectrum: kotlinx.coroutines.flow.Flow<List<Float>> = frames
     private var controller: ListenableFuture<MediaController>? = null
     private var bindings = 0
     val commands = Channel<PlaybackCommand>(Channel.UNLIMITED)

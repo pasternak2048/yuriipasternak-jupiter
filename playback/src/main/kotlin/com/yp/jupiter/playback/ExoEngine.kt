@@ -55,6 +55,10 @@ internal class ExoEngine @Inject constructor(private val factory: DeckFactory) :
 
     private var generation = 0L
     private val clocks = mutableMapOf<ExoPlayer, DeckClock>()
+    fun spectrumInputs(): List<Pair<SpectrumInput, Float>> = clocks.mapNotNull { (deck, clock) ->
+        if (released || !deck.isPlaying || deck.volume <= 0f) null
+        else clock.spectrum?.let { it to deck.volume }
+    }
     private var startsAtZero = false
     private var active: ExoPlayer = createDeck()
     private var other: ExoPlayer? = null
