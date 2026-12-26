@@ -1,159 +1,181 @@
 package com.yp.jupiter.ui
 
 import androidx.annotation.StringRes
-import androidx.compose.foundation.background
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
+import androidx.compose.foundation.lazy.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.yp.jupiter.core.PlaybackCommand
 import com.yp.jupiter.core.Track
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
 
-internal enum class Shelf(@StringRes val title: Int, @StringRes val hint: Int) {
-    Continue(R.string.continue_listening, R.string.continue_hint),
-    Recent(R.string.recently_played, R.string.recent_hint),
-    Added(R.string.recently_added, R.string.added_hint),
-    Popular(R.string.most_played, R.string.popular_hint),
+internal enum class Shelf(@StringRes val title: Int) {
+    Recent(R.string.recently_played),
+    Added(R.string.recently_added),
+    Popular(R.string.most_played),
 }
 
 @Composable
-internal fun HomeScreen(model: MobileModel, onAll: (Shelf) -> Unit) {
-    val shelves by model.shelves.collectAsStateWithLifecycle()
-    val colors = MaterialTheme.colorScheme
-    LazyColumn(Modifier.fillMaxWidth(), contentPadding = PaddingValues(bottom = 18.dp)) {
-        items(Shelf.entries, key = { it.name }) { shelf ->
-            val tracks = shelves[shelf.ordinal]
-            Row(
-                Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(
-                        stringResource(shelf.title), fontSize = 19.sp, lineHeight = 24.sp,
-                        letterSpacing = (-0.4).sp, fontWeight = FontWeight.Bold, modifier = Modifier.semantics { heading() },
-                    )
-                    Text(stringResource(shelf.hint), color = colors.onSurfaceVariant, fontSize = 13.sp, lineHeight = 17.sp)
-                }
-                Row(
-                    Modifier.heightIn(min = 48.dp).focusOutline().clip(MaterialTheme.shapes.medium)
-                        .clickable(role = Role.Button, onClickLabel = stringResource(shelf.title)) { onAll(shelf) }
-                        .padding(horizontal = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(stringResource(R.string.all_tracks), color = colors.primary, style = MaterialTheme.typography.labelLarge)
-                    Icon(JupiterIcons.ChevronRight, null, tint = colors.primary)
-                }
+internal fun HomeScreen(
+    model: MobileModel,
+    expanded: Boolean,
+    onOpen: () -> Unit,
+    onAll: (Shelf, Long?) -> Unit,
+) {
+    val home by model.shelves.collectAsStateWithLifecycle()
+    val playback = model.playback.state.collectAsStateWithLifecycle()
+    val current by remember(playback) { derivedStateOf { playback.value.track } }
+    val list = rememberLazyListState()
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val song = current
+        val split = song != null && maxWidth >= 620.dp && maxHeight >= 248.dp &&
+            maxWidth > maxHeight && LocalDensity.current.fontScale <= 1.25f
+        val pastFeature by remember(list) { derivedStateOf { list.firstVisibleItemIndex > 0 } }
+        Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+            if (split && song != null) {
+                Box(Modifier.weight(.38f).fillMaxHeight()) { HomeFeature(model, song, true, onOpen) }
             }
-            BoxWithConstraints(Modifier.fillMaxWidth()) {
-                // Reveal a sliver of the next cover when a shelf can scroll.
-                val width = ((maxWidth - if (tracks.size > 2) 44.dp else 14.dp) / 2).coerceAtMost(196.dp)
-                val featureWidth = (maxWidth - if (tracks.size > 1) 26.dp else 0.dp).coerceAtMost(440.dp)
-                LazyRow(
-                    horizontalArrangement = Arrangement.spacedBy(14.dp),
-                    contentPadding = PaddingValues(top = 4.dp, bottom = 12.dp),
-                ) {
-                    itemsIndexed(tracks, key = { _, track -> track.id.value }) { index, track ->
-                        if (shelf == Shelf.Continue) {
-                            ContinueCard(model, track, featureWidth) { model.play(tracks, index) }
-                            return@itemsIndexed
-                        }
-                        Column(
-                            Modifier.width(width).focusOutline().clip(MaterialTheme.shapes.small)
-                                .clickable(role = Role.Button, onClickLabel = stringResource(R.string.play)) {
-                                    model.play(tracks, index)
-                                },
-                        ) {
-                            Box {
-                                Artwork(model.catalog, track, Modifier.fillMaxWidth())
-                                Icon(
-                                    JupiterIcons.Play, null, tint = Color.White,
-                                    modifier = Modifier.align(Alignment.BottomEnd).padding(9.dp).size(34.dp)
-                                        .background(Color(0xCC111111), CircleShape).padding(8.5.dp),
-                                )
+            Column(Modifier.weight(.62f)) {
+                LazyColumn(Modifier.weight(1f).fillMaxWidth(), state = list, contentPadding = PaddingValues(bottom = 20.dp)) {
+                    if (!split && song != null) {
+                        item("playing") { HomeFeature(model, song, false, onOpen) }
+                    } else if (song == null && home.added.isNotEmpty()) {
+                        item("shuffle") {
+                            FilledTonalButton(
+                                onClick = { model.play(home.added, shuffled = true) },
+                                modifier = Modifier.heightIn(min = 48.dp),
+                            ) {
+                                Icon(JupiterIcons.Shuffle, null, Modifier.size(18.dp))
+                                Spacer(Modifier.width(8.dp))
+                                Text(stringResource(R.string.shuffle_all))
                             }
-                            TrackText(track.title, track.artistLabel(), Modifier.padding(top = 9.dp))
+                        }
+                    }
+                    if (home.recent.isNotEmpty()) item("recent") {
+                        Covers(Shelf.Recent, home.recent.size, false, { onAll(Shelf.Recent, null) }) { index, width ->
+                            val track = home.recent[index]
+                            CoverTile(model, track, width, false) { model.play(home.recent, index) }
+                        }
+                    }
+                    if (home.releases.isNotEmpty()) item("added") {
+                        Covers(Shelf.Added, home.releases.size, home.added.size > home.releases.size,
+                            { onAll(Shelf.Added, null) }) { index, width ->
+                            val release = home.releases[index]
+                            val track = release.first()
+                            CoverTile(model, track, width, release.size > 1) {
+                                if (release.size > 1) onAll(Shelf.Added, track.id.value)
+                                else model.play(home.added, home.added.indexOf(track))
+                            }
+                        }
+                    }
+                    if (home.popular.isNotEmpty()) {
+                        item("popular") {
+                            ShelfHeader(Shelf.Popular, home.popular.size > 5) { onAll(Shelf.Popular, null) }
+                        }
+                        itemsIndexed(home.popular.take(5), key = { _, track -> track.id.value }) { index, track ->
+                            var menu by rememberSaveable { mutableStateOf(false) }
+                            Row(
+                                Modifier.fillMaxWidth().focusOutline().clickable(role = Role.Button) {
+                                    model.play(home.popular, index)
+                                }.padding(vertical = 7.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            ) {
+                                Text((index + 1).toString(), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Artwork(model.catalog, track, Modifier.size(48.dp), thumbnail = true)
+                                TrackText(track.title, track.artistLabel(), Modifier.weight(1f), active = track.id == song?.id)
+                                ActionIcon(JupiterIcons.EllipsisVertical, stringResource(R.string.track_actions, track.title)) {
+                                    menu = true
+                                }
+                            }
+                            if (menu) TrackActions(model, track) { menu = false }
                         }
                     }
                 }
+                androidx.compose.animation.AnimatedVisibility(
+                    visible = song != null && !split && pastFeature, enter = fadeIn(), exit = fadeOut(),
+                ) { MiniPlayer(model, expanded, onOpen) }
             }
         }
     }
 }
 
 @Composable
-private fun ContinueCard(model: MobileModel, track: Track, width: Dp, start: () -> Unit) {
-    val colors = MaterialTheme.colorScheme
-    val current by remember(model) {
-        model.playback.state.map { it.track?.id to (it.playing || it.playWhenReady) }.distinctUntilChanged()
-    }.collectAsStateWithLifecycle(initialValue = null)
-    val selected = current?.first == track.id
-    val playing = selected && current?.second == true
-    val artSize = (width * 0.29f).coerceIn(56.dp, 112.dp)
-    val action = stringResource(if (playing) R.string.pause else R.string.play)
-    Row(
-        Modifier.width(width).focusOutline().clip(MaterialTheme.shapes.small)
-            .background(colors.surfaceContainer)
-            .background(Brush.horizontalGradient(listOf(colors.primary.copy(alpha = 0.14f), Color.Transparent)))
-            .clickable(role = Role.Button, onClickLabel = action) {
-                // Resuming the current track must preserve the existing queue and position.
-                if (selected) model.playback.send(PlaybackCommand.Toggle) else start()
+private fun Covers(
+    shelf: Shelf, count: Int, grouped: Boolean, onAll: () -> Unit,
+    tile: @Composable (Int, Dp) -> Unit,
+) {
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val gap = 14.dp
+        val width = ((maxWidth - gap * 2) / 2.3f).coerceIn(96.dp, 154.dp)
+        Column {
+            ShelfHeader(shelf, grouped || (width + gap) * count - gap > this@BoxWithConstraints.maxWidth, onAll)
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(gap)) {
+                items(minOf(10, count)) { tile(it, width) }
             }
-            .padding(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Artwork(model.catalog, track, Modifier.size(artSize))
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(
-                track.title, fontSize = 17.sp, lineHeight = 21.sp, fontWeight = FontWeight.Bold,
-                maxLines = 2, overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                track.artistLabel(), color = colors.onSurfaceVariant, fontSize = 13.sp, lineHeight = 17.sp,
-                maxLines = 2, overflow = TextOverflow.Ellipsis,
-            )
         }
-        Icon(
-            if (playing) JupiterIcons.Pause else JupiterIcons.Play,
-            contentDescription = null,
-            tint = colors.onPrimaryContainer,
-            modifier = Modifier.size(48.dp).background(colors.primaryContainer, CircleShape).accentOutline(colors).padding(12.dp),
+    }
+}
+
+@Composable
+private fun CoverTile(model: MobileModel, track: Track, width: Dp, album: Boolean, play: () -> Unit) {
+    Column(Modifier.width(width).focusOutline().clip(MaterialTheme.shapes.small).clickable(
+        role = Role.Button, onClickLabel = if (album) null else stringResource(R.string.play), onClick = play,
+    )) {
+        Artwork(model.catalog, track, Modifier.fillMaxWidth())
+        TrackText(
+            if (album) track.album else track.title,
+            if (album && track.albumArtist.isNotBlank()) track.albumArtist else track.artistLabel(),
+            Modifier.padding(top = 8.dp),
         )
     }
 }
 
 @Composable
-internal fun ShelfScreen(model: MobileModel, shelf: Shelf, onBack: () -> Unit) {
-    val shelves by model.shelves.collectAsStateWithLifecycle()
-    TrackList(model, shelves[shelf.ordinal]) {
-        BackAction(R.string.tab_for_you, onBack)
-        SectionTitle(stringResource(shelf.title))
+private fun ShelfHeader(shelf: Shelf, more: Boolean, onAll: () -> Unit) {
+    val title = stringResource(shelf.title)
+    Row(Modifier.fillMaxWidth().padding(top = 8.dp).heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(title, Modifier.weight(1f).semantics { heading() }, fontSize = 19.sp,
+            lineHeight = 24.sp, fontWeight = FontWeight.Bold)
+        if (more) {
+            Row(
+                Modifier.heightIn(min = 48.dp).focusOutline().clip(MaterialTheme.shapes.medium)
+                    .clickable(role = Role.Button, onClickLabel = title, onClick = onAll).padding(start = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(stringResource(R.string.all_tracks), color = MaterialTheme.colorScheme.primary,
+                    style = MaterialTheme.typography.labelLarge)
+                Icon(JupiterIcons.ChevronRight, null, tint = MaterialTheme.colorScheme.primary)
+            }
+        }
     }
+}
+
+@Composable
+internal fun ShelfScreen(model: MobileModel, shelf: Shelf, albumId: Long?) {
+    val home by model.shelves.collectAsStateWithLifecycle()
+    val album = remember(home.releases, albumId) {
+        if (albumId == null) null else home.releases.firstOrNull { tracks -> tracks.any { it.id.value == albumId } }
+    }
+    val tracks = when (shelf) {
+        Shelf.Recent -> home.recent
+        Shelf.Added -> album ?: home.added
+        Shelf.Popular -> home.popular
+    }
+    TrackList(model, tracks) { SectionTitle(album?.first()?.album ?: stringResource(shelf.title)) }
 }

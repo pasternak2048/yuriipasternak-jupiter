@@ -56,9 +56,9 @@ class JupiterRootTest {
         heading(R.string.settings).assertIsDisplayed()
         compose.onNodeWithText(label(R.string.scan_library)).performScrollTo().performClick()
         heading(R.string.scan).assertIsDisplayed()
-        compose.onNodeWithText(label(R.string.back)).performScrollTo().performClick()
+        compose.onNodeWithContentDescription(label(R.string.back)).performClick()
         heading(R.string.settings).assertIsDisplayed()
-        compose.onNodeWithText(label(R.string.back)).performScrollTo().performClick()
+        compose.onNodeWithContentDescription(label(R.string.back)).performClick()
         tab(R.string.tab_search).assertIsSelected()
     }
 

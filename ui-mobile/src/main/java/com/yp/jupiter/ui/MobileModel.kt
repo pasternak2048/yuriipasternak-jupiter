@@ -30,6 +30,13 @@ internal class SearchResults(private val query: String, private val rows: List<T
     fun forQuery(current: String): List<Track> = if (query == current) rows else emptyList()
 }
 
+internal data class HomeShelves(
+    val recent: List<Track> = emptyList(),
+    val added: List<Track> = emptyList(),
+    val releases: List<List<Track>> = emptyList(),
+    val popular: List<Track> = emptyList(),
+)
+
 internal class LibraryView(raw: List<Track>) {
     val tracks = raw.filter { it.available }
     val byId = raw.associateBy { it.id }
@@ -43,17 +50,28 @@ internal class LibraryView(raw: List<Track>) {
         }
     }
 
-    fun shelves(stats: List<TrackStats>, current: TrackId?): List<List<Track>> {
+    // Compute once per library snapshot, off the main thread. Missing album tags stay singles.
+    private val added by lazy {
+        tracks.sortedWith(compareByDescending<Track> { it.addedAtMs }.thenByDescending { it.id.value })
+    }
+    private val releases by lazy {
+        added.groupBy {
+            if (it.album.isBlank()) it.id else it.album to it.albumArtist.ifBlank { it.artist }
+        }.values.map { album ->
+            if (album.size == 1) album
+            else album.sortedWith(compareBy(Track::discNumber, Track::trackNumber, Track::fileName))
+        }
+    }
+
+    fun shelves(stats: List<TrackStats>, current: TrackId?): HomeShelves {
         val recent = ordered(stats.sortedWith(
             compareByDescending<TrackStats> { it.lastStartMs }.thenBy { it.track.value },
         ).map { it.track }).filter { it.available }
         val popular = stats.filter { it.qualifiedPlays > 0 }
             .sortedWith(compareByDescending<TrackStats> { it.qualifiedPlays }
                 .thenByDescending { it.lastStartMs }.thenBy { it.track.value })
-        return listOf(
-            (listOfNotNull(byId[current]?.takeIf { it.available }) + recent).distinctBy { it.id }.take(3),
-            recent,
-            tracks.sortedWith(compareByDescending<Track> { it.addedAtMs }.thenByDescending { it.id.value }),
+        return HomeShelves(
+            recent.filterNot { it.id == current }.distinctBy { it.id }, added, releases,
             ordered(popular.map { it.track }).filter { it.available },
         )
     }
@@ -102,7 +120,7 @@ class MobileModel(
     internal val shelves = combine(
         library, stats, playback.state.map { it.track?.id }.distinctUntilChanged(),
     ) { items, history, current -> items.shelves(history, current) }.flowOn(Dispatchers.Default)
-        .stateIn(viewModelScope, sharing, List(4) { emptyList<Track>() })
+        .stateIn(viewModelScope, sharing, HomeShelves())
 
     internal fun play(tracks: List<Track>, index: Int = 0, shuffled: Boolean = false) {
         val selected = tracks.getOrNull(index)?.takeIf { it.available } ?: return

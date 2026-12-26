@@ -30,7 +30,7 @@ import androidx.compose.ui.unit.sp
 private const val repository = "github.com/pasternak2048/yuriipasternak-jupiter"
 
 @Composable
-internal fun AboutScreen(onBack: () -> Unit) {
+internal fun AboutScreen() {
     val context = LocalContext.current
     val links = LocalUriHandler.current
     val colors = MaterialTheme.colorScheme
@@ -39,7 +39,6 @@ internal fun AboutScreen(onBack: () -> Unit) {
     }
     var showAddress by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 20.dp)) {
-        BackAction(R.string.settings, onBack)
         Column(Modifier.fillMaxWidth().padding(vertical = 20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Planet()
             Text("Jupiter", fontSize = 30.sp, lineHeight = 38.sp, fontWeight = FontWeight.Bold)

@@ -1,5 +1,7 @@
 package com.yp.jupiter.ui
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -15,9 +17,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
@@ -37,23 +41,37 @@ import com.yp.jupiter.core.Track
 import kotlin.math.abs
 import kotlin.math.roundToLong
 
-// Observe the original touch without taking a drag away from the scroll container.
+// Lock direction after touch slop. Vertical artwork drags still belong to the scroll container.
 @Composable
-private fun Modifier.onSwipe(distance: Dp, enabled: () -> Boolean = { true }, action: () -> Unit): Modifier {
+private fun Modifier.onSwipe(
+    model: MobileModel,
+    distance: Dp,
+    enabled: () -> Boolean = { true },
+    action: () -> Unit,
+): Modifier {
     val latestAction by rememberUpdatedState(action)
     val isEnabled by rememberUpdatedState(enabled)
-    return pointerInput(distance) {
+    return pointerInput(distance, model) {
         awaitEachGesture {
             val start = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
             val allowed = isEnabled()
-            var multiTouch = false
+            var horizontal: Boolean? = null
             do {
                 val event = awaitPointerEvent(PointerEventPass.Initial)
-                if (event.changes.size > 1) multiTouch = true
-                val finger = event.changes.firstOrNull { it.id == start.id } ?: break
-                if (!finger.pressed && allowed && !multiTouch) {
-                    val delta = finger.position - start.position
-                    if (delta.y / distance.toPx() > 1 && abs(delta.y) > abs(delta.x)) latestAction()
+                val finger = event.changes.singleOrNull() ?: break
+                if (finger.id != start.id || finger.isConsumed) break
+                val delta = finger.position - start.position
+                if (horizontal == null && delta.getDistance() > viewConfiguration.touchSlop) {
+                    horizontal = abs(delta.x) > abs(delta.y) * 1.25f
+                }
+                // Cancel any pending tap on the mini-player, including its transport buttons.
+                if (horizontal == true || (horizontal != null && distance < 0.dp)) finger.consume()
+                if (!finger.pressed) {
+                    if (horizontal == true && abs(delta.x) >= 56.dp.toPx() && abs(delta.x) > abs(delta.y) * 1.25f) {
+                        model.playback.send(if (delta.x < 0f) PlaybackCommand.Next else PlaybackCommand.Previous)
+                    } else if (horizontal == false && allowed && delta.y / distance.toPx() > 1 && abs(delta.y) > abs(delta.x)) {
+                        latestAction()
+                    }
                 }
             } while (finger.pressed)
         }
@@ -61,7 +79,7 @@ private fun Modifier.onSwipe(distance: Dp, enabled: () -> Boolean = { true }, ac
 }
 
 @Composable
-internal fun MiniPlayer(model: MobileModel, onOpen: () -> Unit) {
+internal fun MiniPlayer(model: MobileModel, expanded: Boolean, onOpen: () -> Unit) {
     val playback = model.playback.state.collectAsStateWithLifecycle()
     val track by remember(playback) { derivedStateOf { playback.value.track } }
     val playing by remember(playback) {
@@ -83,40 +101,62 @@ internal fun MiniPlayer(model: MobileModel, onOpen: () -> Unit) {
                     drawLine(colors.primary, Offset(0f, y), Offset(size.width * progress, y), 2.dp.toPx())
                 }
             }
-            .onSwipe((-55).dp, action = onOpen)
+            .onSwipe(model, (-55).dp, action = onOpen)
             .semantics { contentDescription = description }
             .clickable(role = Role.Button, onClick = onOpen)
-            .padding(horizontal = 8.dp, vertical = 7.dp),
+            .padding(horizontal = 8.dp, vertical = if (LocalWideLayout.current) 2.dp else 7.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(9.dp),
+        horizontalArrangement = Arrangement.spacedBy(if (expanded) 3.dp else 9.dp),
     ) {
         Artwork(model.catalog, song, Modifier.size(44.dp), thumbnail = true)
+        if (expanded) Spacer(Modifier.width(5.dp))
         TrackText(song.title, song.artistLabel(), Modifier.weight(1f))
+        if (expanded) ActionIcon(JupiterIcons.SkipBack, stringResource(R.string.previous)) {
+            model.playback.send(PlaybackCommand.Previous)
+        }
         ActionIcon(
             if (playing) JupiterIcons.Pause else JupiterIcons.Play,
             stringResource(if (playing) R.string.pause else R.string.play),
         ) { model.playback.send(PlaybackCommand.Toggle) }
+        if (expanded) ActionIcon(JupiterIcons.SkipForward, stringResource(R.string.next)) {
+            model.playback.send(PlaybackCommand.Next)
+        }
     }
 }
 
 @Composable
-internal fun PlayerScreen(model: MobileModel, onBack: () -> Unit, onQueue: () -> Unit) {
+internal fun PlayerScreen(model: MobileModel, onBack: () -> Unit) {
     val state by model.playback.state.collectAsStateWithLifecycle()
     Column(Modifier.fillMaxSize()) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            BackAction(onBack = onBack)
-            Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
-                ActionIcon(JupiterIcons.ListIcon, stringResource(R.string.queue), onClick = onQueue)
-            }
-        }
         val track = state.track ?: return@Column
         val settings by model.settings.collectAsStateWithLifecycle()
         val showSpectrum = settings.visualizationEnabled
-        var palette by remember(track.id, track.artworkRevision, showSpectrum) {
+        var palette by remember(track.id, track.artworkRevision) {
             mutableStateOf<CoverPalette?>(null)
         }
-        val onPalette: ((CoverPalette?) -> Unit)? = if (showSpectrum) { colors -> palette = colors } else null
-        BoxWithConstraints(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
+        val onPalette: (CoverPalette?) -> Unit = { palette = it }
+        val colors = MaterialTheme.colorScheme
+        val light = colors.isLight
+        val tint = remember(palette, light) { palette?.colors(light)?.firstOrNull() } ?: colors.primary
+        val ambient = animateColorAsState(tint, tween(420), label = "Cover light")
+        BoxWithConstraints(
+            Modifier.fillMaxWidth().weight(1f).drawWithCache {
+                // A single soft, stationary pool of light. No spectrum subscription or frame loop.
+                val wide = size.width > size.height
+                val center = Offset(size.width * (if (wide) .4f else .5f), size.height * .5f)
+                val radius = size.height * .5f
+                val glow = ambient.value.copy(alpha = if (light) .11f else .19f)
+                val brush = Brush.radialGradient(listOf(glow, glow.copy(alpha = 0f)), center, radius.coerceAtLeast(1f))
+                onDrawBehind {
+                    if (radius > 0f) {
+                        scale(size.width * .85f / radius, 1f, center) {
+                            drawCircle(brush, radius, center)
+                        }
+                    }
+                }
+            },
+            contentAlignment = Alignment.Center,
+        ) {
             val wide = maxWidth >= 560.dp && (maxWidth > maxHeight || maxWidth >= 800.dp)
             if (wide) {
                 val compact = maxHeight < 300.dp
@@ -145,9 +185,9 @@ internal fun PlayerScreen(model: MobileModel, onBack: () -> Unit, onQueue: () ->
                     Modifier.widthIn(max = 560.dp).fillMaxSize().verticalScroll(scroll).padding(bottom = 8.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    if (!showSpectrum) Spacer(Modifier.weight(1f))
+                    Spacer(Modifier.weight(if (showSpectrum) .48f else 1f))
                     PlayerCover(model, track, edge, onBack, onPalette) { scroll.value == 0 }
-                    Spacer(Modifier.height(18.dp))
+                    Spacer(Modifier.height(14.dp))
                     TrackDetails(model, track)
                     Spacer(Modifier.weight(if (!showSpectrum) .5f else 1f))
                     if (showSpectrum) PlayerVisualization(model.playback, state, visualHeight, palette)
@@ -166,7 +206,7 @@ private fun PlayerCover(
 ) {
     Artwork(
         model.catalog, track,
-        Modifier.size(edge).onSwipe(75.dp, enabled = canDismiss, action = onBack),
+        Modifier.size(edge).onSwipe(model, 75.dp, enabled = canDismiss, action = onBack),
         description = stringResource(R.string.album_art),
         onCoverPalette = onPalette,
     )

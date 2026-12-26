@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -45,7 +46,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -76,7 +76,7 @@ internal fun ObserveAudioAccess(model: MobileModel, library: LibraryView) {
 }
 
 @Composable
-internal fun ScanScreen(model: MobileModel, onBack: () -> Unit, onLibrary: () -> Unit) {
+internal fun ScanScreen(model: MobileModel, onLibrary: () -> Unit) {
     val context = LocalContext.current
     val activity = LocalActivity.current
     val scan by model.indexer.state.collectAsStateWithLifecycle()
@@ -110,54 +110,69 @@ internal fun ScanScreen(model: MobileModel, onBack: () -> Unit, onLibrary: () ->
     fun start() {
         if (access == true || folders.any { it.available }) model.startScan() else requestAccess(andScan = true)
     }
-    LazyColumn(Modifier.fillMaxWidth(), contentPadding = PaddingValues(bottom = 18.dp)) {
-        item { BackAction(onBack = onBack) }
-        item {
-            val status = scan
-            when {
-                status is ScanState.Running -> ScanProgress(status, model.indexer::cancel)
-                denied -> MusicPrompt(
-                    stringResource(R.string.no_access), stringResource(R.string.allow_audio),
-                    grantLabel, { requestAccess(andScan = false) }, JupiterIcons.LockKeyhole,
+    val wide = LocalWideLayout.current
+    val controls: @Composable () -> Unit = {
+        val status = scan
+        when {
+            status is ScanState.Running -> ScanProgress(status, model.indexer::cancel)
+            denied -> MusicPrompt(
+                stringResource(R.string.no_access), stringResource(R.string.allow_audio),
+                grantLabel, { requestAccess(andScan = false) }, JupiterIcons.LockKeyhole,
+            )
+            status == ScanState.Failed -> MusicPrompt(
+                stringResource(R.string.scan_failed), stringResource(R.string.try_again),
+                stringResource(R.string.scan_library), ::start, JupiterIcons.CircleAlert,
+            )
+            status is ScanState.Complete && !acknowledged -> {
+                val found = stringResource(R.string.scan_found, trackCount(status.count))
+                val skipped = if (status.skipped > 0) " " + stringResource(R.string.scan_skipped, status.skipped) else ""
+                MusicPrompt(
+                    stringResource(R.string.scan_done), found + skipped, stringResource(R.string.go_to_library),
+                    onLibrary, JupiterIcons.Check,
                 )
-                status == ScanState.Failed -> MusicPrompt(
-                    stringResource(R.string.scan_failed), stringResource(R.string.try_again),
-                    stringResource(R.string.scan_library), ::start, JupiterIcons.CircleAlert,
-                )
-                status is ScanState.Complete && !acknowledged -> {
-                    val found = stringResource(R.string.scan_found, trackCount(status.count))
-                    val skipped = if (status.skipped > 0) " " + stringResource(R.string.scan_skipped, status.skipped) else ""
-                    MusicPrompt(
-                        stringResource(R.string.scan_done), found + skipped, stringResource(R.string.go_to_library),
-                        onLibrary, JupiterIcons.Check,
-                    )
-                }
-                else -> ManualScan(::start)
             }
-            if (!denied && access != true && folders.any { it.available } && status !is ScanState.Running) {
-                TextButton(onClick = { requestAccess(andScan = false) }) { Text(grantLabel) }
-            }
-            if (rejected) Text(stringResource(R.string.no_access), color = MaterialTheme.colorScheme.onSurfaceVariant)
-            TextButton(onClick = { folderPicker.launch(null) }, enabled = status !is ScanState.Running) {
-                Icon(JupiterIcons.Plus, null)
-                Spacer(Modifier.width(8.dp))
-                Text(stringResource(R.string.add_folder))
-            }
-            if (folders.isNotEmpty()) SectionTitle(stringResource(R.string.selected_folders))
+            else -> ManualScan(::start)
         }
-        items(folders, key = { it.id.value }) { folder ->
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Icon(JupiterIcons.Folder, null, tint = MaterialTheme.colorScheme.primary)
-                Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
-                    Text(folder.label)
-                    if (!folder.available) Text(stringResource(R.string.no_access), style = MaterialTheme.typography.bodySmall)
+        if (!denied && access != true && folders.any { it.available } && status !is ScanState.Running) {
+            TextButton(onClick = { requestAccess(andScan = false) }) { Text(grantLabel) }
+        }
+        if (rejected) Text(stringResource(R.string.no_access), color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+    val sources: @Composable () -> Unit = {
+        LazyColumn(Modifier.fillMaxWidth(), contentPadding = PaddingValues(bottom = 18.dp)) {
+            if (!wide) item { controls() }
+            item {
+                TextButton(onClick = { folderPicker.launch(null) }, enabled = scan !is ScanState.Running) {
+                    Icon(JupiterIcons.Plus, null)
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(R.string.add_folder))
                 }
-                ActionIcon(
-                    JupiterIcons.X, stringResource(R.string.remove_folder, folder.label),
-                    enabled = scan !is ScanState.Running,
-                ) { model.removeFolder(folder.id) }
+                if (folders.isNotEmpty()) SectionTitle(stringResource(R.string.selected_folders))
+            }
+            items(folders, key = { it.id.value }) { folder ->
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(JupiterIcons.Folder, null, tint = MaterialTheme.colorScheme.primary)
+                    Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+                        Text(folder.label)
+                        if (!folder.available) Text(stringResource(R.string.no_access), style = MaterialTheme.typography.bodySmall)
+                    }
+                    ActionIcon(
+                        JupiterIcons.X, stringResource(R.string.remove_folder, folder.label),
+                        enabled = scan !is ScanState.Running,
+                    ) { model.removeFolder(folder.id) }
+                }
             }
         }
+    }
+    if (wide) {
+        Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+            LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(bottom = 12.dp)) {
+                item { controls() }
+            }
+            Column(Modifier.weight(1f)) { sources() }
+        }
+    } else {
+        sources()
     }
 }
 
@@ -210,19 +225,20 @@ internal fun MusicPrompt(
     icon: ImageVector = JupiterIcons.Music,
 ) {
     val colors = MaterialTheme.colorScheme
+    val wide = LocalWideLayout.current
     Column(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 32.dp),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = if (wide) 8.dp else 32.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(if (wide) 6.dp else 12.dp),
     ) {
         Icon(
             imageVector = icon,
             contentDescription = null,
             tint = colors.primary,
             modifier = Modifier
-                .size(76.dp)
+                .size(if (wide) 48.dp else 76.dp)
                 .background(colors.surfaceVariant, MaterialTheme.shapes.small)
-                .padding(14.dp),
+                .padding(if (wide) 8.dp else 14.dp),
         )
         Text(
             text = title,
@@ -246,7 +262,7 @@ private fun ScanAction(text: String, onClick: () -> Unit) {
     Button(
         onClick = onClick,
         modifier = Modifier
-            .padding(top = 12.dp)
+            .padding(top = if (LocalWideLayout.current) 2.dp else 12.dp)
             .fillMaxWidth()
             .heightIn(min = 48.dp)
             .focusOutline(),

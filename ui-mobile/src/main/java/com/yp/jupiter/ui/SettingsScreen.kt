@@ -26,6 +26,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -42,8 +43,21 @@ internal fun SettingsScreen(
     onAppearance: () -> Unit,
     onOpenScan: () -> Unit,
     onAbout: () -> Unit,
+    appearanceSelected: Boolean,
 ) {
     val settings by model.settings.collectAsStateWithLifecycle()
+    if (LocalWideLayout.current) {
+        SettingsCard {
+            SettingsLink(stringResource(R.string.playback_settings), null, JupiterIcons.Music, onPlayback, !appearanceSelected)
+            SettingsLink(stringResource(R.string.appearance), null, JupiterIcons.Palette, onAppearance, appearanceSelected)
+            SettingSwitch(stringResource(R.string.visualization), null, settings.visualizationEnabled) { enabled ->
+                model.update { it.copy(visualizationEnabled = enabled) }
+            }
+            SettingsLink(stringResource(R.string.scan_library), null, JupiterIcons.Folder, onOpenScan)
+            SettingsLink(stringResource(R.string.about), null, JupiterIcons.Info, onAbout)
+        }
+        return
+    }
     val transitions = settings.transitions
     val playback = when {
         transitions.crossfade -> stringResource(R.string.crossfade) + " \u00b7 " + stringResource(R.string.seconds, transitions.seconds)
@@ -72,9 +86,14 @@ internal fun SettingsScreen(
 }
 
 @Composable
-private fun SettingsLink(title: String, summary: String?, icon: ImageVector, onClick: () -> Unit) {
+private fun SettingsLink(title: String, summary: String?, icon: ImageVector, onClick: () -> Unit, selected: Boolean = false) {
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 48.dp).focusOutline().clickable(role = Role.Button, onClick = onClick),
+        Modifier.fillMaxWidth().heightIn(min = 48.dp).focusOutline()
+            .clip(MaterialTheme.shapes.small)
+            .background(if (selected) MaterialTheme.colorScheme.primary.copy(alpha = .14f) else Color.Transparent)
+            .semantics { if (selected) this.selected = true }
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = if (LocalWideLayout.current) 6.dp else 0.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -83,7 +102,7 @@ private fun SettingsLink(title: String, summary: String?, icon: ImageVector, onC
             Label(title)
             if (summary != null) Caption(summary)
         }
-        Icon(JupiterIcons.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (!LocalWideLayout.current) Icon(JupiterIcons.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
@@ -220,7 +239,7 @@ private fun Separator() {
 }
 
 @Composable
-private fun SettingSwitch(title: String, hint: String, checked: Boolean, icon: ImageVector? = null, change: (Boolean) -> Unit) {
+private fun SettingSwitch(title: String, hint: String?, checked: Boolean, icon: ImageVector? = null, change: (Boolean) -> Unit) {
     val colors = MaterialTheme.colorScheme
     val track = if (checked) colors.primaryContainer else if (colors.isLight) Color(0xFF828C99) else Color(0xFF65686E)
     val offset by animateDpAsState(if (checked) 18.dp else 0.dp, tween(180), label = "switch")
@@ -233,7 +252,7 @@ private fun SettingSwitch(title: String, hint: String, checked: Boolean, icon: I
         if (icon != null) Icon(icon, null, tint = colors.primary)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Label(title)
-            Caption(hint)
+            if (hint != null) Caption(hint)
         }
         Box(Modifier.size(44.dp, 26.dp).background(track, CircleShape).accentOutline(colors, checked).padding(3.dp)) {
             Box(Modifier.offset { IntOffset(offset.roundToPx(), 0) }.size(20.dp).background(if (checked) colors.onPrimaryContainer else Color.White, CircleShape))

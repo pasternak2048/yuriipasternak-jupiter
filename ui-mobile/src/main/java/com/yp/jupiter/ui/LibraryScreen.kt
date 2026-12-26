@@ -115,11 +115,11 @@ internal fun LibraryScreen(
     Column {
         Row(
             Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).selectableGroup()
-                .padding(top = 2.dp, bottom = 8.dp),
+                .padding(bottom = if (LocalWideLayout.current) 2.dp else 8.dp),
             horizontalArrangement = Arrangement.spacedBy(7.dp),
         ) {
             Category.entries.forEach {
-                Pill(stringResource(it.title), category == it) { onSelect(it) }
+                Pill(stringResource(it.title), category == it, showCheck = true) { onSelect(it) }
             }
         }
         key(category) {
@@ -138,7 +138,7 @@ internal fun LibraryScreen(
 }
 
 @Composable
-internal fun Pill(label: String, selected: Boolean, onSelect: () -> Unit) {
+internal fun Pill(label: String, selected: Boolean, showCheck: Boolean = false, onSelect: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val panel = if (colors.isLight) colors.surfaceVariant else colors.surfaceContainer
     val fill = animateColorAsState(if (selected) colors.primaryContainer else panel, tween(150), label = "Pill fill")
@@ -148,14 +148,19 @@ internal fun Pill(label: String, selected: Boolean, onSelect: () -> Unit) {
             .selectable(selected, role = Role.Tab, onClick = onSelect),
         contentAlignment = Alignment.Center,
     ) {
-        Text(
-            label,
-            modifier = Modifier.background(fill.value, CircleShape).accentOutline(colors, selected)
-                .padding(horizontal = 13.dp, vertical = 8.dp),
-            fontSize = 13.sp, lineHeight = 16.sp, maxLines = 1,
-            color = ink.value,
-            fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
-        )
+        Row(
+            Modifier.background(fill.value, CircleShape).accentOutline(colors, selected)
+                .padding(horizontal = if (showCheck) 10.dp else 13.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (showCheck && selected) Icon(JupiterIcons.Check, null, Modifier.size(16.dp), tint = ink.value)
+            Text(
+                label, fontSize = 13.sp, lineHeight = 16.sp, maxLines = 1,
+                color = ink.value,
+                fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+            )
+        }
     }
 }
 
@@ -193,69 +198,71 @@ internal fun GroupScreen(
     library: LibraryView,
     category: Category,
     groupKey: String,
-    onBack: () -> Unit,
     onFolder: (String) -> Unit,
 ) {
     if (category == Category.Folders) {
         key(groupKey) {
-            val contents by produceState(FolderContents(emptyList(), emptyList()), library) {
+            val contents by produceState<FolderContents?>(null, library) {
                 value = withContext(Dispatchers.Default) { library.folderContents(groupKey) }
             }
-            TrackList(model, contents.songs, beforeTracks = {
-                items(contents.folders, key = { it.key }) { child ->
+            val folder = contents
+            if (folder != null) TrackList(model, folder.songs, beforeTracks = {
+                items(folder.folders, key = { it.key }) { child ->
                     GroupRow(child, category) { onFolder(child.key) }
                 }
             }) {
-                BackAction(onBack = onBack)
                 SectionTitle(groupKey.trimEnd('/').ifBlank { stringResource(category.fallback) })
             }
         }
         return
     }
     val group = groups(library, category).firstOrNull { it.key == groupKey }
-    TrackList(model, group?.tracks.orEmpty()) {
-        BackAction(R.string.tab_library, onBack)
-        if (group != null) SectionTitle(group.name.ifBlank { stringResource(category.fallback) })
+    if (group != null) TrackList(model, group.tracks) {
+        SectionTitle(group.name.ifBlank { stringResource(category.fallback) })
     }
 }
 
 @Composable
-internal fun SearchScreen(model: MobileModel, onBack: () -> Unit) {
+internal fun SearchField(model: MobileModel) {
     val colors = MaterialTheme.colorScheme
     val query by model.query.collectAsStateWithLifecycle()
-    val results by model.results.collectAsStateWithLifecycle()
     val hint = stringResource(R.string.search_hint)
     val focus = LocalFocusManager.current
-    Column {
-        BackAction(onBack = onBack)
-        Row(
-            Modifier.fillMaxWidth().heightIn(min = 52.dp)
-                .background(if (colors.isLight) Color(0xFFE9EDF2) else colors.surfaceContainer, CircleShape)
-                .padding(start = 16.dp, end = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(JupiterIcons.Search, null, tint = colors.onSurfaceVariant)
-            BasicTextField(
-                value = query,
-                onValueChange = { model.query.value = it },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                keyboardActions = KeyboardActions(onSearch = { focus.clearFocus() }),
-                modifier = Modifier.weight(1f).padding(12.dp).semantics { contentDescription = hint },
-                textStyle = MaterialTheme.typography.bodyLarge.copy(color = colors.onSurface),
-                cursorBrush = SolidColor(colors.primary),
-                decorationBox = { field ->
-                    Box {
-                        if (query.isEmpty()) Text(hint, color = colors.onSurfaceVariant)
-                        field()
-                    }
-                },
-            )
-            if (query.isNotEmpty()) ActionIcon(JupiterIcons.X, stringResource(R.string.clear)) {
-                model.query.value = ""
-            }
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 48.dp)
+            .background(if (colors.isLight) Color(0xFFE9EDF2) else colors.surfaceContainer, CircleShape)
+            .padding(start = 16.dp, end = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(JupiterIcons.Search, null, tint = colors.onSurfaceVariant)
+        BasicTextField(
+            value = query,
+            onValueChange = { model.query.value = it },
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+            keyboardActions = KeyboardActions(onSearch = { focus.clearFocus() }),
+            modifier = Modifier.weight(1f).padding(12.dp).semantics { contentDescription = hint },
+            textStyle = MaterialTheme.typography.bodyLarge.copy(color = colors.onSurface),
+            cursorBrush = SolidColor(colors.primary),
+            decorationBox = { field ->
+                Box {
+                    if (query.isEmpty()) Text(hint, color = colors.onSurfaceVariant)
+                    field()
+                }
+            },
+        )
+        if (query.isNotEmpty()) ActionIcon(JupiterIcons.X, stringResource(R.string.clear)) {
+            model.query.value = ""
         }
-        Spacer(Modifier.height(8.dp))
+    }
+}
+
+@Composable
+internal fun SearchScreen(model: MobileModel) {
+    val query by model.query.collectAsStateWithLifecycle()
+    val results by model.results.collectAsStateWithLifecycle()
+    val colors = MaterialTheme.colorScheme
+    Column {
         if (results.isEmptyFor(query)) {
             Column(
                 Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(vertical = 20.dp),

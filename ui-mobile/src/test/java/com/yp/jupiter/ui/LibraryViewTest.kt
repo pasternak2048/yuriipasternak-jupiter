@@ -51,12 +51,18 @@ class LibraryViewTest {
             stats(4, 200, 2), stats(3, 300, 2), stats(1, 400, 0),
             stats(2, 200, 8), stats(6, 500, 9),
         )
-        val shelves = view.shelves(history, TrackId(3)).map { shelf -> shelf.map { it.id.value.toInt() } }
-        assertEquals(listOf(3, 1, 2), shelves[Shelf.Continue.ordinal])
-        assertEquals(listOf(1, 3, 2, 4), shelves[Shelf.Recent.ordinal])
-        assertEquals(listOf(5, 4, 3, 2, 1), shelves[Shelf.Added.ordinal])
-        assertEquals(listOf(2, 3, 4), shelves[Shelf.Popular.ordinal])
-        assertTrue(view.shelves(emptyList(), null)[Shelf.Continue.ordinal].isEmpty())
+        val shelves = view.shelves(history, TrackId(3))
+        fun List<Track>.ids() = map { it.id.value.toInt() }
+        assertEquals(listOf(1, 2, 4), shelves.recent.ids())
+        assertEquals(listOf(5, 4, 3, 2, 1), shelves.added.ids())
+        assertEquals(listOf(2, 3, 4), shelves.popular.ids())
+        assertTrue(view.shelves(emptyList(), null).recent.isEmpty())
+    }
+
+    @Test fun releasesGroupByArtistAndAlbumAndKeepUntaggedSinglesSeparate() {
+        val view = LibraryView(listOf(track(1), track(2), track(3).copy(artist = "Other"),
+            track(4).copy(album = ""), track(5).copy(album = "")))
+        assertEquals(listOf(1, 1, 1, 2), view.shelves(emptyList(), null).releases.map { it.size })
     }
 
     @Test

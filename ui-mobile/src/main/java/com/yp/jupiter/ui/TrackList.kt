@@ -79,7 +79,9 @@ internal fun Artwork(
 ) {
     var edge by remember { mutableIntStateOf(0) }
     val image by produceState<ImageBitmap?>(null, track.id, track.artworkRevision, edge, track.available) {
-        value = null
+        // Keep the outgoing full-size cover visible until the next decode completes.
+        // Reused list cells must never show the previous track's thumbnail.
+        if (description == null) value = null
         if (edge > 0) {
             value = withContext(Dispatchers.IO) {
                 val bytes = catalog.artwork(track.id, edge) ?: return@withContext null
@@ -118,6 +120,7 @@ internal fun TrackList(
     header: @Composable () -> Unit = {},
 ) {
     var menuTrack by rememberSaveable { mutableStateOf<Long?>(null) }
+    val wide = LocalWideLayout.current
     LazyColumn(Modifier.fillMaxWidth(), contentPadding = PaddingValues(bottom = 18.dp)) {
         item(key = "header") { header() }
         beforeTracks()
@@ -127,7 +130,7 @@ internal fun TrackList(
                     .clickable(enabled = track.available, role = Role.Button, onClickLabel = stringResource(R.string.play)) {
                         model.play(tracks, index)
                     }
-                    .padding(vertical = 11.dp),
+                    .padding(vertical = if (wide) 6.dp else 11.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
@@ -136,6 +139,18 @@ internal fun TrackList(
                     track.title, if (track.available) track.artistLabel() else stringResource(R.string.no_access),
                     Modifier.weight(1f),
                 )
+                if (wide) {
+                    val muted = MaterialTheme.colorScheme.onSurfaceVariant
+                    Text(
+                        track.album.ifBlank { stringResource(R.string.unknown_album) },
+                        Modifier.weight(.68f), maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        color = muted, style = MaterialTheme.typography.bodySmall,
+                    )
+                    Text(
+                        if (track.durationMs > 0) timeLabel(track.durationMs) else "—",
+                        maxLines = 1, color = muted, style = MaterialTheme.typography.bodySmall,
+                    )
+                }
                 ActionIcon(JupiterIcons.EllipsisVertical, stringResource(R.string.track_actions, track.title)) {
                     menuTrack = track.id.value
                 }

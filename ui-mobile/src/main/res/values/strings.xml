@@ -46,14 +46,9 @@
     <string name="unknown_genre">Unknown genre</string>
     <string name="unknown_folder">Unknown folder</string>
     <string name="track_actions">Track options for %1$s</string>
-    <string name="continue_listening">Continue listening</string>
-    <string name="continue_hint">Pick up where you left off</string>
-    <string name="recently_played">Recently played</string>
-    <string name="recent_hint">Your listening history</string>
+    <string name="recently_played">Jump back in</string>
     <string name="recently_added">Recently added</string>
-    <string name="added_hint">New in your library</string>
-    <string name="most_played">Most played</string>
-    <string name="popular_hint">Your top tracks</string>
+    <string name="most_played">On repeat</string>
     <string name="all_tracks">See all</string>
     <string name="playing">Now playing</string>
     <string name="open_player">Open player</string>
@@ -64,6 +59,7 @@
     <string name="next">Next track</string>
     <string name="seek">Playback position</string>
     <string name="repeat">Repeat</string>
+    <string name="shuffle_all">Shuffle all</string>
     <string name="shuffle">Shuffle</string>
     <string name="favorite">Favorite</string>
     <string name="queue">Queue</string>

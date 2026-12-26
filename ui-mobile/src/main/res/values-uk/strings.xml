@@ -46,14 +46,9 @@
     <string name="unknown_genre">Невідомий жанр</string>
     <string name="unknown_folder">Невідома папка</string>
     <string name="track_actions">Меню треку %1$s</string>
-    <string name="continue_listening">Продовжити</string>
-    <string name="continue_hint">Повернись до своєї музики</string>
-    <string name="recently_played">Нещодавно прослухані</string>
-    <string name="recent_hint">Твоя історія відтворення</string>
+    <string name="recently_played">Слухати знову</string>
     <string name="recently_added">Нещодавно додані</string>
-    <string name="added_hint">Новинки у твоїй бібліотеці</string>
-    <string name="most_played">Найчастіше прослуховувані</string>
-    <string name="popular_hint">Твої найпопулярніші треки</string>
+    <string name="most_played">На повторі</string>
     <string name="all_tracks">Усі</string>
     <string name="playing">Відтворення</string>
     <string name="open_player">Відкрити плеєр</string>
@@ -64,6 +59,7 @@
     <string name="next">Наступний трек</string>
     <string name="seek">Позиція відтворення</string>
     <string name="repeat">Повторити</string>
+    <string name="shuffle_all">Перемішати все</string>
     <string name="shuffle">Перемішати</string>
     <string name="favorite">Улюблене</string>
     <string name="queue">Черга</string>
