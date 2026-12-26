@@ -58,6 +58,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          flags=(--verify-tag --generate-notes)
+          title=$(git log -1 --format=%s)
+          [[ "$title" == "Jupiter $GITHUB_REF_NAME — "* ]] || title="Jupiter $GITHUB_REF_NAME"
+          flags=(--verify-tag --generate-notes --title "$title")
           if [[ "$CHANNEL" != stable ]]; then flags+=(--prerelease); fi
           gh release create "$GITHUB_REF_NAME" "Jupiter-$GITHUB_REF_NAME.apk" jupiter-update.json "${flags[@]}"
