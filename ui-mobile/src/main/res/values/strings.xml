@@ -16,10 +16,10 @@
     <string name="scan">Scan</string>
     <string name="back">Back</string>
     <string name="library_empty">Your library is empty</string>
-    <string name="library_empty_hint">Scan this device to add local music.</string>
+    <string name="library_empty_hint">Scan the Music folder or add another folder.</string>
     <string name="open_scan">Open scanner</string>
     <string name="local_music">Local music</string>
-    <string name="manual_scan_hint">Scanning only starts when you request it.</string>
+    <string name="manual_scan_hint">Manual scans include Music and its subfolders, plus any folders you add.</string>
     <string name="scan_library">Scan library</string>
     <string name="scan_done">Scan complete</string>
     <string name="scan_found">Found %1$s.</string>

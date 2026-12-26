@@ -18,6 +18,18 @@ class MediaStoreInventoryTest {
         checkInventory("Music/JupiterTests", true)
     }
 
+    @Test fun musicRootIsIncluded() = runBlocking {
+        checkInventory("Music", true)
+    }
+
+    @Test fun excludesPodcastsEvenWithNestedMusicDirectory() = runBlocking {
+        checkInventory("Podcasts/JupiterTests/Music", false)
+    }
+
+    @Test fun excludesRecordings() = runBlocking {
+        if (Build.VERSION.SDK_INT >= 31) checkInventory("Recordings/JupiterTests", false)
+    }
+
     @Test fun notificationOnlyAudioIsNotMusic() = runBlocking {
         checkInventory("Notifications/JupiterTests", false)
     }

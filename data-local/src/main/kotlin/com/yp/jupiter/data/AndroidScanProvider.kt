@@ -9,6 +9,7 @@ import android.content.pm.PackageManager
 import android.database.Cursor
 import android.net.Uri
 import android.os.Build
+import android.os.Environment
 import android.os.CancellationSignal
 import android.provider.DocumentsContract
 import android.provider.DocumentsContract.Document
@@ -113,8 +114,9 @@ internal class AndroidScanProvider(private val context: Context) : ScanProvider 
             Media._ID, Media.DISPLAY_NAME, Media.RELATIVE_PATH, Media.MIME_TYPE,
             Media.SIZE, Media.DATE_MODIFIED, Media.TITLE, Media.ARTIST, Media.ALBUM, Media.DURATION,
         )
-        // Keep uncategorized music and songs also used as alerts. Explicit trees are independent.
-        var selection = "${Media.IS_PENDING} = 0 AND (${Media.IS_MUSIC} = 1 OR " +
+        // Match the top-level Music directory and descendants only. Explicit trees are independent.
+        val musicPath = "${Environment.DIRECTORY_MUSIC}/%"
+        var selection = "${Media.IS_PENDING} = 0 AND ${Media.RELATIVE_PATH} LIKE ? AND (${Media.IS_MUSIC} = 1 OR " +
             "(COALESCE(${Media.IS_NOTIFICATION},0) = 0 AND COALESCE(${Media.IS_ALARM},0) = 0 " +
             "AND COALESCE(${Media.IS_RINGTONE},0) = 0))"
         if (Build.VERSION.SDK_INT >= 30) {
@@ -123,7 +125,7 @@ internal class AndroidScanProvider(private val context: Context) : ScanProvider 
             selection += " AND ${Media.IS_TRASHED} = 0"
         }
         // One lightweight inventory supplies both the live set and the per-row generation delta.
-        query(collection, columns.toTypedArray(), selection) { cursor, signal ->
+        query(collection, columns.toTypedArray(), selection, arrayOf(musicPath)) { cursor, signal ->
             while (cursor.moveToNext()) {
                 signal.throwIfCanceled()
                 val generation = if (Build.VERSION.SDK_INT >= 30) {
@@ -203,9 +205,10 @@ internal class AndroidScanProvider(private val context: Context) : ScanProvider 
         uri: Uri,
         columns: Array<String>,
         where: String? = null,
+        args: Array<String>? = null,
         read: (Cursor, CancellationSignal) -> T,
     ): T = withSignal { signal ->
-        val cursor = resolver.query(uri, columns, where, null, null, signal)
+        val cursor = resolver.query(uri, columns, where, args, null, signal)
             ?: throw IOException("Incomplete media inventory")
         cursor.use {
             if (it.extras.getBoolean(DocumentsContract.EXTRA_LOADING) ||

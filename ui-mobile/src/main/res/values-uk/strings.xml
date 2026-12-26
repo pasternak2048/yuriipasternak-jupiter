@@ -16,10 +16,10 @@
     <string name="scan">Сканування</string>
     <string name="back">Назад</string>
     <string name="library_empty">Бібліотека порожня</string>
-    <string name="library_empty_hint">Додай локальну музику через ручне сканування.</string>
+    <string name="library_empty_hint">Скануйте папку Music або додайте іншу папку.</string>
     <string name="open_scan">До сканування</string>
     <string name="local_music">Локальна музика</string>
-    <string name="manual_scan_hint">Сканування запускається лише вручну.</string>
+    <string name="manual_scan_hint">Вручну скануються папка Music з усіма підпапками та додані вами папки.</string>
     <string name="scan_library">Сканувати бібліотеку</string>
     <string name="scan_done">Сканування завершено</string>
     <string name="scan_found">Знайдено %1$s.</string>
