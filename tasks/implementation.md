@@ -1,5 +1,9 @@
 # Implementation
 
+**v0.1.9 — Smoother Navigation and Playback Controls** — Owner authorized publishing motion improvements, a reorganized README and refreshed English screenshots.
+
+**UI motion** — Compose transitions use short, finite animations for navigation, tab selection, playback controls, player artwork, queue edits and crossfade settings. Only the incoming screen is composed to preserve focus and avoid duplicate playback effects.
+
 **v0.1.8 — Orbit Artwork and App Icon** — Owner authorized publishing the Orbit artwork, launcher and About updates, refreshed English screenshots and signed release.
 
 **Missing artwork** — Use the Orbit planet and satellite shared with the launcher and About screen with subtle album colors, falling back to the folder for untagged tracks. The catalog supplies the same artwork to the UI and Media3. Real covers retain priority.
