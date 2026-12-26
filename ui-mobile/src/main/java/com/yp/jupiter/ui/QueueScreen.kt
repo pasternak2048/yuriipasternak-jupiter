@@ -1,5 +1,7 @@
 package com.yp.jupiter.ui
 
+import androidx.compose.animation.core.tween
+
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.*
@@ -64,7 +66,9 @@ internal fun QueueScreen(model: MobileModel, library: LibraryView, onBack: () ->
                 val track = byEntry[entry]?.track?.let { library.byId[it] }
                 val title = track?.title ?: stringResource(R.string.unavailable)
                 Row(
-                    Modifier.fillMaxWidth().padding(vertical = 11.dp),
+                    Modifier.fillMaxWidth().animateItem(
+                        fadeInSpec = tween(130), placementSpec = tween(210), fadeOutSpec = tween(110),
+                    ).padding(vertical = 11.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Row(

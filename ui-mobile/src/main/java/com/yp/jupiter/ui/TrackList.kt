@@ -1,5 +1,8 @@
 package com.yp.jupiter.ui
 
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
+
 import android.graphics.BitmapFactory
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -97,7 +100,13 @@ internal fun Artwork(
             .clip(if (thumbnail) MaterialTheme.shapes.extraSmall else MaterialTheme.shapes.small)
             .background(MaterialTheme.colorScheme.surfaceContainer),
     ) {
-        image?.let { Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
+        if (description != null) {
+            Crossfade(image, animationSpec = tween(220), label = "Player artwork") { cover ->
+                cover?.let { Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
+            }
+        } else {
+            image?.let { Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
+        }
     }
 }
 

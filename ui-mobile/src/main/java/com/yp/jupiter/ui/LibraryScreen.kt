@@ -1,5 +1,8 @@
 package com.yp.jupiter.ui
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
+
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -138,6 +141,8 @@ internal fun LibraryScreen(
 internal fun Pill(label: String, selected: Boolean, onSelect: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val panel = if (colors.isLight) colors.surfaceVariant else colors.surfaceContainer
+    val fill = animateColorAsState(if (selected) colors.primaryContainer else panel, tween(150), label = "Pill fill")
+    val ink = animateColorAsState(if (selected) colors.onPrimaryContainer else colors.onSurface, tween(150), label = "Pill label")
     Box(
         Modifier.heightIn(min = 48.dp).focusOutline().clip(CircleShape)
             .selectable(selected, role = Role.Tab, onClick = onSelect),
@@ -145,10 +150,10 @@ internal fun Pill(label: String, selected: Boolean, onSelect: () -> Unit) {
     ) {
         Text(
             label,
-            modifier = Modifier.background(if (selected) colors.primaryContainer else panel, CircleShape).accentOutline(colors, selected)
+            modifier = Modifier.background(fill.value, CircleShape).accentOutline(colors, selected)
                 .padding(horizontal = 13.dp, vertical = 8.dp),
             fontSize = 13.sp, lineHeight = 16.sp, maxLines = 1,
-            color = if (selected) colors.onPrimaryContainer else colors.onSurface,
+            color = ink.value,
             fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
         )
     }

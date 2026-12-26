@@ -220,7 +220,7 @@ private fun Transport(state: PlaybackState, send: (PlaybackCommand) -> Unit, com
                         radius = size.width * .78f,
                     )
                 }.clip(CircleShape).background(colors.primaryContainer).accentOutline(colors)
-                .clickable(role = Role.Button) { send(PlaybackCommand.Toggle) }.padding(17.dp),
+                .clickable(role = Role.Button) { send(PlaybackCommand.Toggle) }.padding(17.dp).controlFeedback(canPause),
             tint = colors.onPrimaryContainer,
         )
         ActionIcon(JupiterIcons.SkipForward, stringResource(R.string.next)) { send(PlaybackCommand.Next) }

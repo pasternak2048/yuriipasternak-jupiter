@@ -1,5 +1,7 @@
 package com.yp.jupiter.ui
 
+import androidx.compose.animation.animateContentSize
+
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -89,7 +91,7 @@ private fun SettingsLink(title: String, summary: String?, icon: ImageVector, onC
 internal fun PlaybackSettings(model: MobileModel) {
     val settings by model.settings.collectAsStateWithLifecycle()
     val transitions = settings.transitions
-    SettingsCard {
+    SettingsCard(Modifier.animateContentSize(tween(200))) {
         SettingSwitch(
             stringResource(R.string.crossfade), stringResource(R.string.crossfade_hint), transitions.crossfade,
         ) { enabled ->
@@ -194,10 +196,10 @@ internal fun AppearanceSettings(model: MobileModel) {
 }
 
 @Composable
-private fun SettingsCard(content: @Composable ColumnScope.() -> Unit) {
+private fun SettingsCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     Column(
         Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainer, MaterialTheme.shapes.small)
-            .padding(15.dp),
+            .then(modifier).padding(15.dp),
         content = content,
     )
 }

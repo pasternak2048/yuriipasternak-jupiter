@@ -1,11 +1,17 @@
 package com.yp.jupiter.ui
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.graphics.graphicsLayer
+
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
 import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.background
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -159,15 +165,28 @@ private fun JupiterNavigation(model: MobileModel) {
             acknowledgeScan()
             entry = Entry.Settings
         })
+        // Only the incoming page is composed. Outgoing pages cannot keep focus,
+        // run playback effects or compete for the same saved scroll state.
+        val destination = entry?.name ?: tab.name
+        val openingPlayer = entry == Entry.Player
+        val entrance = remember(destination) { Animatable(0f) }
+        LaunchedEffect(entrance) {
+            entrance.animateTo(1f, tween(if (openingPlayer) 250 else 185, easing = LinearOutSlowInEasing))
+        }
         Box(
             modifier = Modifier
                 .weight(1f)
+                .graphicsLayer {
+                    val remaining = 1f - entrance.value
+                    alpha = 1f - .38f * remaining
+                    translationY = remaining * (if (openingPlayer) 32.dp else 8.dp).toPx()
+                }
                 .fillMaxWidth()
                 .semantics { paneTitle = title }
                 .padding(horizontal = 20.dp),
         ) {
             val page = entry
-            screens.SaveableStateProvider(page?.name ?: tab.name) {
+            screens.SaveableStateProvider(destination) {
                 when (page) {
                     Entry.Settings, Entry.PlaybackOptions, Entry.Appearance -> Column(
                         Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 18.dp),
@@ -228,6 +247,21 @@ private fun JupiterNavigation(model: MobileModel) {
     }
 }
 
+// Scale only the glyph, keeping the tap target and focus outline stationary.
+@Composable
+internal fun Modifier.controlFeedback(state: Boolean): Modifier {
+    val scale = remember { Animatable(1f) }
+    var last by remember { mutableStateOf(state) }
+    LaunchedEffect(state) {
+        if (last != state) {
+            last = state
+            scale.animateTo(if (state) 1.13f else .91f, tween(75))
+            scale.animateTo(1f, tween(145))
+        }
+    }
+    return graphicsLayer { scaleX = scale.value; scaleY = scale.value }
+}
+
 @Composable
 internal fun ActionIcon(
     icon: ImageVector,
@@ -255,7 +289,8 @@ internal fun ActionIcon(
                     drawCircle(tint, 2.dp.toPx(), Offset(center.x, size.height - 5.dp.toPx()))
                 }
             }
-            .padding(12.dp),
+            .padding(12.dp)
+            .then(if (active != null) Modifier.controlFeedback(active) else Modifier),
     )
 }
 
@@ -306,7 +341,10 @@ private fun BottomNavigation(selected: Tab?, onSelect: (Tab) -> Unit) {
     ) {
         Tab.entries.forEach { tab ->
             val active = selected == tab
-            val color = if (active) colors.primary else colors.onSurfaceVariant
+            val color by animateColorAsState(
+                if (active) colors.primary else colors.onSurfaceVariant, tween(160), label = "Tab tint",
+            )
+            val indicator by animateFloatAsState(if (active) 1f else 0f, tween(180), label = "Tab selection")
             Column(
                 modifier = Modifier
                     .weight(1f)
@@ -323,9 +361,14 @@ private fun BottomNavigation(selected: Tab?, onSelect: (Tab) -> Unit) {
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 Box(
-                    Modifier.size(60.dp, 32.dp).background(
-                        if (active) colors.primary.copy(alpha = 0.14f) else Color.Transparent, CircleShape,
-                    ),
+                    Modifier.size(60.dp, 32.dp).drawBehind {
+                        val inset = size.width * .22f * (1f - indicator)
+                        drawRoundRect(
+                            colors.primary.copy(alpha = .14f * indicator),
+                            Offset(inset, 0f), Size(size.width - 2 * inset, size.height),
+                            CornerRadius(size.height / 2),
+                        )
+                    },
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(tab.icon, contentDescription = null, tint = if (active) colors.onSurface else color)
