@@ -58,7 +58,17 @@ class MobileFlowTest {
         val songs = names.mapIndexed { i, title ->
             first.copy(id = TrackId(i + 1L), title = title, artist = artists[i % artists.size], durationMs = 244000)
         }
-        fixture.covers = songs.associate { it.id to sampleCover(it.id.value.toInt()) }
+        // Orbit samples exported by PlanetArtworkTest on the Pixel.
+        val assets = InstrumentationRegistry.getInstrumentation().context.assets
+        val orbit = List(2) { assets.open("orbit$it.png").use { stream -> stream.readBytes() } }
+        fixture.covers = songs.associate { track ->
+            val id = track.id.value.toInt()
+            track.id to when (id) {
+                1 -> orbit[0]
+                4, 10 -> orbit[1]
+                else -> sampleCover(id)
+            }
+        }
         fixture.favorites.value = listOf(first.id)
         start(songs)
         compose.runOnIdle {

@@ -1,10 +1,10 @@
-<p align="center"><img src="docs/launcher.png" width="96" height="96" alt="Jupiter planet icon"></p>
+<p align="center"><img src="docs/launcher.png" width="96" height="96" alt="Jupiter Orbit app icon"></p>
 <h1 align="center">Jupiter</h1>
 
 Jupiter is an offline music player for Android 10 and later. Browse your own music by folder, artist, album or genre. Your playlists, listening history and playback position stay on your device. No account, ads or analytics.
 
 <p align="center">
-  <img src="docs/screenshots/player.png" width="24%" alt="Particle spectrum with a glowing line and album cover colors">
+  <img src="docs/screenshots/player.png" width="24%" alt="Now playing with Orbit artwork and a matching particle spectrum">
   <img src="docs/screenshots/home.png" width="24%" alt="Home with a Continue Listening card and recently added albums">
   <img src="docs/screenshots/library.png" width="24%" alt="Light theme showing the local music library and mini-player">
   <img src="docs/screenshots/queue.png" width="24%" alt="Playback queue with the current track highlighted">
@@ -24,6 +24,8 @@ Jupiter is an offline music player for Android 10 and later. Browse your own mus
 Jupiter supports English and Ukrainian. Choose **Settings → Appearance → Language** in Jupiter. System default follows Android language preferences and falls back to English. On Android 13 and later, choose a language for Jupiter in **Settings → Apps → Jupiter → Language**.
 
 ## Features
+
+- **Orbit artwork** fills in missing covers across the library, player, queue and media notifications. The planet changes color subtly by album. Embedded artwork always takes priority.
 
 - Watch the bass pulse along a glowing line while eight frequency bands shape particle peaks in album cover colors. The visualization uses decoded audio and needs no microphone access. Turn it off in Settings.
 
