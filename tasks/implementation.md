@@ -1,5 +1,9 @@
 # Implementation
 
+**v0.1.8 — Orbit Artwork and App Icon** — Owner authorized publishing the Orbit artwork, launcher and About updates, refreshed English screenshots and signed release.
+
+**Missing artwork** — Use the Orbit planet and satellite shared with the launcher and About screen with subtle album colors, falling back to the folder for untagged tracks. The catalog supplies the same artwork to the UI and Media3. Real covers retain priority.
+
 **v0.1.7 — Adaptive Launcher Icon** — Owner authorized publishing the About planet as an adaptive launcher icon with a monochrome layer for themed icons. The README uses the standard icon rendered on the Pixel 9a.
 
 **v0.1.6** — Owner authorized publishing Music folder scanning, improved contrast for custom accent colors, visible shuffle and repeat indicators, and refreshed English Pixel screenshots.
