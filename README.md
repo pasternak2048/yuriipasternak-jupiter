@@ -20,13 +20,22 @@ Scans run only when you start them. Run another scan after adding, moving or rem
 
 ## Screenshots
 
-### Player and library
+### Home, player and library
 
 <p align="center">
+  <img src="docs/screenshots/home.png" width="24%" alt="For you with playback controls, Jump back in and Recently added">
   <img src="docs/screenshots/player.png" width="24%" alt="Now playing with Orbit artwork and a matching particle spectrum">
-  <img src="docs/screenshots/home.png" width="24%" alt="Home with a Continue Listening card and recently added albums">
   <img src="docs/screenshots/library.png" width="24%" alt="Light theme showing the local music library and mini-player">
   <img src="docs/screenshots/queue.png" width="24%" alt="Playback queue with the current track highlighted">
+</p>
+
+### Landscape
+
+<p align="center">
+  <img src="docs/screenshots/home-landscape.png" width="49%" alt="Home with playback on the left and listening history on the right">
+  <img src="docs/screenshots/player-landscape.png" width="49%" alt="Album cover alongside playback controls and the spectrum">
+  <img src="docs/screenshots/queue-landscape.png" width="49%" alt="Current artwork next to the queue">
+  <img src="docs/screenshots/appearance-landscape.png" width="49%" alt="Settings categories beside the appearance controls">
 </p>
 
 ### Settings and scanning
@@ -42,11 +51,18 @@ Scans run only when you start them. Run another scan after adding, moving or rem
 
 ## Listening with Jupiter
 
-In v0.1.9, the player slides into view, album covers crossfade and queue entries move into place as you reorder them.
+### New in v0.2.0
+
+- **Pick up where you left off.** Tap the artwork on **For you** to open the player. Scroll past the listening card to bring back the mini-player. On wide screens, playback stays beside your music.
+- **Swipe to change tracks.** Swipe left for the next track or right for the previous one on the mini-player or full-size artwork. Swipe up on the mini-player to expand it, or down on the artwork to return.
+- **Reorder the queue.** Press and hold a track, then drag it. Hold near an edge to scroll through a long queue. Release to place the track.
+- **Keep your place.** Switch tabs or open the player and return to the folder, playlist or Home section you were browsing.
+
+### Browse and play
 
 | Feature | What you can do |
 | --- | --- |
-| For you | Resume a track or browse recent additions, listening history and most-played songs. |
+| For you | Use **Shuffle all** before starting playback. Browse **Jump back in**, open albums in **Recently added**, or find your most-played tracks in **On repeat**. |
 | Library and search | Browse artists, albums, genres and nested folders. Search by track or artist. |
 | Collection | Save favorites and build playlists. |
 | Queue | Play a track next, append it, move it up or remove it. The queue opens around the current track. |
