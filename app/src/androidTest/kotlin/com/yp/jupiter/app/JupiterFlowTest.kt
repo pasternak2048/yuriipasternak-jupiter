@@ -47,6 +47,7 @@ class JupiterFlowTest {
     @Test fun switchLanguageInSettings() {
         org.junit.Assume.assumeTrue(compose.activity.packageName.endsWith(".instrumented"))
         compose.onNodeWithContentDescription(compose.activity.getString(com.yp.jupiter.ui.R.string.settings)).performClick()
+        compose.onNodeWithText(compose.activity.getString(com.yp.jupiter.ui.R.string.appearance)).performScrollTo().performClick()
         fun choose(option: String, title: String) {
             compose.onNodeWithText(option).performScrollTo().performClick()
             compose.waitUntil(10_000) { compose.onAllNodesWithText(title).fetchSemanticsNodes().isNotEmpty() }

@@ -32,6 +32,13 @@ fun Context.withJupiterLanguage(): Context {
 }
 
 @Composable
+internal fun languageSummary(): String = when (LocalActivity.current?.languageTag()) {
+    "en" -> "English"
+    "uk" -> "Українська"
+    else -> stringResource(R.string.language_system)
+}
+
+@Composable
 internal fun LanguagePicker() {
     val activity = LocalActivity.current ?: return
     val current = activity.languageTag()

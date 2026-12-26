@@ -15,6 +15,9 @@ import androidx.compose.ui.unit.dp
 internal object JupiterIcons {
     // Additional Lucide list glyph for the queue shortcut.
     val ListIcon by icon("list", "M8 6h13", "M8 12h13", "M8 18h13", "M3 6h.01", "M3 12h.01", "M3 18h.01")
+    val Spectrum by icon("spectrum", "M3 10v4 M7 6v12 M12 3v18 M17 8v8 M21 10v4")
+    val Palette by icon("palette", "M12 2C6 2 2 6 2 12s4 10 10 10c2 0 3-2 2-4s0-3 2-3h2c6 0 5-13-6-13Z", "M7 12h.2 M9 8h.2 M14 7h.2 M18 10h.2")
+    val Info by icon("info", "M22 12a10 10 0 1 1-20 0a10 10 0 1 1 20 0", "M12 11v5 M12 7.5v.1")
     val ArrowUp by icon("arrow-up", "m5 12 7-7 7 7", "M12 19V5")
     val Check by icon("check", "M20 6 9 17l-5-5")
     val ChevronLeft by icon("chevron-left", "m15 18-6-6 6-6")

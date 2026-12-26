@@ -90,6 +90,7 @@ class MobileFlowTest {
                 fixture.settings.value = fixture.settings.value.copy(visualizationEnabled = false)
                 compose.mainClock.advanceTimeBy(300)
                 capture("disabled")
+                fixture.settings.value = fixture.settings.value.copy(visualizationEnabled = true)
             }
         } finally {
             compose.mainClock.autoAdvance = true
@@ -99,7 +100,16 @@ class MobileFlowTest {
         back()
         back()
         action(R.string.settings).performClick()
+        capture("settings")
+        if (export) {
+            text(R.string.playback_settings).performClick()
+            capture("playback")
+            back()
+        }
+        text(R.string.appearance).performScrollTo().performClick()
+        capture("appearance")
         text(R.string.light).performScrollTo().performClick()
+        back()
         back()
         tab(R.string.tab_library).performClick()
         text(R.string.tracks).performClick()
@@ -335,13 +345,13 @@ class MobileFlowTest {
     fun visualizationSwitchSurvivesReopeningSettings() {
         start()
         action(R.string.settings).performClick()
-        text(R.string.visualization_enabled).performScrollTo().performClick()
+        text(R.string.visualization).performScrollTo().performClick()
         compose.runOnIdle {
             assertFalse(fixture.settings.value.visualizationEnabled)
         }
         back()
         action(R.string.settings).performClick()
-        text(R.string.visualization_enabled).performScrollTo().assertIsOff().performClick()
+        text(R.string.visualization).performScrollTo().assertIsOff().performClick()
         compose.runOnIdle { assertEquals(UserSettings(), fixture.settings.value) }
     }
 
@@ -349,10 +359,13 @@ class MobileFlowTest {
     fun themeAccentAndRealCrossfadePreferencesRemainIndependent() {
         start()
         action(R.string.settings).performClick()
+        text(R.string.playback_settings).performClick()
         action(R.string.duration).performSemanticsAction(SemanticsActions.SetProgress) { it(12f) }
         text(R.string.gapless).performScrollTo().performClick()
         text(R.string.crossfade).performScrollTo().performClick()
-        action(R.string.duration).assertIsNotEnabled()
+        action(R.string.duration).assertDoesNotExist()
+        back()
+        text(R.string.appearance).performScrollTo().performClick()
         text(R.string.light).performScrollTo().performClick()
         compose.onNodeWithContentDescription("#4285FF").performScrollTo().performClick()
         compose.runOnIdle {

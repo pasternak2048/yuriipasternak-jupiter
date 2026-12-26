@@ -241,31 +241,7 @@ internal fun MusicPrompt(
 }
 
 @Composable
-internal fun LibrarySettings(onOpenScan: () -> Unit) {
-    val colors = MaterialTheme.colorScheme
-    Text(
-        text = stringResource(R.string.tab_library),
-        style = MaterialTheme.typography.titleMedium,
-        modifier = Modifier.padding(top = 18.dp, bottom = 12.dp).semantics { heading() },
-    )
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .background(colors.surfaceContainer, MaterialTheme.shapes.small)
-            .padding(15.dp),
-    ) {
-        Text(
-            text = stringResource(R.string.library_settings_hint),
-            color = colors.onSurfaceVariant,
-            fontSize = 11.67.sp,
-            lineHeight = 14.sp,
-        )
-        ScanAction(stringResource(R.string.scan_library), onOpenScan, showRefreshIcon = true)
-    }
-}
-
-@Composable
-private fun ScanAction(text: String, onClick: () -> Unit, showRefreshIcon: Boolean = false) {
+private fun ScanAction(text: String, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     Button(
         onClick = onClick,
@@ -281,13 +257,9 @@ private fun ScanAction(text: String, onClick: () -> Unit, showRefreshIcon: Boole
         ),
         contentPadding = PaddingValues(13.dp),
     ) {
-        if (showRefreshIcon) {
-            Icon(JupiterIcons.RefreshCw, contentDescription = null)
-            Spacer(Modifier.width(14.dp))
-        }
         Text(
             text = text,
-            style = if (showRefreshIcon) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodyLarge,
+            style = MaterialTheme.typography.bodyLarge,
             fontWeight = FontWeight.Bold,
             textAlign = TextAlign.Center,
         )

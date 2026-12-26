@@ -17,7 +17,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
@@ -34,10 +34,61 @@ private val swatches = listOf(0x43e879, 0x4285ff, 0xa17aff, 0xed64bc, 0xff9055, 
     .map { it or 0xff000000.toInt() }
 
 @Composable
-internal fun SettingsScreen(model: MobileModel, onOpenScan: () -> Unit, onAbout: () -> Unit) {
+internal fun SettingsScreen(
+    model: MobileModel,
+    onPlayback: () -> Unit,
+    onAppearance: () -> Unit,
+    onOpenScan: () -> Unit,
+    onAbout: () -> Unit,
+) {
     val settings by model.settings.collectAsStateWithLifecycle()
     val transitions = settings.transitions
-    SectionTitle(stringResource(R.string.playing))
+    val playback = when {
+        transitions.crossfade -> stringResource(R.string.crossfade) + " \u00b7 " + stringResource(R.string.seconds, transitions.seconds)
+        transitions.gapless -> stringResource(R.string.gapless)
+        else -> stringResource(R.string.standard_playback)
+    }
+    val theme = stringResource(if (settings.lightTheme) R.string.light else R.string.dark)
+    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        SettingsCard {
+            SettingsLink(stringResource(R.string.playback_settings), playback, JupiterIcons.Music, onPlayback)
+            Separator()
+            SettingSwitch(
+                stringResource(R.string.visualization), stringResource(R.string.visualization_hint),
+                settings.visualizationEnabled, JupiterIcons.Spectrum,
+            ) { enabled -> model.update { it.copy(visualizationEnabled = enabled) } }
+        }
+        SettingsCard {
+            SettingsLink(stringResource(R.string.appearance), "$theme \u00b7 ${languageSummary()}", JupiterIcons.Palette, onAppearance)
+            Separator()
+            SettingsLink(stringResource(R.string.scan_library), stringResource(R.string.scan_summary), JupiterIcons.Folder, onOpenScan)
+        }
+        SettingsCard {
+            SettingsLink(stringResource(R.string.about), null, JupiterIcons.Info, onAbout)
+        }
+    }
+}
+
+@Composable
+private fun SettingsLink(title: String, summary: String?, icon: ImageVector, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 48.dp).focusOutline().clickable(role = Role.Button, onClick = onClick),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Icon(icon, null, tint = MaterialTheme.colorScheme.primary)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Label(title)
+            if (summary != null) Caption(summary)
+        }
+        Icon(JupiterIcons.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+@Composable
+internal fun PlaybackSettings(model: MobileModel) {
+    val settings by model.settings.collectAsStateWithLifecycle()
+    val transitions = settings.transitions
     SettingsCard {
         SettingSwitch(
             stringResource(R.string.crossfade), stringResource(R.string.crossfade_hint), transitions.crossfade,
@@ -45,7 +96,7 @@ internal fun SettingsScreen(model: MobileModel, onOpenScan: () -> Unit, onAbout:
             model.update { it.copy(transitions = it.transitions.copy(crossfade = enabled)) }
         }
         var seconds by remember(transitions.seconds) { mutableIntStateOf(transitions.seconds) }
-        Column(Modifier.padding(top = 9.dp).alpha(if (transitions.crossfade) 1f else 0.45f)) {
+        if (transitions.crossfade) Column(Modifier.padding(top = 9.dp)) {
             Row(
                 Modifier.fillMaxWidth().heightIn(min = 42.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -84,15 +135,11 @@ internal fun SettingsScreen(model: MobileModel, onOpenScan: () -> Unit, onAbout:
             model.update { it.copy(transitions = it.transitions.copy(gapless = enabled)) }
         }
     }
-    SectionTitle(stringResource(R.string.visualization))
-    SettingsCard {
-        SettingSwitch(
-            stringResource(R.string.visualization_enabled),
-            stringResource(R.string.visualization_hint),
-            settings.visualizationEnabled,
-        ) { enabled -> model.update { it.copy(visualizationEnabled = enabled) } }
-    }
-    SectionTitle(stringResource(R.string.appearance))
+}
+
+@Composable
+internal fun AppearanceSettings(model: MobileModel) {
+    val settings by model.settings.collectAsStateWithLifecycle()
     SettingsCard {
         FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Box(Modifier.heightIn(min = 48.dp), contentAlignment = Alignment.CenterStart) {
@@ -144,18 +191,6 @@ internal fun SettingsScreen(model: MobileModel, onOpenScan: () -> Unit, onAbout:
             }
         }
     }
-    LibrarySettings(onOpenScan)
-    Spacer(Modifier.height(16.dp))
-    Row(
-        Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small)
-            .background(MaterialTheme.colorScheme.surfaceContainer)
-            .clickable(role = Role.Button, onClick = onAbout).padding(15.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween,
-    ) {
-        Label(stringResource(R.string.about))
-        Icon(JupiterIcons.ChevronRight, null)
-    }
 }
 
 @Composable
@@ -183,7 +218,7 @@ private fun Separator() {
 }
 
 @Composable
-private fun SettingSwitch(title: String, hint: String, checked: Boolean, change: (Boolean) -> Unit) {
+private fun SettingSwitch(title: String, hint: String, checked: Boolean, icon: ImageVector? = null, change: (Boolean) -> Unit) {
     val colors = MaterialTheme.colorScheme
     val track = if (checked) colors.primaryContainer else if (colors.isLight) Color(0xFF828C99) else Color(0xFF65686E)
     val offset by animateDpAsState(if (checked) 18.dp else 0.dp, tween(180), label = "switch")
@@ -193,6 +228,7 @@ private fun SettingSwitch(title: String, hint: String, checked: Boolean, change:
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        if (icon != null) Icon(icon, null, tint = colors.primary)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Label(title)
             Caption(hint)

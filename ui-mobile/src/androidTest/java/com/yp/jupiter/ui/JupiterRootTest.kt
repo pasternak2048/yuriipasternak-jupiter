@@ -49,13 +49,15 @@ class JupiterRootTest {
     }
 
     @Test
-    fun settingsScanReturnsToSearchWithTheVisibleBackButton() {
+    fun settingsScanReturnsThroughSettingsToSearch() {
         compose.setContent { JupiterRoot(fixture.model) }
         tab(R.string.tab_search).performClick()
         compose.onNodeWithContentDescription(label(R.string.settings)).performClick()
         heading(R.string.settings).assertIsDisplayed()
         compose.onNodeWithText(label(R.string.scan_library)).performScrollTo().performClick()
         heading(R.string.scan).assertIsDisplayed()
+        compose.onNodeWithText(label(R.string.back)).performScrollTo().performClick()
+        heading(R.string.settings).assertIsDisplayed()
         compose.onNodeWithText(label(R.string.back)).performScrollTo().performClick()
         tab(R.string.tab_search).assertIsSelected()
     }

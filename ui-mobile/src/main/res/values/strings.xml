@@ -18,7 +18,6 @@
     <string name="library_empty">Your library is empty</string>
     <string name="library_empty_hint">Scan this device to add local music.</string>
     <string name="open_scan">Open scanner</string>
-    <string name="library_settings_hint">Update your local collection manually.</string>
     <string name="local_music">Local music</string>
     <string name="manual_scan_hint">Scanning only starts when you request it.</string>
     <string name="scan_library">Scan library</string>
@@ -112,8 +111,6 @@
     <string name="gapless_hint">Play tracks without pauses</string>
     <string name="gapless_crossfade_hint">Crossfade takes priority when enabled.</string>
     <string name="visualization">Visualization</string>
-    <string name="visualization_enabled">Show in player</string>
-    <string name="visualization_hint">The animation reacts to music and uses colors from the album art.</string>
     <string name="appearance">Appearance</string>
     <string name="accent_color">Accent color</string>
     <string name="custom_color">Custom color</string>
@@ -131,4 +128,8 @@
     </plurals>
     <string name="language">Language</string>
     <string name="language_system">System default</string>
+    <string name="playback_settings">Playback</string>
+    <string name="standard_playback">Standard playback</string>
+    <string name="scan_summary">Music folders and manual scan</string>
+    <string name="visualization_hint">Show the music spectrum in the player</string>
 </resources>

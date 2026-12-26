@@ -68,6 +68,8 @@ private enum class Tab(@StringRes val title: Int, val icon: ImageVector) {
 
 private enum class Entry(@StringRes val title: Int) {
     Settings(R.string.settings),
+    PlaybackOptions(R.string.playback_settings),
+    Appearance(R.string.appearance),
     About(R.string.about),
     Scan(R.string.scan),
     Player(R.string.playing),
@@ -102,6 +104,7 @@ fun JupiterRoot(model: MobileModel) {
 private fun JupiterNavigation(model: MobileModel) {
     var tab by rememberSaveable { mutableStateOf(Tab.ForYou) }
     var entry by rememberSaveable { mutableStateOf<Entry?>(null) }
+    var scanFromSettings by rememberSaveable { mutableStateOf(false) }
     var category by rememberSaveable { mutableStateOf(Category.Artists) }
     var groupKey by rememberSaveable { mutableStateOf("") }
     var shelf by rememberSaveable { mutableStateOf(Shelf.Continue) }
@@ -130,13 +133,15 @@ private fun JupiterNavigation(model: MobileModel) {
                 if (category == Category.Folders && parent.isNotEmpty()) groupKey = "$parent/"
                 else entry = null
             }
+            Entry.Scan -> entry = if (scanFromSettings) Entry.Settings else null
             Entry.Queue -> entry = if (model.playback.state.value.track == null) null else Entry.Player
-            Entry.About -> entry = Entry.Settings
+            Entry.About, Entry.PlaybackOptions, Entry.Appearance -> entry = Entry.Settings
             null -> goTo(Tab.ForYou)
             else -> entry = null
         }
     }
     fun openScan() {
+        scanFromSettings = entry == Entry.Settings
         entry = Entry.Scan
     }
     BackHandler(enabled = entry != null || tab != Tab.ForYou) { back() }
@@ -146,7 +151,11 @@ private fun JupiterNavigation(model: MobileModel) {
             .fillMaxSize()
             .windowInsetsPadding(WindowInsets.safeDrawing.union(WindowInsets(top = 23.dp))),
     ) {
-        Header(title, onSettings = {
+        val inSettings = when (entry) {
+            Entry.Settings, Entry.PlaybackOptions, Entry.Appearance, Entry.About -> true
+            else -> false
+        }
+        Header(title, showSettings = !inSettings, onSettings = {
             acknowledgeScan()
             entry = Entry.Settings
         })
@@ -160,9 +169,21 @@ private fun JupiterNavigation(model: MobileModel) {
             val page = entry
             screens.SaveableStateProvider(page?.name ?: tab.name) {
                 when (page) {
-                    Entry.Settings -> Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 18.dp)) {
+                    Entry.Settings, Entry.PlaybackOptions, Entry.Appearance -> Column(
+                        Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 18.dp),
+                    ) {
                         BackAction { back() }
-                        SettingsScreen(model, ::openScan) { entry = Entry.About }
+                        when (page) {
+                            Entry.PlaybackOptions -> PlaybackSettings(model)
+                            Entry.Appearance -> AppearanceSettings(model)
+                            else -> SettingsScreen(
+                                model,
+                                onPlayback = { entry = Entry.PlaybackOptions },
+                                onAppearance = { entry = Entry.Appearance },
+                                onOpenScan = ::openScan,
+                                onAbout = { entry = Entry.About },
+                            )
+                        }
                     }
                     Entry.About -> AboutScreen(::back)
                     Entry.Scan -> ScanScreen(model, ::back) { goTo(Tab.Library) }
@@ -234,7 +255,7 @@ internal fun ActionIcon(
 }
 
 @Composable
-private fun Header(title: String, onSettings: () -> Unit) {
+private fun Header(title: String, showSettings: Boolean, onSettings: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -247,7 +268,7 @@ private fun Header(title: String, onSettings: () -> Unit) {
             style = MaterialTheme.typography.titleLarge,
             modifier = Modifier.weight(1f).semantics { heading() },
         )
-        ActionIcon(JupiterIcons.EllipsisVertical, stringResource(R.string.settings), onClick = onSettings)
+        if (showSettings) ActionIcon(JupiterIcons.EllipsisVertical, stringResource(R.string.settings), onClick = onSettings)
     }
 }
 
