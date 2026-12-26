@@ -145,7 +145,7 @@ internal fun Pill(label: String, selected: Boolean, onSelect: () -> Unit) {
     ) {
         Text(
             label,
-            modifier = Modifier.background(if (selected) colors.primaryContainer else panel, CircleShape)
+            modifier = Modifier.background(if (selected) colors.primaryContainer else panel, CircleShape).accentOutline(colors, selected)
                 .padding(horizontal = 13.dp, vertical = 8.dp),
             fontSize = 13.sp, lineHeight = 16.sp, maxLines = 1,
             color = if (selected) colors.onPrimaryContainer else colors.onSurface,

@@ -250,6 +250,11 @@ internal fun ActionIcon(
                 if (active != null) Modifier.selectable(active, enabled = enabled, role = Role.Button, onClick = onClick)
                 else Modifier.clickable(enabled = enabled, role = Role.Button, onClick = onClick),
             )
+            .drawBehind {
+                if (active == true && (icon === JupiterIcons.Shuffle || icon === JupiterIcons.Repeat)) {
+                    drawCircle(tint, 2.dp.toPx(), Offset(center.x, size.height - 5.dp.toPx()))
+                }
+            }
             .padding(12.dp),
     )
 }

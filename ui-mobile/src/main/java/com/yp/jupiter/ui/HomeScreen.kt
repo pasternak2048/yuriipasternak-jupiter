@@ -144,7 +144,7 @@ private fun ContinueCard(model: MobileModel, track: Track, width: Dp, start: () 
             if (playing) JupiterIcons.Pause else JupiterIcons.Play,
             contentDescription = null,
             tint = colors.onPrimaryContainer,
-            modifier = Modifier.size(48.dp).background(colors.primaryContainer, CircleShape).padding(12.dp),
+            modifier = Modifier.size(48.dp).background(colors.primaryContainer, CircleShape).accentOutline(colors).padding(12.dp),
         )
     }
 }

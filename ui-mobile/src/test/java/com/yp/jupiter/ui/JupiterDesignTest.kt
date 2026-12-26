@@ -13,6 +13,16 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class JupiterDesignTest {
+    @Test fun matchingAccentFillsGetAVisibleBoundary() {
+        for (dark in listOf(true, false)) {
+            val fill = if (dark) Color.Black else Color.White
+            val colors = jupiterColors(dark, fill)
+            assertNotNull(colors.accentBorder)
+            assertTrue(colors.onPrimaryContainer != fill)
+            assertNull(jupiterColors(dark, if (dark) Color.White else Color.Black).accentBorder)
+        }
+    }
+
     @Test fun customAccentLabelsStayReadable() {
         fun contrast(a: Color, b: Color): Float {
             val x = a.luminance() + .05f

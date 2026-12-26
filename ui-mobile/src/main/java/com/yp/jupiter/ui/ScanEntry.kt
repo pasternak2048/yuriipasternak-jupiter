@@ -251,6 +251,7 @@ private fun ScanAction(text: String, onClick: () -> Unit) {
             .heightIn(min = 48.dp)
             .focusOutline(),
         shape = MaterialTheme.shapes.medium,
+        border = colors.accentBorder,
         colors = ButtonDefaults.buttonColors(
             containerColor = colors.primaryContainer,
             contentColor = colors.onPrimaryContainer,

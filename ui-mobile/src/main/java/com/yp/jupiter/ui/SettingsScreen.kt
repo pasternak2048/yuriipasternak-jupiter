@@ -233,8 +233,8 @@ private fun SettingSwitch(title: String, hint: String, checked: Boolean, icon: I
             Label(title)
             Caption(hint)
         }
-        Box(Modifier.size(44.dp, 26.dp).background(track, CircleShape).padding(3.dp)) {
-            Box(Modifier.offset { IntOffset(offset.roundToPx(), 0) }.size(20.dp).background(Color.White, CircleShape))
+        Box(Modifier.size(44.dp, 26.dp).background(track, CircleShape).accentOutline(colors, checked).padding(3.dp)) {
+            Box(Modifier.offset { IntOffset(offset.roundToPx(), 0) }.size(20.dp).background(if (checked) colors.onPrimaryContainer else Color.White, CircleShape))
         }
     }
 }

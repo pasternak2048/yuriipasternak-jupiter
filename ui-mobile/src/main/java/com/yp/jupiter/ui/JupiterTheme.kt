@@ -1,6 +1,10 @@
 package com.yp.jupiter.ui
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.Modifier
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.Shapes
@@ -20,6 +24,19 @@ import androidx.compose.ui.unit.sp
 
 internal val DefaultAccent = Color(0xFF43E879)
 internal val ColorScheme.isLight get() = surface == Color(0xFFF8F9FB)
+
+// Preserve the chosen fill, even when it matches the surrounding panel.
+internal val ColorScheme.accentBorder: BorderStroke?
+    get() {
+        val fill = primaryContainer.luminance() + .05f
+        val panel = surfaceContainer.luminance() + .05f
+        return if (maxOf(fill, panel) < 3f * minOf(fill, panel)) BorderStroke(1.dp, primary) else null
+    }
+
+internal fun Modifier.accentOutline(colors: ColorScheme, active: Boolean = true): Modifier {
+    val stroke = if (active) colors.accentBorder else null
+    return if (stroke == null) this else border(stroke, CircleShape)
+}
 
 private val JupiterShapes = Shapes(
     extraSmall = RoundedCornerShape(4.dp), // Thumbnails
