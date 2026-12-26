@@ -1,5 +1,7 @@
 # Implementation
 
+**2026-12-26 · Mobile UI refresh** — Owner requested a creative refresh and approved search recovery. Home features a resume card, navigation highlights the active tab, and the player adapts to wide windows. Custom accent foregrounds target 4.5:1 contrast. Applied [Compose accessibility guidance](https://developer.android.com/develop/ui/compose/accessibility/api-defaults) and [adaptive layout guidance](https://developer.android.com/develop/ui/compose/layouts/adaptive/use-window-size-classes). Debug assembly, UI lint, 10 UI JVM and 16 UI device tests passed, including forced narrow and wide layouts. Inspected sample captures and installed the debug APK on Pixel 9a. Physical rotation and TalkBack remain unverified.
+
 **Release workflow** — Owner requested the Luminote flow and authorized a dedicated signing key. Version tags drive signed APKs, release notes, QA/dev prereleases and a checksum manifest. The first hosted build could not find sdkmanager on PATH. Both workflows now call its Android SDK path directly.
 
 **Android CI** — Owner authorized publishing the workflow and tagging the first passing main build as `v0.1.0`. Debug APK naming uses Gradle output metadata. CI runs JVM tests and lint. The initial lint run flagged a direct queue StateFlow read, replaced with lifecycle-aware collection.

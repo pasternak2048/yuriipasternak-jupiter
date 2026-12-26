@@ -1,8 +1,5 @@
 package com.yp.jupiter.ui
 
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.withInfiniteAnimationFrameNanos
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -19,9 +16,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
@@ -34,13 +30,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yp.jupiter.core.PlaybackCommand
 import com.yp.jupiter.core.PlaybackState
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
+import com.yp.jupiter.core.Track
 import kotlin.math.abs
 import kotlin.math.roundToLong
 
@@ -69,11 +62,12 @@ private fun Modifier.onSwipe(distance: Dp, enabled: () -> Boolean = { true }, ac
 
 @Composable
 internal fun MiniPlayer(model: MobileModel, onOpen: () -> Unit) {
-    val state by remember(model) {
-        model.playback.state.map { it.track to (it.playing || it.playWhenReady) }.distinctUntilChanged()
-    }.collectAsStateWithLifecycle(initialValue = null)
-    val track = state?.first ?: return
-    val playing = state?.second == true
+    val playback = model.playback.state.collectAsStateWithLifecycle()
+    val track by remember(playback) { derivedStateOf { playback.value.track } }
+    val playing by remember(playback) {
+        derivedStateOf { playback.value.playing || playback.value.playWhenReady }
+    }
+    val song = track ?: return
     val colors = MaterialTheme.colorScheme
     val shape = MaterialTheme.shapes.small
     val description = stringResource(R.string.open_player)
@@ -83,7 +77,11 @@ internal fun MiniPlayer(model: MobileModel, onOpen: () -> Unit) {
             .border(1.dp, if (colors.isLight) colors.outline else Color(0xFF33383E), shape)
             .drawBehind {
                 val y = size.height - 1.dp.toPx()
-                drawLine(colors.primaryContainer, Offset(0f, y), Offset(size.width, y), 2.dp.toPx())
+                val duration = song.durationMs
+                if (duration > 0) {
+                    val progress = (playback.value.positionMs.toFloat() / duration).coerceIn(0f, 1f)
+                    drawLine(colors.primary, Offset(0f, y), Offset(size.width * progress, y), 2.dp.toPx())
+                }
             }
             .onSwipe((-55).dp, action = onOpen)
             .semantics { contentDescription = description }
@@ -92,8 +90,8 @@ internal fun MiniPlayer(model: MobileModel, onOpen: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(9.dp),
     ) {
-        Artwork(model.catalog, track, Modifier.size(44.dp), thumbnail = true)
-        TrackText(track.title, track.artistLabel(), Modifier.weight(1f))
+        Artwork(model.catalog, song, Modifier.size(44.dp), thumbnail = true)
+        TrackText(song.title, song.artistLabel(), Modifier.weight(1f))
         ActionIcon(
             if (playing) JupiterIcons.Pause else JupiterIcons.Play,
             stringResource(if (playing) R.string.pause else R.string.play),
@@ -104,50 +102,91 @@ internal fun MiniPlayer(model: MobileModel, onOpen: () -> Unit) {
 @Composable
 internal fun PlayerScreen(model: MobileModel, onBack: () -> Unit, onQueue: () -> Unit) {
     val state by model.playback.state.collectAsStateWithLifecycle()
-    val favorites by model.favorites.collectAsStateWithLifecycle()
-    val scroll = rememberScrollState()
-    val colors = MaterialTheme.colorScheme
-    val track = state.track
-    Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(bottom = 8.dp)) {
+    Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             BackAction(onBack = onBack)
             Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
                 ActionIcon(JupiterIcons.ListIcon, stringResource(R.string.queue), onClick = onQueue)
             }
         }
-        if (track != null) {
-            Artwork(
-                model.catalog, track,
-                Modifier.fillMaxWidth().onSwipe(75.dp, enabled = { scroll.value == 0 }, action = onBack),
-                description = stringResource(R.string.album_art),
-            )
-            Row(Modifier.fillMaxWidth().padding(top = 18.dp), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        track.title, style = MaterialTheme.typography.titleMedium, maxLines = 2,
-                        overflow = TextOverflow.Ellipsis, modifier = Modifier.semantics { heading() },
-                    )
-                    Text(
-                        track.artistLabel(), color = colors.onSurfaceVariant, fontSize = 17.5.sp,
-                        fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    )
+        val track = state.track ?: return@Column
+        BoxWithConstraints(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
+            val wide = maxWidth >= 560.dp && (maxWidth > maxHeight || maxWidth >= 800.dp)
+            if (wide) {
+                val compact = maxHeight < 300.dp
+                val edge = minOf(maxHeight, (maxWidth - 32.dp) * .46f, 440.dp)
+                Row(
+                    Modifier.widthIn(max = 960.dp).fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(32.dp, Alignment.CenterHorizontally),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    PlayerCover(model, track, edge, onBack)
+                    Column(
+                        Modifier.widthIn(max = 460.dp).fillMaxWidth().verticalScroll(rememberScrollState()),
+                    ) {
+                        TrackDetails(model, track)
+                        Spacer(Modifier.height(if (compact) 4.dp else 24.dp))
+                        SeekControl(state, model.playback::send)
+                        Transport(state, model.playback::send, compact = compact)
+                    }
                 }
-                ActionIcon(JupiterIcons.Heart, stringResource(R.string.favorite), active = track.id in favorites) {
-                    model.favorite(track.id)
+            } else {
+                // Keep the controls within reach on short screens. Large text can still scroll.
+                val scroll = rememberScrollState()
+                val edge = minOf(maxWidth, (maxHeight - 260.dp).coerceAtLeast(160.dp), 560.dp)
+                Column(
+                    Modifier.widthIn(max = 560.dp).fillMaxSize().verticalScroll(scroll).padding(bottom = 8.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    PlayerCover(model, track, edge, onBack) { scroll.value == 0 }
+                    Spacer(Modifier.height(18.dp))
+                    TrackDetails(model, track)
+                    Spacer(Modifier.weight(1f))
+                    SeekControl(state, model.playback::send)
+                    Transport(state, model.playback::send)
                 }
             }
-            Spacer(Modifier.weight(1f))
-            SeekControl(state, model.playback::send)
-            Transport(state, model.playback::send)
         }
     }
 }
 
 @Composable
-private fun Transport(state: PlaybackState, send: (PlaybackCommand) -> Unit) {
+private fun PlayerCover(
+    model: MobileModel, track: Track, edge: Dp, onBack: () -> Unit, canDismiss: () -> Boolean = { true },
+) {
+    Artwork(
+        model.catalog, track,
+        Modifier.size(edge).onSwipe(75.dp, enabled = canDismiss, action = onBack),
+        description = stringResource(R.string.album_art),
+    )
+}
+
+@Composable
+private fun TrackDetails(model: MobileModel, track: Track) {
+    val favorites by model.favorites.collectAsStateWithLifecycle()
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(
+                track.title, style = MaterialTheme.typography.titleMedium, maxLines = 2,
+                overflow = TextOverflow.Ellipsis, modifier = Modifier.semantics { heading() },
+            )
+            Text(
+                track.artistLabel(), color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium,
+                maxLines = 1, overflow = TextOverflow.Ellipsis,
+            )
+        }
+        ActionIcon(JupiterIcons.Heart, stringResource(R.string.favorite), active = track.id in favorites) {
+            model.favorite(track.id)
+        }
+    }
+}
+
+@Composable
+private fun Transport(state: PlaybackState, send: (PlaybackCommand) -> Unit, compact: Boolean = false) {
     val colors = MaterialTheme.colorScheme
     Row(
-        Modifier.fillMaxWidth().padding(vertical = 18.dp),
+        Modifier.fillMaxWidth().padding(vertical = if (compact) 6.dp else 18.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -159,7 +198,16 @@ private fun Transport(state: PlaybackState, send: (PlaybackCommand) -> Unit) {
         Icon(
             if (canPause) JupiterIcons.Pause else JupiterIcons.Play,
             stringResource(if (canPause) R.string.pause else R.string.play),
-            modifier = Modifier.size(64.dp).focusOutline().clip(CircleShape).background(colors.primaryContainer)
+            modifier = Modifier.size(64.dp).focusOutline()
+                .drawBehind {
+                    drawCircle(
+                        Brush.radialGradient(
+                            listOf(colors.primaryContainer.copy(alpha = .24f), Color.Transparent),
+                            radius = size.width * .78f,
+                        ),
+                        radius = size.width * .78f,
+                    )
+                }.clip(CircleShape).background(colors.primaryContainer)
                 .clickable(role = Role.Button) { send(PlaybackCommand.Toggle) }.padding(17.dp),
             tint = colors.onPrimaryContainer,
         )
@@ -229,43 +277,4 @@ internal fun JupiterSlider(
             }
         },
     )
-}
-
-@Composable
-private fun Waveform(playing: Boolean) {
-    var resumed by remember { mutableStateOf(false) }
-    LifecycleResumeEffect(Unit) {
-        resumed = true
-        onPauseOrDispose { resumed = false }
-    }
-    val phase = remember { mutableFloatStateOf(0f) }
-    if (playing && resumed) {
-        LaunchedEffect(Unit) {
-            var previous = withInfiniteAnimationFrameNanos { it }
-            while (true) {
-                val now = withInfiniteAnimationFrameNanos { it }
-                phase.floatValue = (phase.floatValue + (now - previous) / 2_000_000_000f) % 2f
-                previous = now
-            }
-        }
-    }
-    val colors = MaterialTheme.colorScheme
-    val wave = remember { Path() }
-    Canvas(Modifier.fillMaxWidth().padding(top = 22.dp).height(46.dp)) {
-        val eased = FastOutSlowInEasing.transform(1f - abs(1f - phase.floatValue))
-        val amplitude = 15.dp.toPx() * (1f - 0.6f * eased)
-        val dx = size.width / 350 * 40
-        val center = size.height / 2
-        wave.reset()
-        wave.moveTo(0f, center)
-        repeat(9) { i ->
-            val control = if (i % 2 == 0) center - amplitude else center + amplitude
-            wave.quadraticTo((i + 0.5f) * dx, control, (i + 1) * dx, center)
-        }
-        if (!colors.isLight) {
-            drawPath(wave, colors.primary.copy(alpha = 0.08f), style = Stroke(10.dp.toPx()))
-            drawPath(wave, colors.primary.copy(alpha = 0.16f), style = Stroke(6.dp.toPx()))
-        }
-        drawPath(wave, colors.primary, style = Stroke(3.dp.toPx()))
-    }
 }

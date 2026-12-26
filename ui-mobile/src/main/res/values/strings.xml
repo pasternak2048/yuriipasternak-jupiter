@@ -1,4 +1,7 @@
 <resources>
+    <string name="search_empty">Нічого не знайдено</string>
+    <string name="search_tip">Спробуйте частину назви або імені виконавця.</string>
+    <string name="clear_search">Очистити пошук</string>
     <string name="about">Про Jupiter</string>
     <string name="about_author">Автор</string>
     <string name="about_version">Версія %1$s</string>

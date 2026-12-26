@@ -13,6 +13,11 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -215,17 +220,22 @@ internal fun SearchScreen(model: MobileModel, onBack: () -> Unit) {
     val query by model.query.collectAsStateWithLifecycle()
     val results by model.results.collectAsStateWithLifecycle()
     val hint = stringResource(R.string.search_hint)
+    val focus = LocalFocusManager.current
     Column {
         BackAction(onBack = onBack)
         Row(
-            Modifier.fillMaxWidth().heightIn(min = 48.dp)
-                .background(if (colors.isLight) Color(0xFFE9EDF2) else colors.surfaceContainer, RoundedCornerShape(10.dp)),
+            Modifier.fillMaxWidth().heightIn(min = 52.dp)
+                .background(if (colors.isLight) Color(0xFFE9EDF2) else colors.surfaceContainer, CircleShape)
+                .padding(start = 16.dp, end = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            Icon(JupiterIcons.Search, null, tint = colors.onSurfaceVariant)
             BasicTextField(
                 value = query,
                 onValueChange = { model.query.value = it },
                 singleLine = true,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                keyboardActions = KeyboardActions(onSearch = { focus.clearFocus() }),
                 modifier = Modifier.weight(1f).focusOutline().padding(12.dp).semantics { contentDescription = hint },
                 textStyle = MaterialTheme.typography.bodyLarge.copy(color = colors.onSurface),
                 cursorBrush = SolidColor(colors.primary),
@@ -240,6 +250,19 @@ internal fun SearchScreen(model: MobileModel, onBack: () -> Unit) {
                 model.query.value = ""
             }
         }
-        TrackList(model, results.forQuery(query))
+        Spacer(Modifier.height(8.dp))
+        if (results.isEmptyFor(query)) {
+            Column(
+                Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(vertical = 20.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(stringResource(R.string.search_empty), style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.search_tip), color = colors.onSurfaceVariant)
+                androidx.compose.material3.TextButton(onClick = { model.query.value = "" }) {
+                    Text(stringResource(R.string.clear_search))
+                }
+            }
+        } else key(query) { TrackList(model, results.forQuery(query)) }
     }
 }

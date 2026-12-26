@@ -1,6 +1,7 @@
 package com.yp.jupiter.ui
 
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.vector.VectorPath
@@ -12,6 +13,22 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class JupiterDesignTest {
+    @Test fun customAccentLabelsStayReadable() {
+        fun contrast(a: Color, b: Color): Float {
+            val x = a.luminance() + .05f
+            val y = b.luminance() + .05f
+            return maxOf(x, y) / minOf(x, y)
+        }
+        for (dark in listOf(true, false)) {
+            for (accent in listOf(Color.Black, Color.White, Color.Blue, Color.Red, Color.Gray, DefaultAccent)) {
+                val colors = jupiterColors(dark, accent)
+                assertEquals(accent, colors.primaryContainer)
+                assertTrue(contrast(colors.primary, colors.surfaceContainer) >= 4.5f)
+                assertTrue(contrast(colors.onPrimaryContainer, accent) >= 4.5f)
+            }
+        }
+    }
+
     @Test
     fun lightThemeDarkensForegroundAccentAndPreservesControlFill() {
         val dark = jupiterColors(dark = true, accent = DefaultAccent)

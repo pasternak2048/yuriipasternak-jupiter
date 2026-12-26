@@ -4,6 +4,9 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
 import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -197,7 +200,9 @@ private fun JupiterNavigation(model: MobileModel) {
                 acknowledgeScan()
                 entry = Entry.Player
             }
-            BottomNavigation(selected = tab.takeIf { entry == null }, onSelect = ::goTo)
+            BottomNavigation(selected = tab.takeIf {
+                entry == null || entry == Entry.Group || entry == Entry.Shelf || entry == Entry.Playlist
+            }, onSelect = ::goTo)
         }
     }
 }
@@ -271,12 +276,11 @@ private fun BottomNavigation(selected: Tab?, onSelect: (Tab) -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .selectableGroup()
-            .padding(start = 10.dp, end = 10.dp, top = 6.dp, bottom = 12.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+            .padding(horizontal = 4.dp, vertical = 6.dp),
     ) {
         Tab.entries.forEach { tab ->
             val active = selected == tab
-            val color = if (active) colors.primary else colors.onSurface
+            val color = if (active) colors.primary else colors.onSurfaceVariant
             Column(
                 modifier = Modifier
                     .weight(1f)
@@ -292,11 +296,19 @@ private fun BottomNavigation(selected: Tab?, onSelect: (Tab) -> Unit) {
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                Icon(tab.icon, contentDescription = null, tint = color)
+                Box(
+                    Modifier.size(60.dp, 32.dp).background(
+                        if (active) colors.primary.copy(alpha = 0.14f) else Color.Transparent, CircleShape,
+                    ),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(tab.icon, contentDescription = null, tint = if (active) colors.onSurface else color)
+                }
                 Text(
                     text = stringResource(tab.title),
                     color = color,
                     style = MaterialTheme.typography.labelSmall,
+                    fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
                     textAlign = TextAlign.Center,
                 )
             }

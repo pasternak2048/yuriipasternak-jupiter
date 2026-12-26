@@ -52,7 +52,7 @@ class MobileFlowTest {
 
     @Test
     fun readmeScreenshots() {
-        org.junit.Assume.assumeTrue(InstrumentationRegistry.getArguments().getString("screenshots") == "true")
+        val export = InstrumentationRegistry.getArguments().getString("screenshots") == "true"
         val names = listOf("Afterglow", "Slow Orbit", "Amber Skies", "Meridian", "Echo Bay", "Still Waters", "Northern Lights", "In Transit", "Glass Harbour", "First Light")
         val artists = listOf("Vela North", "Lumen Field", "Arden Vale", "Iris Lake", "Night Atlas")
         val songs = names.mapIndexed { i, title ->
@@ -66,6 +66,7 @@ class MobileFlowTest {
             fixture.playbackState.value = fixture.playbackState.value.copy(positionMs = 83000)
         }
         fun capture(name: String) {
+            if (!export) return
             Thread.sleep(750)
             val image = compose.onRoot().captureToImage().asAndroidBitmap()
             val dir = InstrumentationRegistry.getInstrumentation().targetContext.filesDir
@@ -73,6 +74,7 @@ class MobileFlowTest {
                 check(image.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it))
             }
         }
+        capture("home")
         action(R.string.open_player).performClick()
         capture("player")
         action(R.string.queue).performClick()
@@ -178,8 +180,8 @@ class MobileFlowTest {
             assertTrue(fixture.playbackState.value.queue.repeat)
         }
         // Collapse is enabled at touch-down only when the player is scrolled to the top.
-        text(R.string.back).performScrollTo()
-        action(R.string.album_art).assertIsDisplayed().performTouchInput {
+        text(R.string.back).assertIsDisplayed()
+        action(R.string.album_art).performScrollTo().assertIsDisplayed().performTouchInput {
             swipeDown(startY = centerY, endY = centerY + 110.dp.toPx())
         }
         action(R.string.album_art).assertDoesNotExist()
@@ -272,6 +274,33 @@ class MobileFlowTest {
         compose.runOnIdle {
             assertEquals(PlaybackCommand.Start(listOf(second.id), shuffled = true), fixture.commands.single())
         }
+    }
+
+    @Test
+    fun widePlayerPlacesTransportBesideCover() {
+        fixture.tracks.value = music
+        fixture.folders.value = listOf(ScanRoot(ScanRootId("folder"), "Music", true))
+        fixture.model.play(music)
+        compose.setContent {
+            androidx.compose.runtime.CompositionLocalProvider(
+                androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(1f)
+            ) {
+                Box(Modifier.size(740.dp, 360.dp)) { PlayerScreen(fixture.model, {}, {}) }
+            }
+        }
+        val cover = action(R.string.album_art).assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        val transport = action(R.string.pause).assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        assertTrue(transport.left > cover.right)
+    }
+
+    @Test
+    fun unmatchedSearchCanBeCleared() {
+        start()
+        tab(R.string.tab_search).performClick()
+        action(R.string.search_hint).performTextInput("no-such-recording")
+        awaitText(label(R.string.search_empty))
+        text(R.string.clear_search).performScrollTo().performClick()
+        awaitText(first.title)
     }
 
     @Test

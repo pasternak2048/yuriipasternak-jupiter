@@ -26,6 +26,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
 internal class SearchResults(private val query: String, private val rows: List<Track>) {
+    fun isEmptyFor(current: String) = current.isNotBlank() && current == query && rows.isEmpty()
     fun forQuery(current: String): List<Track> = if (query == current) rows else emptyList()
 }
 

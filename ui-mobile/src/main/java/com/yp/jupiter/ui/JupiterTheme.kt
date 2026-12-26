@@ -11,6 +11,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -44,14 +46,25 @@ private val JupiterTypography = Typography(
     labelSmall = TextStyle(fontSize = 12.sp, lineHeight = 15.sp),
 )
 
-// The reference uses the accent unchanged for filled controls. Light mode
-// mixes 38% of the accent with #101820 in sRGB for text and line art.
+// Preserve the chosen fill. Adjust only foregrounds that fall below 4.5:1.
+private fun Color.readableOn(background: Color): Color {
+    val base = background.luminance() + .05f
+    val target = if (base > .229f) Color.Black else Color.White
+    for (step in 0..20) {
+        val candidate = if (step == 0) this else lerp(this, target, step / 20f)
+        val ratio = (candidate.luminance() + .05f) / base
+        if (ratio >= 4.5f || ratio <= 1f / 4.5f) return candidate
+    }
+    return target
+}
+
 internal fun jupiterColors(dark: Boolean, accent: Color) = if (dark) {
+    val foreground = accent.readableOn(Color(0xFF181A1E))
     darkColorScheme(
-        primary = accent,
+        primary = foreground,
         primaryContainer = accent,
-        onPrimary = Color(0xFF101410),
-        onPrimaryContainer = Color(0xFF101410),
+        onPrimary = Color(0xFF101410).readableOn(foreground),
+        onPrimaryContainer = Color(0xFF101410).readableOn(accent),
         background = Color(0xFF0B0C0E),
         onBackground = Color(0xFFF5F5F5),
         surface = Color(0xFF0B0C0E),
@@ -65,10 +78,10 @@ internal fun jupiterColors(dark: Boolean, accent: Color) = if (dark) {
 } else {
     val ink = Color(0xFF101820)
     lightColorScheme(
-        primary = accent.copy(alpha = 0.38f).compositeOver(ink),
+        primary = accent.copy(alpha = 0.38f).compositeOver(ink).readableOn(Color(0xFFEDF0F4)),
         primaryContainer = accent,
         onPrimary = Color.White,
-        onPrimaryContainer = ink,
+        onPrimaryContainer = ink.readableOn(accent),
         background = Color(0xFFF8F9FB),
         onBackground = Color(0xFF171B22),
         surface = Color(0xFFF8F9FB),

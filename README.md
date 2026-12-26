@@ -3,9 +3,10 @@
 Jupiter is an offline music player for Android 10 and later. Browse your own music by folder, artist, album or genre. Your playlists, listening history and playback position stay on your device. No account, ads or analytics.
 
 <p align="center">
-  <img src="docs/screenshots/library.png" width="31%" alt="Light theme showing the local music library and mini-player">
-  <img src="docs/screenshots/player.png" width="31%" alt="Dark player with cover art and playback controls">
-  <img src="docs/screenshots/queue.png" width="31%" alt="Playback queue with the current track highlighted">
+  <img src="docs/screenshots/home.png" width="24%" alt="Home with a Continue Listening card and recently added albums">
+  <img src="docs/screenshots/library.png" width="24%" alt="Light theme showing the local music library and mini-player">
+  <img src="docs/screenshots/player.png" width="24%" alt="Dark player with cover art and playback controls">
+  <img src="docs/screenshots/queue.png" width="24%" alt="Playback queue with the current track highlighted">
 </p>
 
 *Captured on a Pixel 9a using sample tracks and original test artwork. The interface is in Ukrainian.*
