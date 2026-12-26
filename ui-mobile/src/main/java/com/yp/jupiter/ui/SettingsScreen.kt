@@ -104,6 +104,9 @@ internal fun SettingsScreen(model: MobileModel, onOpenScan: () -> Unit, onAbout:
             }
         }
         Separator()
+        Label(stringResource(R.string.language))
+        LanguagePicker()
+        Separator()
         Label(stringResource(R.string.accent_color))
         FlowRow(Modifier.selectableGroup().padding(vertical = 4.dp)) {
             swatches.forEach { color ->

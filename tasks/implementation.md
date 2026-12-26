@@ -1,5 +1,9 @@
 # Implementation
 
+**v0.1.4** — Owner authorized publishing English localization, the in-app language picker and four English Pixel screenshots.
+
+**English localization** — English fallback and Ukrainian resources use Android plurals. Android 13+ exposes both languages in per-app settings. The Appearance section offers system default, English and Ukrainian. Android 10–12 store the app override locally.
+
 **v0.1.3** — Owner authorized publication of the adaptive particle spectrum, reorganized settings and refreshed Pixel screenshots. Per-band averages keep accents visible in dense mixes. Bass drives the line glow without detached particles.
 
 **Player visualization** — Owner reference supersedes Aurora and the mode picker. A single stationary spectrum uses cover colors or an amber fallback, a smooth bass-driven line, mirrored frequency peaks and a shorter reflection. Bass pulses affect brightness without launching detached dots. Room v3 retains its legacy type column for compatibility. Only visibility is configurable. Disabling removes the canvas and bypasses PCM capture on both decks.

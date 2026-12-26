@@ -44,6 +44,20 @@ class JupiterFlowTest {
         assertFalse(context.playback.state.value.playing)
     }
 
+    @Test fun switchLanguageInSettings() {
+        org.junit.Assume.assumeTrue(compose.activity.packageName.endsWith(".instrumented"))
+        compose.onNodeWithContentDescription(compose.activity.getString(com.yp.jupiter.ui.R.string.settings)).performClick()
+        fun choose(option: String, title: String) {
+            compose.onNodeWithText(option).performScrollTo().performClick()
+            compose.waitUntil(10_000) { compose.onAllNodesWithText(title).fetchSemanticsNodes().isNotEmpty() }
+        }
+        choose("English", "Language")
+        choose("Українська", "Мова")
+        choose("Системна", run {
+            if (android.content.res.Resources.getSystem().configuration.locales[0].language == "uk") "Мова" else "Language"
+        })
+    }
+
     private fun tap(label: String) {
         compose.waitUntil(12_000) { compose.onAllNodesWithText(label).fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText(label).performClick()
@@ -91,13 +105,13 @@ class JupiterFlowTest {
                 assertEquals(ScanState.Idle, app.indexer.state.value)
             }
         }
-        if (runBlocking { app.catalog.tracks.first().isEmpty() }) tap("До сканування")
+        if (runBlocking { app.catalog.tracks.first().isEmpty() }) tap(app.getString(com.yp.jupiter.ui.R.string.open_scan))
         else {
-            compose.onNodeWithContentDescription("Налаштування").performClick()
-            compose.onNodeWithText("Сканувати бібліотеку").performScrollTo().performClick()
+            compose.onNodeWithContentDescription(app.getString(com.yp.jupiter.ui.R.string.settings)).performClick()
+            compose.onNodeWithText(app.getString(com.yp.jupiter.ui.R.string.scan_library)).performScrollTo().performClick()
         }
         compose.waitUntil(5_000) { compose.onAllNodesWithText("Test music").fetchSemanticsNodes().isNotEmpty() }
-        tap("Сканувати бібліотеку")
+        tap(app.getString(com.yp.jupiter.ui.R.string.scan_library))
         runBlocking {
             val result = withTimeout(if (large) 420_000 else 10_000L) {
                 app.indexer.state.first { it !is ScanState.Running && it != ScanState.Idle }
@@ -107,14 +121,14 @@ class JupiterFlowTest {
             assertEquals(count, tracks.size)
             assertEquals(listOf("Alpha", "Beta"), tracks.take(2).map { it.title })
         }
-        tap("До бібліотеки")
-        tap("Треки")
+        tap(app.getString(com.yp.jupiter.ui.R.string.go_to_library))
+        tap(app.getString(com.yp.jupiter.ui.R.string.tracks))
         tap("Alpha")
         val client = app.playback
         compose.waitUntil(12_000) { client.state.value.let { it.playing && it.positionMs >= 500 } }
         assertEquals("Alpha", client.state.value.track?.title)
         assertEquals(count, client.state.value.queue.order.size)
-        compose.onNodeWithContentDescription("Пауза").performClick()
+        compose.onNodeWithContentDescription(app.getString(com.yp.jupiter.ui.R.string.pause)).performClick()
         compose.waitUntil(5_000) { !client.state.value.playing }
         val saved = runBlocking {
             withTimeout(5_000) {

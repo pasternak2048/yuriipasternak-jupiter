@@ -45,16 +45,9 @@ internal fun SectionTitle(title: String) {
 }
 
 @Composable
-internal fun trackCount(count: Int): String {
-    // The prototype is Ukrainian even on a device with another system locale.
-    val form = when {
-        count % 100 in 11..14 -> R.string.track_count_many
-        count % 10 == 1 -> R.string.track_count_one
-        count % 10 in 2..4 -> R.string.track_count_few
-        else -> R.string.track_count_many
-    }
-    return stringResource(form, count)
-}
+internal fun trackCount(count: Int): String =
+    androidx.compose.ui.res.pluralStringResource(R.plurals.track_count, count, count)
+
 
 @Composable
 internal fun TrackText(title: String, secondary: String, modifier: Modifier = Modifier, active: Boolean = false) {

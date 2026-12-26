@@ -9,7 +9,9 @@ Jupiter is an offline music player for Android 10 and later. Browse your own mus
   <img src="docs/screenshots/queue.png" width="24%" alt="Playback queue with the current track highlighted">
 </p>
 
-*Captured on a Pixel 9a using sample tracks and original test artwork. The interface is in Ukrainian.*
+*Captured on a Pixel 9a using sample tracks and original test artwork. Screenshots show the English interface.*
+
+Jupiter supports English and Ukrainian. Choose **Settings → Appearance → Language** in Jupiter. System default follows Android language preferences and falls back to English. On Android 13 and later, choose a language for Jupiter in **Settings → Apps → Jupiter → Language**.
 
 ## Features
 

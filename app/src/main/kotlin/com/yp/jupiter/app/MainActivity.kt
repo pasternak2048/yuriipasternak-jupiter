@@ -1,6 +1,8 @@
 package com.yp.jupiter.app
 
+import android.content.Context
 import android.os.Bundle
+import com.yp.jupiter.ui.withJupiterLanguage
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -27,6 +29,10 @@ class MainActivity : ComponentActivity() {
 
     private val model: MobileModel by viewModels {
         MobileModel.factory(catalog, collections, indexer, playback, store.statistics, preferences)
+    }
+
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(newBase.withJupiterLanguage())
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
