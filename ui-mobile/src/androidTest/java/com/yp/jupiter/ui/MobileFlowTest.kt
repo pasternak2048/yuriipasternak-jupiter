@@ -121,8 +121,8 @@ class MobileFlowTest {
             back()
         }
         text(R.string.appearance).performScrollTo().performClick()
-        capture("appearance")
         text(R.string.light).performScrollTo().performClick()
+        capture("appearance")
         back()
         back()
         tab(R.string.tab_library).performClick()
