@@ -10,6 +10,7 @@ import androidx.room.Insert
 import androidx.room.PrimaryKey
 import androidx.room.Query
 import androidx.room.Upsert
+import com.yp.jupiter.core.MissingArtwork
 import com.yp.jupiter.core.Catalog
 import com.yp.jupiter.core.SourceResolver
 import com.yp.jupiter.core.Track
@@ -141,6 +142,7 @@ internal interface CatalogDao {
 internal class RoomCatalog(
     private val dao: CatalogDao,
     private val audio: AudioFiles,
+    private val fallback: MissingArtwork,
 ) : Catalog, SourceResolver {
     private data class CoverKey(val id: TrackId, val revision: Long, val edge: Int)
     private val covers = object : LruCache<CoverKey, ByteArray>(8 * 1024 * 1024) {
@@ -163,16 +165,17 @@ internal class RoomCatalog(
 
     override suspend fun artwork(id: TrackId, maxPixels: Int): ByteArray? = withContext(Dispatchers.IO) {
         if (maxPixels <= 0) return@withContext null
-        val track = dao.track(id.value)?.takeIf { it.available } ?: return@withContext null
+        val track = dao.track(id.value) ?: return@withContext null
         val key = CoverKey(id, track.row.artworkRevision, maxPixels.coerceAtMost(1_024))
         coverReads.withPermit {
             val bytes = covers[key] ?: run {
-                val uri = localUri(id) ?: return@withPermit null
+                val uri = if (track.available) localUri(id) else null
+                if (uri == null) return@withPermit fallback.render(track.track(), key.edge)
                 val cover = audio.cover(uri, key.edge) ?: ByteArray(0)
                 covers.put(key, cover)
                 cover
             }
-            bytes.takeIf { it.isNotEmpty() }?.copyOf()
+            if (bytes.isEmpty()) fallback.render(track.track(), key.edge) else bytes.copyOf()
         }
     }
 }

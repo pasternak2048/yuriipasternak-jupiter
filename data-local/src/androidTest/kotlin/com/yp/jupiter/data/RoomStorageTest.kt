@@ -193,7 +193,7 @@ class RoomStorageTest {
         library.toggleFavorite(first)
 
         val dao = db.catalog()
-        val catalog = RoomCatalog(dao, AndroidAudioFiles(context.contentResolver))
+        val catalog = RoomCatalog(dao, AndroidAudioFiles(context.contentResolver)) { _, _ -> byteArrayOf(1) }
         val media = ScanRootRow("media", "Phone")
         val folder = ScanRootRow("tree", "Folder", treeUri = "content://test/tree/music")
         dao.putRoot(media)

@@ -15,8 +15,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
@@ -67,12 +65,6 @@ internal fun TrackText(title: String, secondary: String, modifier: Modifier = Mo
 @Composable
 internal fun Track.artistLabel(): String = artist.ifBlank { stringResource(R.string.unknown_artist) }
 
-private val fallbackCovers = listOf(
-    Brush.linearGradient(listOf(Color(0xFF517D86), Color(0xFF18252F))),
-    Brush.linearGradient(listOf(Color(0xFFA36C47), Color(0xFF302032))),
-    Brush.linearGradient(listOf(Color(0xFF655389), Color(0xFF1B263E))),
-)
-
 @Composable
 internal fun Artwork(
     catalog: Catalog,
@@ -85,7 +77,7 @@ internal fun Artwork(
     var edge by remember { mutableIntStateOf(0) }
     val image by produceState<ImageBitmap?>(null, track.id, track.artworkRevision, edge, track.available) {
         value = null
-        if (edge > 0 && track.available) {
+        if (edge > 0) {
             value = withContext(Dispatchers.IO) {
                 val bytes = catalog.artwork(track.id, edge) ?: return@withContext null
                 BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap()
@@ -103,7 +95,7 @@ internal fun Artwork(
             .onSizeChanged { edge = it.width.coerceAtMost(1024) }
             .then(if (description == null) Modifier else Modifier.semantics { contentDescription = description })
             .clip(if (thumbnail) MaterialTheme.shapes.extraSmall else MaterialTheme.shapes.small)
-            .background(fallbackCovers[track.id.value.mod(fallbackCovers.size)]),
+            .background(MaterialTheme.colorScheme.surfaceContainer),
     ) {
         image?.let { Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
     }

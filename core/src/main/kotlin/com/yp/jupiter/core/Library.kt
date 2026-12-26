@@ -25,6 +25,10 @@ data class Track(
     val fileName: String = "",
 )
 
+fun interface MissingArtwork {
+    fun render(track: Track, maxPixels: Int): ByteArray
+}
+
 interface Catalog {
     /** Lightweight metadata only. Open artwork lazily for visible items. */
     val tracks: Flow<List<Track>>

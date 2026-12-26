@@ -6,6 +6,7 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
+import com.yp.jupiter.core.MissingArtwork
 import com.yp.jupiter.core.Catalog
 import com.yp.jupiter.core.Collections
 import com.yp.jupiter.core.Indexer
@@ -96,8 +97,8 @@ internal object StorageModule {
 
     @Provides
     @Singleton
-    fun roomCatalog(database: JupiterDatabase, audio: AudioFiles): RoomCatalog =
-        RoomCatalog(database.catalog(), audio)
+    fun roomCatalog(database: JupiterDatabase, audio: AudioFiles, fallback: MissingArtwork): RoomCatalog =
+        RoomCatalog(database.catalog(), audio, fallback)
 
     @Provides
     fun catalog(catalog: RoomCatalog): Catalog = catalog

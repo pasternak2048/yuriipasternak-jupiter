@@ -153,6 +153,10 @@ class JupiterFlowTest {
         val lockTest = InstrumentationRegistry.getArguments().getString("jupiterLock") == "sleep"
         val keyguard = foreground.getSystemService(android.app.KeyguardManager::class.java)
         try {
+            val expectedArt = PlanetArtwork(foreground).render(requireNotNull(client.state.value.track), 512)
+            compose.waitUntil(5_000) {
+                compose.runOnUiThread { expectedArt.contentEquals(controller.mediaMetadata.artworkData) }
+            }
             compose.runOnUiThread {
                 assertEquals("Alpha", controller.mediaMetadata.title.toString())
                 assertTrue(controller.hasNextMediaItem())

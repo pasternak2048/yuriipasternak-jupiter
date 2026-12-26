@@ -15,6 +15,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.platform.LocalContext
@@ -76,8 +77,18 @@ internal fun AboutScreen(onBack: () -> Unit) {
 private fun Planet() {
     val colors = MaterialTheme.colorScheme
     Canvas(Modifier.size(108.dp)) {
-        val r = size.width * 0.36f
+        val r = size.width * 0.286f
         val accent = colors.primaryContainer
+        fun orbit(front: Boolean) {
+            rotate(-20f) {
+                drawArc(colors.primary, if (front) 0f else 180f, 180f, false,
+                    topLeft = center - Offset(1.57f * r, .675f * r),
+                    size = Size(3.14f * r, 1.35f * r),
+                    alpha = if (front) 1f else .55f, style = Stroke(.043f * r))
+                if (front) drawCircle(colors.primary, .086f * r, center + Offset(1.31f * r, -.375f * r))
+            }
+        }
+        orbit(false)
         drawCircle(accent.copy(alpha = 0.09f), r * 1.22f)
         drawCircle(accent, r)
         rotate(-14f) {
@@ -92,5 +103,6 @@ private fun Planet() {
                     colors.background.copy(alpha = 0.55f)), center - Offset(r * 0.45f, r * 0.45f), r * 1.65f), r)
             }
         }
+        orbit(true)
     }
 }

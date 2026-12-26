@@ -50,7 +50,7 @@ class ManualIndexerTest {
             return TrackRow(title = file.name, addedAtMs = 0)
         }
     }
-    private val catalog = RoomCatalog(db.catalog(), audio)
+    private val catalog = RoomCatalog(db.catalog(), audio) { _, _ -> byteArrayOf(1) }
     private val indexer = ManualIndexer(db, provider, audio, scope)
 
     @After fun close() {
@@ -64,6 +64,12 @@ class ManualIndexerTest {
     private suspend fun scan(): ScanState {
         indexer.scan()
         return withTimeout(120_000) { indexer.state.first { it !is ScanState.Running } }
+    }
+
+    @Test fun missingArtworkUsesFallback() = runBlocking {
+        view = view.copy(files = listOf(file(1)))
+        assertEquals(ScanState.Complete(1, 0), scan())
+        assertArrayEquals(byteArrayOf(1), catalog.artwork(catalog.tracks.first().single().id, 512))
     }
 
     @Test fun eightThousandAndOneTracksRescanAndDelete() = runBlocking {
