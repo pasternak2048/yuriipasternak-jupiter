@@ -1,5 +1,7 @@
 # Implementation
 
+**v0.1.7 — Adaptive Launcher Icon** — Owner authorized publishing the About planet as an adaptive launcher icon with a monochrome layer for themed icons. The README uses the standard icon rendered on the Pixel 9a.
+
 **v0.1.6** — Owner authorized publishing Music folder scanning, improved contrast for custom accent colors, visible shuffle and repeat indicators, and refreshed English Pixel screenshots.
 
 **Music-only default scan** — Filter MediaStore by the top-level Music directory before metadata reads. Explicit folder grants remain independent. The next manual rescan reconciles previously indexed files outside the new scope. Pixel inventory tests cover Music, nested paths, Recordings, Podcasts and Notifications.

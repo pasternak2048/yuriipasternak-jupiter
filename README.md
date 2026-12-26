@@ -1,4 +1,5 @@
-# Jupiter
+<p align="center"><img src="docs/launcher.png" width="96" height="96" alt="Jupiter planet icon"></p>
+<h1 align="center">Jupiter</h1>
 
 Jupiter is an offline music player for Android 10 and later. Browse your own music by folder, artist, album or genre. Your playlists, listening history and playback position stay on your device. No account, ads or analytics.
 
