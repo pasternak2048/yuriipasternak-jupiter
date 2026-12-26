@@ -1,5 +1,19 @@
 # Implementation
 
+**v0.2.0 — A New Home, Adaptive Layouts and Playback Gestures** — Owner authorized publication. Refreshed the English README with eight portrait and four landscape captures from the isolated Pixel 9a fixture.
+
+**Home redesign** — Featured transport preserves queue and position. Portrait hands off to the mini-player on scroll, while wide layouts keep the card alongside the feed. Jump back in excludes the current song. Recently added groups tagged albums by album artist (fallback to track artist) with a full track list available. On repeat ranks qualified plays. Shuffle all is available without a current track.
+
+Pixel 9a verification used sample data. Each orientation passed 21 instrumentation tests and a separate scrolling and player-return check. Reviewed both Home captures. UI unit tests passed (19). Build and lint completed with 26 warnings and no errors. Removed the temporary orientation override and test package, then installed the debug build in place.
+
+**Playback gestures and navigation** — Horizontal swipes on mini-player and album art change tracks. A soft cover tint fades independently of the visualizer. Long-press queue drag uses edge scrolling and one revision-checked move on release, retaining the Move Up action. Tabs restore their detail screen, and nested folders retain scroll positions across navigation.
+
+Pixel 9a verification with isolated fixtures passed 20 tests per orientation, including both swipe directions, nested folder restoration and a queue drop. UI unit tests passed (18). Debug build and lint completed with 26 warnings and no errors. Removed temporary test overrides and installed the debug APK in place.
+
+**Adaptive mobile layouts** — Implemented navigation rail and inline headers, responsive mini-player controls, wide library metadata and split layouts for Home, Scan, Settings, playlists and Queue. Refined portrait shelves, artwork and player spacing.
+
+Pixel 9a verification used isolated sample data with 12 previews and 18 passing instrumentation tests per orientation. UI unit tests passed (18). Debug build and app/UI lint completed with 26 warnings and no errors. Removed the temporary orientation manifest and test package, then installed the debug APK in place.
+
 **v0.1.9 — Smoother Navigation and Playback Controls** — Owner authorized publishing motion improvements, a reorganized README and refreshed English screenshots.
 
 **UI motion** — Compose transitions use short, finite animations for navigation, tab selection, playback controls, player artwork, queue edits and crossfade settings. Only the incoming screen is composed to preserve focus and avoid duplicate playback effects.
