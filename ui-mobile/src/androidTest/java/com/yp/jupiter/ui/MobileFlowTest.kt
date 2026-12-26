@@ -63,6 +63,7 @@ class MobileFlowTest {
         start(songs)
         compose.runOnIdle {
             fixture.model.play(songs)
+            if (export) fixture.model.playback.send(PlaybackCommand.ToggleRepeat)
             fixture.playbackState.value = fixture.playbackState.value.copy(positionMs = 83000)
         }
         fun capture(name: String) {
@@ -104,6 +105,9 @@ class MobileFlowTest {
         if (export) {
             text(R.string.playback_settings).performClick()
             capture("playback")
+            back()
+            text(R.string.scan_library).performScrollTo().performClick()
+            capture("scan")
             back()
         }
         text(R.string.appearance).performScrollTo().performClick()

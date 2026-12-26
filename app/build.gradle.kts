@@ -11,8 +11,8 @@ android {
     defaultConfig {
         applicationId = "com.yp.jupiter"
         targetSdk = 37
-        versionCode = providers.environmentVariable("VERSION_CODE").orNull?.toInt() ?: 6
-        versionName = providers.environmentVariable("VERSION_NAME").orNull ?: "0.1.5"
+        versionCode = providers.environmentVariable("VERSION_CODE").orNull?.toInt() ?: 7
+        versionName = providers.environmentVariable("VERSION_NAME").orNull ?: "0.1.6"
         minSdk = 29
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

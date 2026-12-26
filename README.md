@@ -12,9 +12,10 @@ Jupiter is an offline music player for Android 10 and later. Browse your own mus
 ### Settings
 
 <p align="center">
-  <img src="docs/screenshots/settings.png" width="29%" alt="Settings overview with playback and appearance summaries and a visualization switch">
-  <img src="docs/screenshots/playback.png" width="29%" alt="Playback settings with crossfade duration and gapless playback">
-  <img src="docs/screenshots/appearance.png" width="29%" alt="Appearance settings for theme, language and accent color">
+  <img src="docs/screenshots/settings.png" width="24%" alt="Settings overview with playback and appearance summaries and a visualization switch">
+  <img src="docs/screenshots/playback.png" width="24%" alt="Playback settings with crossfade duration and gapless playback">
+  <img src="docs/screenshots/appearance.png" width="24%" alt="Appearance settings for theme, language and accent color">
+  <img src="docs/screenshots/scan.png" width="24%" alt="Scan the Music folder and choose additional folders">
 </p>
 
 *Captured on a Pixel 9a using sample tracks and original test artwork. Screenshots show the English interface.*
@@ -56,4 +57,4 @@ Use Android Studio’s bundled JDK, the Android SDK with platform 37 and the che
 
 The connected tests need an unlocked Android device. The app test uses the same app with an isolated debug application ID so Gradle can remove it without disturbing an installed Jupiter library. Always include `-PjupiterIsolatedTest` for this test. Its document provider serves two silent WAV files. Default playback tests mute their own outputs. [Audio validation](docs/audio-validation.md) distinguishes decoded signal checks from calibrated route measurements.
 
-To use the regular debug build, run `.\gradlew.bat :app:installDebug`, open Jupiter and start a manual scan. Grant audio access for MediaStore or choose a local folder. Scanning and playback require no account or network service.
+To use the regular debug build, run `.\gradlew.bat :app:installDebug`, open Jupiter and start a manual scan. Grant audio access to scan the Music folder and its subfolders. Add other local folders explicitly if needed. Scanning and playback require no account or network service.

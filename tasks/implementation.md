@@ -1,5 +1,9 @@
 # Implementation
 
+**v0.1.6** — Owner authorized publishing Music folder scanning, improved contrast for custom accent colors, visible shuffle and repeat indicators, and refreshed English Pixel screenshots.
+
+**Music-only default scan** — Filter MediaStore by the top-level Music directory before metadata reads. Explicit folder grants remain independent. The next manual rescan reconciles previously indexed files outside the new scope. Pixel inventory tests cover Music, nested paths, Recordings, Podcasts and Notifications.
+
 **v0.1.5 — Settings Redesign** — Owner authorized publishing the redesigned settings, three English Pixel screenshots and signed release. The release workflow uses a matching Jupiter version and title from the release commit.
 
 **Settings overview** — Owner approved separate Playback and Appearance pages, current-value summaries, a direct visualization switch and links to Scan and About. Back from a settings detail restores the overview. The duration slider appears only for active crossfade and retains its saved value.
