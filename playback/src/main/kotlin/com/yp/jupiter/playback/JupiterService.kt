@@ -69,6 +69,11 @@ internal class JupiterService : MediaSessionService() {
         }
         coordinator.start(client.commands)
         scope.launch {
+            preferences.settings.map { it.visualizationEnabled }.distinctUntilChanged().collect {
+                renderer.visualizationEnabled = it
+            }
+        }
+        scope.launch {
             client.state.map { it.track }.distinctUntilChanged().collectLatest { track ->
                 if (track == null) return@collectLatest
                 val cover = try {

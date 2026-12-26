@@ -1,5 +1,6 @@
 package com.yp.jupiter.data
 
+import androidx.room.ColumnInfo
 import androidx.room.Dao
 import androidx.room.Entity
 import androidx.room.ForeignKey
@@ -59,8 +60,13 @@ internal data class SettingsRow(
     val gapless: Boolean,
     val crossfade: Boolean,
     val seconds: Int,
+    @ColumnInfo(defaultValue = "1") val visualizationEnabled: Boolean,
+    @ColumnInfo(defaultValue = "'Aurora'") val visualizationType: String,
 ) {
-    fun settings() = UserSettings(lightTheme, accent, TransitionSettings(gapless, crossfade, seconds))
+    fun settings() = UserSettings(
+        lightTheme, accent, TransitionSettings(gapless, crossfade, seconds),
+        visualizationEnabled,
+    )
 }
 
 @Dao
@@ -157,6 +163,8 @@ internal class RoomPreferences(private val dao: LibraryDao) : Preferences {
                 gapless = transitions.gapless,
                 crossfade = transitions.crossfade,
                 seconds = transitions.seconds,
+                visualizationEnabled = settings.visualizationEnabled,
+                visualizationType = "Aurora", // Legacy v3 column retained for existing installs.
             ),
         )
     }

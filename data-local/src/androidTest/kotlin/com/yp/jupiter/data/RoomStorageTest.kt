@@ -37,7 +37,7 @@ class RoomStorageTest {
     private lateinit var db: JupiterDatabase
 
     private fun open() = Room.databaseBuilder(context, JupiterDatabase::class.java, name)
-        .addMigrations(migration1To2).build()
+        .addMigrations(migration1To2, migration2To3).build()
 
     @Before
     fun setUp() {
@@ -73,6 +73,7 @@ class RoomStorageTest {
             old.execSQL("INSERT INTO tracks VALUES (42,'Title','title','','','','Music/Set',10000,5,1,0,0,'','')")
             old.execSQL("INSERT INTO scan_roots VALUES ('primary','Phone',NULL,1,NULL,NULL)")
             old.execSQL("INSERT INTO sources VALUES ('primary','content://42',42,'primary:Music/Set/03 Intro.mp3',1,20,1,NULL,'e',0)")
+            old.execSQL("INSERT INTO settings VALUES (1,1,-1,0,1,9)")
             old.version = 1
         }
         db = open()
@@ -80,6 +81,7 @@ class RoomStorageTest {
         assertEquals("Title", track.title)
         assertEquals("03 Intro.mp3", track.fileName)
         assertEquals("Music/Set", track.folder)
+        assertEquals(UserSettings(true, -1, TransitionSettings(false, true, 9)), RoomPreferences(db.library()).settings.first())
     }
 
     @Test
@@ -171,7 +173,10 @@ class RoomStorageTest {
         val library = RoomCollections(db)
         val preferences = RoomPreferences(db.library())
         assertEquals(UserSettings(), preferences.settings.first())
-        val settings = UserSettings(true, 0xFF1199EE.toInt(), TransitionSettings(false, true, 11))
+        val settings = UserSettings(
+            true, 0xFF1199EE.toInt(), TransitionSettings(false, true, 11),
+            visualizationEnabled = false,
+        )
         preferences.saveSettings(settings)
         assertFalse(library.createPlaylist("Улюблені"))
         assertTrue(library.createPlaylist("  Київ   "))

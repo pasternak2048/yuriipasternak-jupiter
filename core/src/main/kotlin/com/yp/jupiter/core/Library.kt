@@ -68,10 +68,12 @@ interface Collections {
     suspend fun addToPlaylist(playlist: PlaylistId, track: TrackId): Boolean
 }
 
+
 data class UserSettings(
     val lightTheme: Boolean = false,
     val accent: Int = 0xFF43E879.toInt(),
     val transitions: TransitionSettings = TransitionSettings(),
+    val visualizationEnabled: Boolean = true,
 )
 
 interface Preferences {

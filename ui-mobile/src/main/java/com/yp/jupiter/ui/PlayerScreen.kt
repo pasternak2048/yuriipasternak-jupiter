@@ -110,7 +110,12 @@ internal fun PlayerScreen(model: MobileModel, onBack: () -> Unit, onQueue: () ->
             }
         }
         val track = state.track ?: return@Column
-        var hue by remember(track.id, track.artworkRevision) { mutableStateOf<Float?>(null) }
+        val settings by model.settings.collectAsStateWithLifecycle()
+        val showSpectrum = settings.visualizationEnabled
+        var palette by remember(track.id, track.artworkRevision, showSpectrum) {
+            mutableStateOf<CoverPalette?>(null)
+        }
+        val onPalette: ((CoverPalette?) -> Unit)? = if (showSpectrum) { colors -> palette = colors } else null
         BoxWithConstraints(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
             val wide = maxWidth >= 560.dp && (maxWidth > maxHeight || maxWidth >= 800.dp)
             if (wide) {
@@ -121,12 +126,12 @@ internal fun PlayerScreen(model: MobileModel, onBack: () -> Unit, onQueue: () ->
                     horizontalArrangement = Arrangement.spacedBy(32.dp, Alignment.CenterHorizontally),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    PlayerCover(model, track, edge, onBack, { hue = it })
+                    PlayerCover(model, track, edge, onBack, onPalette)
                     Column(
                         Modifier.widthIn(max = 460.dp).fillMaxWidth().verticalScroll(rememberScrollState()),
                     ) {
                         TrackDetails(model, track)
-                        SpectrumWaves(model.playback, state, if (compact) 36.dp else 64.dp, hue)
+                        if (showSpectrum) PlayerVisualization(model.playback, state, if (compact) 36.dp else 64.dp, palette)
                         SeekControl(state, model.playback::send)
                         Transport(state, model.playback::send, compact = compact)
                     }
@@ -134,17 +139,18 @@ internal fun PlayerScreen(model: MobileModel, onBack: () -> Unit, onQueue: () ->
             } else {
                 // Keep the controls within reach on short screens. Large text can still scroll.
                 val scroll = rememberScrollState()
-                val visualHeight = (maxHeight * .10f).coerceIn(40.dp, 80.dp)
+                val visualHeight = if (!showSpectrum) 0.dp else (maxHeight * .11f).coerceIn(40.dp, 86.dp)
                 val edge = minOf(maxWidth, (maxHeight - 260.dp - visualHeight).coerceAtLeast(144.dp), 560.dp)
                 Column(
                     Modifier.widthIn(max = 560.dp).fillMaxSize().verticalScroll(scroll).padding(bottom = 8.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    PlayerCover(model, track, edge, onBack, { hue = it }) { scroll.value == 0 }
+                    if (!showSpectrum) Spacer(Modifier.weight(1f))
+                    PlayerCover(model, track, edge, onBack, onPalette) { scroll.value == 0 }
                     Spacer(Modifier.height(18.dp))
                     TrackDetails(model, track)
-                    Spacer(Modifier.weight(1f))
-                    SpectrumWaves(model.playback, state, visualHeight, hue)
+                    Spacer(Modifier.weight(if (!showSpectrum) .5f else 1f))
+                    if (showSpectrum) PlayerVisualization(model.playback, state, visualHeight, palette)
                     SeekControl(state, model.playback::send)
                     Transport(state, model.playback::send)
                 }
@@ -155,14 +161,14 @@ internal fun PlayerScreen(model: MobileModel, onBack: () -> Unit, onQueue: () ->
 
 @Composable
 private fun PlayerCover(
-    model: MobileModel, track: Track, edge: Dp, onBack: () -> Unit, onHue: (Float?) -> Unit,
+    model: MobileModel, track: Track, edge: Dp, onBack: () -> Unit, onPalette: ((CoverPalette?) -> Unit)?,
     canDismiss: () -> Boolean = { true },
 ) {
     Artwork(
         model.catalog, track,
         Modifier.size(edge).onSwipe(75.dp, enabled = canDismiss, action = onBack),
         description = stringResource(R.string.album_art),
-        onCoverHue = onHue,
+        onCoverPalette = onPalette,
     )
 }
 

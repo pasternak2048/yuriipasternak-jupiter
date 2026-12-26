@@ -81,9 +81,16 @@ class MobileFlowTest {
             if (export) {
                 compose.mainClock.advanceTimeBy(200)
                 Thread.sleep(400)
-                compose.mainClock.advanceTimeBy(1200)
+                compose.mainClock.advanceTimeBy(64)
+                Thread.sleep(300) // Let the artwork palette finish before capturing the accent.
+                compose.mainClock.advanceTimeBy(48)
             }
             capture("player")
+            if (export) {
+                fixture.settings.value = fixture.settings.value.copy(visualizationEnabled = false)
+                compose.mainClock.advanceTimeBy(300)
+                capture("disabled")
+            }
         } finally {
             compose.mainClock.autoAdvance = true
         }
@@ -322,6 +329,20 @@ class MobileFlowTest {
         text(R.string.about_github).performScrollTo().assertIsDisplayed()
         back()
         text(R.string.about).assertIsDisplayed()
+    }
+
+    @Test
+    fun visualizationSwitchSurvivesReopeningSettings() {
+        start()
+        action(R.string.settings).performClick()
+        text(R.string.visualization_enabled).performScrollTo().performClick()
+        compose.runOnIdle {
+            assertFalse(fixture.settings.value.visualizationEnabled)
+        }
+        back()
+        action(R.string.settings).performClick()
+        text(R.string.visualization_enabled).performScrollTo().assertIsOff().performClick()
+        compose.runOnIdle { assertEquals(UserSettings(), fixture.settings.value) }
     }
 
     @Test

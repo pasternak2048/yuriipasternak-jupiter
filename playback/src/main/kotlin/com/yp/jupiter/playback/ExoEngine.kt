@@ -55,6 +55,11 @@ internal class ExoEngine @Inject constructor(private val factory: DeckFactory) :
 
     private var generation = 0L
     private val clocks = mutableMapOf<ExoPlayer, DeckClock>()
+    var visualizationEnabled = true
+        set(value) {
+            field = value
+            clocks.values.forEach { it.captureSpectrum = value }
+        }
     fun spectrumInputs(): List<Pair<SpectrumInput, Float>> = clocks.mapNotNull { (deck, clock) ->
         if (released || !deck.isPlaying || deck.volume <= 0f) null
         else clock.spectrum?.let { it to deck.volume }
@@ -85,7 +90,7 @@ internal class ExoEngine @Inject constructor(private val factory: DeckFactory) :
         }
 
     private fun createDeck(): ExoPlayer {
-        val clock = DeckClock()
+        val clock = DeckClock().apply { captureSpectrum = visualizationEnabled }
         return factory.create(clock).also { clocks[it] = clock; it.addListener(events) }
     }
     private fun ExoPlayer.matches(slot: Slot?) = slot != null && currentMediaItem?.mediaId == slot.item.mediaId

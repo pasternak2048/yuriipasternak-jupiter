@@ -20,7 +20,7 @@ internal class SpectrumInput private constructor(
 
     private val pcm = PcmHistory(rate, channels, floating)
     private val analyzer by lazy { BandAnalyzer(rate, channels) }
-    fun write(buffer: ByteBuffer, start: Int) = pcm.write(buffer, start)
+    fun write(buffer: ByteBuffer, start: Int, capture: Boolean) = pcm.write(buffer, start, capture)
     fun reset() = pcm.reset()
     fun levels(): List<Float>? {
         // Use the head, not the newest queued buffer, so prefill does not animate early.
@@ -44,7 +44,7 @@ internal class PcmHistory(rate: Int, private val channels: Int, private val floa
     private val capacity = rate * channels / 2
     private val bytes = if (floating) 4 else 2
     private val window by lazy { ShortArray(rate / 25 * channels) }
-    private val ring = ShortArray(capacity)
+    private var ring: ShortArray? = null
     @Volatile private var requestedUntil = 0L
     @Volatile private var revision = 0L
     private var written = 0L
@@ -58,14 +58,22 @@ internal class PcmHistory(rate: Int, private val channels: Int, private val floa
     }
 
     // Never block the audio writer or modify the caller's position, limit or byte order.
-    fun write(buffer: ByteBuffer, start: Int) {
+    fun write(buffer: ByteBuffer, start: Int, capture: Boolean = true) {
         val count = (buffer.position() - start) / bytes
-        val data = ring
         revision++
+        if (!capture) {
+            // Only track the output cursor so enabling mid-song aligns to the playback head.
+            ring = null
+            written += count
+            validFrom = written
+            revision++
+            return
+        }
         // Retain initial prefill even before isPlaying. A short clip may have no later writes.
         if (written >= capacity && System.nanoTime() > requestedUntil) {
             validFrom = written + count
         } else {
+            val data = ring ?: ShortArray(capacity).also { ring = it }
             val source = buffer.duplicate().order(ByteOrder.nativeOrder())
             var index = (written % capacity).toInt()
             for (i in 0 until count) {
@@ -81,10 +89,10 @@ internal class PcmHistory(rate: Int, private val channels: Int, private val floa
     }
 
     fun read(frame: Long): ShortArray? {
-        val data = ring
         requestedUntil = System.nanoTime() + 150_000_000L
         val stamp = revision
         if (stamp % 2L != 0L) return null
+        val data = ring ?: return null
         val end = frame * channels
         val start = end - window.size
         if (start < maxOf(validFrom, written - capacity) || end > written) return null

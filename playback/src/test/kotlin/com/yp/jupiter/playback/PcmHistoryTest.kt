@@ -6,6 +6,18 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class PcmHistoryTest {
+    @Test fun disabledCaptureSkipsSamplesButPreservesHeadAlignment() {
+        val history = PcmHistory(8000, 1, false)
+        val pcm = ByteBuffer.allocate(640).order(ByteOrder.nativeOrder())
+        repeat(320) { pcm.putShort(91) }
+        history.write(pcm, 0, capture = false)
+        assertNull(history.read(320))
+        history.write(pcm, 0)
+        assertArrayEquals(ShortArray(320) { 91 }, history.read(640))
+        history.write(pcm, 0, capture = false)
+        assertNull(history.read(640))
+    }
+
     @Test fun readsPresentedStereoAcrossWrapWithoutMovingAudioBuffer() {
         val history = PcmHistory(8000, 2, false)
         assertNull(history.read(0))

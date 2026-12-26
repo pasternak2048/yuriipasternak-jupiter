@@ -113,6 +113,10 @@
     <string name="seconds">%1$d с</string>
     <string name="gapless">Без пауз між треками</string>
     <string name="gapless_hint">Безперервне відтворення</string>
+    <string name="gapless_crossfade_hint">Коли ввімкнено кросфейд, він має пріоритет.</string>
+    <string name="visualization">Візуалізація</string>
+    <string name="visualization_enabled">Показувати в плеєрі</string>
+    <string name="visualization_hint">Анімація реагує на музику й використовує кольори обкладинки.</string>
     <string name="appearance">Оформлення</string>
     <string name="accent_color">Акцентний колір</string>
     <string name="custom_color">Власний колір</string>

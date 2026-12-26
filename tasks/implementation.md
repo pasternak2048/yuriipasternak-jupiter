@@ -1,5 +1,9 @@
 # Implementation
 
+**v0.1.3** — Owner authorized publication of the adaptive particle spectrum, reorganized settings and refreshed Pixel screenshots. Per-band averages keep accents visible in dense mixes. Bass drives the line glow without detached particles.
+
+**Player visualization** — Owner reference supersedes Aurora and the mode picker. A single stationary spectrum uses cover colors or an amber fallback, a smooth bass-driven line, mirrored frequency peaks and a shorter reflection. Bass pulses affect brightness without launching detached dots. Room v3 retains its legacy type column for compatibility. Only visibility is configurable. Disabling removes the canvas and bypasses PCM capture on both decks.
+
 **v0.1.2** — Owner authorized publishing all pending changes, the Pixel Aurora screenshot and the signed release. Includes the visualizer, filled favorite heart, media session artwork and search styling.
 
 **Jupiter Aurora** — Owner approved cover-inspired colors, a bass-responsive center and soft, slightly asymmetric trails. Sample the decoded artwork off the UI thread and use theme colors for neutral or missing covers. Each ribbon carries its own frequency history from the shared origin toward both edges. The Pixel preview used synthetic levels and original sample artwork.

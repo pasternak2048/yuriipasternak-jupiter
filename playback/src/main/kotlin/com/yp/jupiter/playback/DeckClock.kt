@@ -9,6 +9,7 @@ import java.nio.ByteBuffer
 
 /** The output worker observes the route clock. The main looper reads only immutable samples. */
 internal class DeckClock {
+    @Volatile var captureSpectrum = true
     @Volatile var spectrum: SpectrumInput? = null
         private set
     data class Anchor(
@@ -66,7 +67,7 @@ internal class DeckClock {
             override fun write(buffer: ByteBuffer, encodedAccessUnitCount: Int, presentationTimeUs: Long): Boolean {
                 val position = buffer.position()
                 val result = super.write(buffer, encodedAccessUnitCount, presentationTimeUs)
-                if (buffer.position() > position) input?.write(buffer, position)
+                if (buffer.position() > position) input?.write(buffer, position, captureSpectrum)
                 if (owner !== token) return result
                 if (playNs == 0L) {
                     if (firstWriteNs == 0L && buffer.position() > position) firstWriteNs = System.nanoTime()

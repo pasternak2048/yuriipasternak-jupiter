@@ -27,7 +27,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlin.math.roundToInt
 
@@ -78,26 +77,50 @@ internal fun SettingsScreen(model: MobileModel, onOpenScan: () -> Unit, onAbout:
         }
         Separator()
         SettingSwitch(
-            stringResource(R.string.gapless), stringResource(R.string.gapless_hint), transitions.gapless,
+            stringResource(R.string.gapless),
+            stringResource(if (transitions.crossfade) R.string.gapless_crossfade_hint else R.string.gapless_hint),
+            transitions.gapless,
         ) { enabled ->
             model.update { it.copy(transitions = it.transitions.copy(gapless = enabled)) }
         }
     }
-    LibrarySettings(onOpenScan)
+    SectionTitle(stringResource(R.string.visualization))
+    SettingsCard {
+        SettingSwitch(
+            stringResource(R.string.visualization_enabled),
+            stringResource(R.string.visualization_hint),
+            settings.visualizationEnabled,
+        ) { enabled -> model.update { it.copy(visualizationEnabled = enabled) } }
+    }
     SectionTitle(stringResource(R.string.appearance))
     SettingsCard {
+        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Box(Modifier.heightIn(min = 48.dp), contentAlignment = Alignment.CenterStart) {
+                Label(stringResource(R.string.theme))
+            }
+            FlowRow(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                Pill(stringResource(R.string.dark), !settings.lightTheme) { model.update { it.copy(lightTheme = false) } }
+                Pill(stringResource(R.string.light), settings.lightTheme) { model.update { it.copy(lightTheme = true) } }
+            }
+        }
+        Separator()
         Label(stringResource(R.string.accent_color))
         FlowRow(Modifier.selectableGroup().padding(vertical = 4.dp)) {
             swatches.forEach { color ->
                 val name = "#" + color.hex()
                 Box(
-                    Modifier.size(width = 44.dp, height = 48.dp).focusOutline().clip(CircleShape)
+                    Modifier.size(48.dp).focusOutline().clip(CircleShape)
                         .semantics { contentDescription = name }
                         .selectable(settings.accent == color, role = Role.RadioButton) {
                             model.update { it.copy(accent = color) }
                         },
                     contentAlignment = Alignment.Center,
-                ) { ColorSample(color) }
+                ) {
+                    ColorSample(color)
+                    if (settings.accent == color) {
+                        Icon(JupiterIcons.Check, null, tint = MaterialTheme.colorScheme.onPrimaryContainer)
+                    }
+                }
             }
         }
         Separator()
@@ -108,7 +131,7 @@ internal fun SettingsScreen(model: MobileModel, onOpenScan: () -> Unit, onAbout:
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            Text(stringResource(R.string.custom_color), style = MaterialTheme.typography.bodyMedium)
+            Text(stringResource(R.string.custom_color), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
             ColorSample(settings.accent)
         }
         if (showCustom) {
@@ -117,20 +140,8 @@ internal fun SettingsScreen(model: MobileModel, onOpenScan: () -> Unit, onAbout:
                 showCustom = false
             }
         }
-        Separator()
-        FlowRow(
-            Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-            Box(Modifier.heightIn(min = 48.dp), contentAlignment = Alignment.CenterStart) {
-                Label(stringResource(R.string.theme))
-            }
-            Row(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                Pill(stringResource(R.string.dark), !settings.lightTheme) { model.update { it.copy(lightTheme = false) } }
-                Pill(stringResource(R.string.light), settings.lightTheme) { model.update { it.copy(lightTheme = true) } }
-            }
-        }
     }
+    LibrarySettings(onOpenScan)
     Spacer(Modifier.height(16.dp))
     Row(
         Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small)
@@ -160,7 +171,7 @@ private fun Label(text: String) {
 
 @Composable
 private fun Caption(text: String) {
-    Text(text, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.67.sp, lineHeight = 14.sp)
+    Text(text, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
 }
 
 @Composable

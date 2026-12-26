@@ -3,7 +3,7 @@
 Jupiter is an offline music player for Android 10 and later. Browse your own music by folder, artist, album or genre. Your playlists, listening history and playback position stay on your device. No account, ads or analytics.
 
 <p align="center">
-  <img src="docs/screenshots/player.png" width="24%" alt="Jupiter Aurora with purple and blue ribbons matching the album cover">
+  <img src="docs/screenshots/player.png" width="24%" alt="Particle spectrum with a glowing line and album cover colors">
   <img src="docs/screenshots/home.png" width="24%" alt="Home with a Continue Listening card and recently added albums">
   <img src="docs/screenshots/library.png" width="24%" alt="Light theme showing the local music library and mini-player">
   <img src="docs/screenshots/queue.png" width="24%" alt="Playback queue with the current track highlighted">
@@ -13,7 +13,7 @@ Jupiter is an offline music player for Android 10 and later. Browse your own mus
 
 ## Features
 
-- Watch **Jupiter Aurora** turn eight frequency bands into ribbons that flow from the center in colors drawn from the album cover. Aurora uses decoded audio and needs no microphone access.
+- Watch the bass pulse along a glowing line while eight frequency bands shape particle peaks in album cover colors. The visualization uses decoded audio and needs no microphone access. Turn it off in Settings.
 
 - Scan local music and selected folders. Play a folder in filename order.
 - Search tracks and artists, save favorites and create playlists.
