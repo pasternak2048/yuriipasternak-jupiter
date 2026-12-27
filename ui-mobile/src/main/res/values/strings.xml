@@ -2,6 +2,7 @@
     <string name="search_empty">No results</string>
     <string name="search_tip">Try part of a track title or artist name.</string>
     <string name="clear_search">Clear search</string>
+    <string name="replay_planet_animation">Replay planet animation</string>
     <string name="about">About Jupiter</string>
     <string name="about_author">Author</string>
     <string name="about_edition">Offline</string>

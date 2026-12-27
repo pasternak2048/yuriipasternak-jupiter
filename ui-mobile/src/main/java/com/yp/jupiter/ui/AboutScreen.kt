@@ -11,6 +11,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
@@ -160,8 +161,17 @@ private fun Planet(edge: Dp) {
     val light = MaterialTheme.colorScheme.isLight
     val colors = remember(light) { jupiterColors(dark = !light, accent = DefaultAccent) }
     val tilt = remember { Animatable(-36f) }
-    LaunchedEffect(tilt) { tilt.animateTo(-20f, tween(720)) }
-    Canvas(Modifier.size(edge)) {
+    var replay by remember { mutableIntStateOf(0) }
+    LaunchedEffect(replay) {
+        tilt.snapTo(-36f)
+        tilt.animateTo(-20f, tween(720))
+    }
+    Canvas(
+        Modifier.size(edge).clip(CircleShape).clickable(
+            role = Role.Button,
+            onClickLabel = stringResource(R.string.replay_planet_animation),
+        ) { replay++ }
+    ) {
         val r = size.width * 0.286f
         val accent = colors.primaryContainer
         fun orbit(front: Boolean) {
