@@ -10,6 +10,9 @@ on:
 permissions:
   contents: read
 
+env:
+  JUPITER_CAST_RECEIVER_ID: ${{ vars.JUPITER_CAST_RECEIVER_ID }}
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -26,7 +29,7 @@ jobs:
       - name: Install Android platform
         run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0"'
       - name: Build, test and lint
-        run: ./gradlew --no-daemon :app:assembleDebug :core:test testDebugUnitTest lintDebug
+        run: ./gradlew --no-daemon :app:assembleDebug :app:assembleCastDebug :core:test testDebugUnitTest :playback:testCastDebugUnitTest lintDebug :app:lintCastDebug :playback:lintCastDebug
       - name: Verify version and name APK
         id: apk
         working-directory: app/build/outputs/apk/debug
@@ -34,10 +37,11 @@ jobs:
           version=$(jq -er '.elements[0].versionName' output-metadata.json)
           [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
           name="Jupiter-v$version-debug"
+          mv ../castDebug/app-castDebug.apk "Jupiter-Cast-v$version-debug.apk"
           mv app-debug.apk "$name.apk"
           echo "name=$name" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ steps.apk.outputs.name }}
-          path: app/build/outputs/apk/debug/${{ steps.apk.outputs.name }}.apk
+          path: app/build/outputs/apk/debug/Jupiter-*.apk
           if-no-files-found: error
