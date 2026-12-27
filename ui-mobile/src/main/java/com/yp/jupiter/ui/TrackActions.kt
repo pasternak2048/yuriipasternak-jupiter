@@ -55,20 +55,30 @@ internal fun validName(name: String, playlists: List<Playlist>): Boolean {
 @Composable
 internal fun NewPlaylist(model: MobileModel, playlists: List<Playlist>, onDismiss: () -> Unit) {
     var name by rememberSaveable { mutableStateOf("") }
-    ThemedDialog(stringResource(R.string.playlist_name), onDismiss) {
-        Column(Modifier.verticalScroll(rememberScrollState())) {
-            OutlinedTextField(
-                name, { name = it }, Modifier.fillMaxWidth(), singleLine = true,
-                label = { Text(stringResource(R.string.playlist_name)) },
-                isError = name.isNotEmpty() && !validName(name, playlists),
-            )
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                CancelButton(onDismiss)
-                TextButton(enabled = validName(name, playlists), onClick = {
-                    model.createPlaylist(name.trim())
-                    onDismiss()
-                }) {
-                    Text(stringResource(R.string.create))
+    val valid = validName(name, playlists)
+    val colors = MaterialTheme.colorScheme
+    Dialog(onDismissRequest = onDismiss) {
+        Surface(shape = MaterialTheme.shapes.large, color = colors.surfaceContainer) {
+            Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(20.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Icon(JupiterIcons.ListIcon, null, tint = colors.onSurfaceVariant)
+                    Text(stringResource(R.string.new_playlist), Modifier.semantics { heading() },
+                        style = MaterialTheme.typography.titleMedium)
+                }
+                OutlinedTextField(
+                    name, { name = it }, Modifier.fillMaxWidth(), singleLine = true,
+                    shape = MaterialTheme.shapes.medium,
+                    label = { Text(stringResource(R.string.playlist_name)) },
+                    isError = name.isNotEmpty() && !valid,
+                )
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    CancelButton(onDismiss)
+                    Button(enabled = valid, onClick = {
+                        model.createPlaylist(name.trim())
+                        onDismiss()
+                    }) { Text(stringResource(R.string.create)) }
                 }
             }
         }
