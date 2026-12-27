@@ -64,7 +64,14 @@ Scans run only when you start them. Pull down in **Library** to rescan after add
 
 ## Listening with Jupiter
 
-### New in v0.2.1
+### New in v0.2.2
+
+- **For You** — The mini-player slides into view without resizing the feed on every animation frame.
+- **Library and search** — Recently viewed covers stay in a bounded memory cache. Search reuses track names and artists as you type.
+- **Large queues** — Jupiter prepares queue entries in the background and saves a multi-track selection in one operation.
+- **Now playing** — Playback position updates refresh the seek control independently of the artwork and transport controls.
+
+### Library and queue controls
 
 - **Find music faster.** Search the current Library category and save a different sort order for each one. Drag the letter indicator to jump through long lists. Tap a folder breadcrumb to go back up.
 - **Play several tracks together.** Long-press a track in Library, select more, then play the selection or append it to the queue.
