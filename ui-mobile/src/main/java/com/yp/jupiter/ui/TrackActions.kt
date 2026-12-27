@@ -158,7 +158,7 @@ internal fun TrackActions(model: MobileModel, track: Track, onDismiss: () -> Uni
             }
         }
         Prompt.Create -> NewPlaylist(model, playlists) { prompt = Prompt.Add }
-        Prompt.Info -> TrackInfo(track, onDismiss)
+        Prompt.Info -> TrackInfo(model, track, onDismiss)
     }
 }
 
@@ -186,21 +186,36 @@ private fun DialogAction(
 }
 
 @Composable
-private fun TrackInfo(track: Track, onDismiss: () -> Unit) {
-    ThemedDialog(stringResource(R.string.track_info), onDismiss) {
-        Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
-            Text(track.title, fontWeight = FontWeight.Bold)
-            InfoLine(R.string.artist, track.artistLabel())
-            InfoLine(R.string.album, track.album)
-            InfoLine(R.string.album_artist, track.albumArtist)
-            InfoLine(R.string.genre, track.genre)
-            InfoLine(R.string.folder, track.folder)
-            InfoLine(R.string.type, track.mimeType)
-            if (track.durationMs > 0) InfoLine(R.string.duration, timeLabel(track.durationMs))
-            if (track.discNumber > 0) InfoLine(R.string.disc_number, track.discNumber.toString())
-            if (track.trackNumber > 0) InfoLine(R.string.track_number, track.trackNumber.toString())
+private fun TrackInfo(model: MobileModel, track: Track, onDismiss: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Dialog(onDismissRequest = onDismiss) {
+        Surface(shape = MaterialTheme.shapes.large, color = colors.surfaceContainer) {
+            Column(Modifier.fillMaxWidth().padding(12.dp)) {
+                Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(horizontal = 8.dp)) {
+                    Text(stringResource(R.string.track_info), Modifier.padding(vertical = 8.dp).semantics { heading() },
+                        style = MaterialTheme.typography.titleMedium)
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Artwork(model.artwork, track, Modifier.size(48.dp), thumbnail = true)
+                        Column(Modifier.weight(1f)) {
+                            Text(track.title, fontWeight = FontWeight.Bold)
+                            Text(track.artistLabel(), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                        }
+                    }
+                    HorizontalDivider(Modifier.padding(top = 16.dp), color = colors.outlineVariant)
+                    InfoLine(R.string.album, track.album)
+                    InfoLine(R.string.album_artist, track.albumArtist)
+                    InfoLine(R.string.genre, track.genre)
+                    InfoLine(R.string.folder, track.folder)
+                    InfoLine(R.string.type, track.mimeType)
+                    if (track.durationMs > 0) InfoLine(R.string.duration, timeLabel(track.durationMs))
+                    if (track.discNumber > 0) InfoLine(R.string.disc_number, track.discNumber.toString())
+                    if (track.trackNumber > 0) InfoLine(R.string.track_number, track.trackNumber.toString())
+                }
+                TextButton(onClick = onDismiss, modifier = Modifier.align(Alignment.End)) {
+                    Text(stringResource(R.string.close))
+                }
+            }
         }
-        TextButton(onClick = onDismiss) { Text(stringResource(R.string.close)) }
     }
 }
 
