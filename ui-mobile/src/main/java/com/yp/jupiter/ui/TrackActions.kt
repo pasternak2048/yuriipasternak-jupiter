@@ -123,18 +123,39 @@ internal fun TrackActions(model: MobileModel, track: Track, onDismiss: () -> Uni
                 }
             }
         }
-        Prompt.Add -> ThemedDialog(stringResource(R.string.add_to_playlist), onDismiss) {
-            LazyColumn(Modifier.weight(1f, fill = false)) {
-                items(playlists, key = { it.id.value }) { list ->
-                    val included = track.id in list.tracks
-                    DialogAction(list.name, checked = included, enabled = !included) {
-                        model.addToList(list.id, track.id)
-                        onDismiss()
+        Prompt.Add -> Dialog(onDismissRequest = onDismiss) {
+            val colors = MaterialTheme.colorScheme
+            Surface(shape = MaterialTheme.shapes.large, color = colors.surfaceContainer) {
+                Column(Modifier.fillMaxWidth().padding(12.dp)) {
+                    LazyColumn(Modifier.weight(1f, fill = false)) {
+                        item {
+                            Text(stringResource(R.string.add_to_playlist),
+                                Modifier.padding(8.dp).semantics { heading() },
+                                style = MaterialTheme.typography.titleMedium)
+                        Row(
+                            Modifier.padding(8.dp), verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            Artwork(model.artwork, track, Modifier.size(48.dp), thumbnail = true)
+                            TrackText(track.title, track.artistLabel(), Modifier.weight(1f).semantics { heading() })
+                        }
+                        HorizontalDivider(Modifier.padding(8.dp), color = colors.outlineVariant)
+                            DialogAction(stringResource(R.string.new_playlist), icon = JupiterIcons.Plus) {
+                                prompt = Prompt.Create
+                            }
+                        }
+                        items(playlists, key = { it.id.value }) { list ->
+                            val included = track.id in list.tracks
+                            DialogAction(list.name, checked = included, enabled = !included,
+                                icon = if (included) JupiterIcons.Check else JupiterIcons.ListIcon) {
+                                model.addToList(list.id, track.id)
+                                onDismiss()
+                            }
+                        }
                     }
+                    Box(Modifier.align(Alignment.End)) { CancelButton(onDismiss) }
                 }
-                item { DialogAction(stringResource(R.string.new_playlist)) { prompt = Prompt.Create } }
             }
-            CancelButton(onDismiss)
         }
         Prompt.Create -> NewPlaylist(model, playlists) { prompt = Prompt.Add }
         Prompt.Info -> TrackInfo(track, onDismiss)
