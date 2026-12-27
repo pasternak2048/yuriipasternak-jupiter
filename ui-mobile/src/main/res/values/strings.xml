@@ -136,4 +136,7 @@
     <string name="playlist_actions">Playlist actions</string>
     <string name="rename">Rename</string>
     <string name="rename_playlist">Rename playlist</string>
+    <string name="delete_playlist">Delete playlist</string>
+    <string name="delete_playlist_confirm">Delete “%1$s”? The songs will stay in your library.</string>
+    <string name="confirm_delete">Delete</string>
 </resources>

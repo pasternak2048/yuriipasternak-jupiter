@@ -53,10 +53,11 @@ internal fun validName(name: String, playlists: List<Playlist>): Boolean {
 }
 
 @Composable
-internal fun PlaylistMenu(model: MobileModel, id: Long) {
+internal fun PlaylistMenu(model: MobileModel, id: Long, onDelete: () -> Unit) {
     val playlists by model.playlists.collectAsStateWithLifecycle()
     val playlist = playlists.firstOrNull { it.id.value == id } ?: return
     var expanded by remember(id) { mutableStateOf(false) }
+    var confirming by rememberSaveable(id) { mutableStateOf(false) }
     var editing by rememberSaveable(id) { mutableStateOf(false) }
     Box {
         ActionIcon(JupiterIcons.EllipsisVertical, stringResource(R.string.playlist_actions)) { expanded = true }
@@ -65,6 +66,35 @@ internal fun PlaylistMenu(model: MobileModel, id: Long) {
                 expanded = false
                 editing = true
             })
+            DropdownMenuItem(text = {
+                Text(stringResource(R.string.delete_playlist), color = MaterialTheme.colorScheme.error)
+            }, onClick = {
+                expanded = false
+                confirming = true
+            })
+        }
+    }
+    if (confirming) Dialog(onDismissRequest = { confirming = false }) {
+        val colors = MaterialTheme.colorScheme
+        Surface(shape = MaterialTheme.shapes.large, color = colors.surfaceContainer) {
+            Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(20.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Icon(JupiterIcons.CircleAlert, null, tint = colors.error)
+                    Text(stringResource(R.string.delete_playlist), Modifier.semantics { heading() },
+                        style = MaterialTheme.typography.titleMedium)
+                }
+                Text(stringResource(R.string.delete_playlist_confirm, playlist.name), color = colors.onSurfaceVariant)
+                FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                    CancelButton { confirming = false }
+                    Button(colors = ButtonDefaults.buttonColors(containerColor = colors.error, contentColor = colors.onError),
+                        onClick = {
+                            confirming = false
+                            model.deletePlaylist(playlist.id)
+                            onDelete()
+                        }) { Text(stringResource(R.string.confirm_delete)) }
+                }
+            }
         }
     }
     if (editing) PlaylistNameDialog(model, playlists, playlist) { editing = false }

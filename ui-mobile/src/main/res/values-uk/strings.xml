@@ -140,4 +140,7 @@
     <string name="playlist_actions">Дії з плейлистом</string>
     <string name="rename">Перейменувати</string>
     <string name="rename_playlist">Перейменувати плейлист</string>
+    <string name="delete_playlist">Видалити плейлист</string>
+    <string name="delete_playlist_confirm">Видалити «%1$s»? Треки залишаться в бібліотеці.</string>
+    <string name="confirm_delete">Видалити</string>
 </resources>

@@ -201,7 +201,7 @@ private fun JupiterNavigation(model: MobileModel) {
             search = if (searching) model else null,
         ) {
             if (entry == Entry.Queue) QueueTools(model)
-            if (entry == Entry.Playlist) playlistId?.let { PlaylistMenu(model, it) }
+            if (entry == Entry.Playlist) playlistId?.let { PlaylistMenu(model, it, ::back) }
             if (wide && options) Box(Modifier.width(234.dp).padding(end = 12.dp)) { VisualizationSwitch(model) }
         }
         // Only the incoming page is composed. Outgoing pages cannot keep focus,
