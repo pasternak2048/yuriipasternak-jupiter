@@ -64,7 +64,11 @@ Scans run only when you start them. Pull down in **Library** to rescan after add
 
 ## Listening with Jupiter
 
-### New in v0.2.2
+### New in v0.2.3
+
+Tap **⋮** beside a track to see its artwork, title and artist. A filled heart marks a favorite. Choose **Play next** to hear the track after the current song, or add it to the end of the queue. You can also add it to a playlist or view track details.
+
+### Performance updates in v0.2.2
 
 - **For You** — The mini-player slides into view without resizing the feed on every animation frame.
 - **Library and search** — Recently viewed covers stay in a bounded memory cache. Search reuses track names and artists as you type.

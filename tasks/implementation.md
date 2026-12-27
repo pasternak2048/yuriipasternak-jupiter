@@ -1,5 +1,7 @@
 # Implementation
 
+**v0.2.3 — Redesigned Track Menu** — Added cover art, artist, labeled action icons and a filled favorite heart to the shared track dialog. Local build code 14.
+
 **v0.2.2 — Artwork Caching, Bulk Queues and Mini-Player Transitions** — Local build code 13. Pixel real-library tests confirmed search and reversible queue edits. First queue opening still spiked to 113 ms. The final For You overlay keeps the viewport fixed. Warm scroll p95 was 11 ms both before and after. No consistent frame-time improvement established.
 
 **Performance** — Bounded decoded cover cache, two concurrent decoders, isolated seek updates and background queue preparation with one checkpoint per bulk append. Debug build, lint and 75 local tests passed. Pixel 9a UI runner reported OK (31 tests). Run the separate benchmark with `adb shell am instrument -w -e performance true -e class com.yp.jupiter.ui.LibraryPerformanceTest com.yp.jupiter.ui.test/androidx.test.runner.AndroidJUnitRunner` and inspect the JupiterPerf log. One warm scroll comparison with 8,000 synthetic tracks reduced repeat artwork reads from 510 to 0, p95 from 12.91 to 12.37 ms, p99 from 16.25 to 14.70 ms and missed deadlines from 4/1,151 to 2/1,153. These timings exclude cold loads and do not establish performance across devices.

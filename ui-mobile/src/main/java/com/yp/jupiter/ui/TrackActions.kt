@@ -9,6 +9,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -91,17 +92,35 @@ internal fun TrackActions(model: MobileModel, track: Track, onDismiss: () -> Uni
         onDismiss()
     }
     when (prompt) {
-        Prompt.Actions -> ThemedDialog(track.title, onDismiss) {
-            Column(Modifier.verticalScroll(rememberScrollState())) {
-                DialogAction(stringResource(R.string.favorite), checked = track.id in favorites) {
-                    model.favorite(track.id)
-                    onDismiss()
+        Prompt.Actions -> Dialog(onDismissRequest = onDismiss) {
+            val liked = track.id in favorites
+            val colors = MaterialTheme.colorScheme
+            Surface(shape = MaterialTheme.shapes.large, color = colors.surfaceContainer) {
+                Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(12.dp)) {
+                    Row(
+                        Modifier.padding(8.dp), verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Artwork(model.artwork, track, Modifier.size(48.dp), thumbnail = true)
+                        TrackText(track.title, track.artistLabel(), Modifier.weight(1f).semantics { heading() })
+                    }
+                    HorizontalDivider(Modifier.padding(8.dp), color = colors.outlineVariant)
+                    DialogAction(
+                        stringResource(R.string.favorite), checked = liked,
+                        icon = if (liked) JupiterIcons.HeartFilled else JupiterIcons.Heart,
+                    ) {
+                        model.favorite(track.id)
+                        onDismiss()
+                    }
+                    DialogAction(stringResource(R.string.play_next), enabled = track.available,
+                        icon = JupiterIcons.SkipForward) { enqueue(next = true) }
+                    DialogAction(stringResource(R.string.append), enabled = track.available,
+                        icon = JupiterIcons.ListIcon) { enqueue(next = false) }
+                    DialogAction(stringResource(R.string.add_to_playlist), icon = JupiterIcons.Plus) { prompt = Prompt.Add }
+                    HorizontalDivider(Modifier.padding(8.dp), color = colors.outlineVariant)
+                    DialogAction(stringResource(R.string.track_info), icon = JupiterIcons.Info) { prompt = Prompt.Info }
+                    Box(Modifier.align(Alignment.End)) { CancelButton(onDismiss) }
                 }
-                DialogAction(stringResource(R.string.play_next), enabled = track.available) { enqueue(next = true) }
-                DialogAction(stringResource(R.string.append), enabled = track.available) { enqueue(next = false) }
-                DialogAction(stringResource(R.string.add_to_playlist)) { prompt = Prompt.Add }
-                DialogAction(stringResource(R.string.track_info)) { prompt = Prompt.Info }
-                CancelButton(onDismiss)
             }
         }
         Prompt.Add -> ThemedDialog(stringResource(R.string.add_to_playlist), onDismiss) {
@@ -127,6 +146,7 @@ private fun DialogAction(
     label: String,
     checked: Boolean = false,
     enabled: Boolean = true,
+    icon: ImageVector? = null,
     onClick: () -> Unit,
 ) {
     Row(
@@ -134,8 +154,13 @@ private fun DialogAction(
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        if (icon != null) {
+            val colors = MaterialTheme.colorScheme
+            Icon(icon, null, Modifier.padding(start = 8.dp, end = 16.dp).size(22.dp),
+                tint = if (checked) colors.primary else colors.onSurfaceVariant.copy(alpha = if (enabled) 1f else .5f))
+        }
         Text(label, Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurface.copy(alpha = if (enabled) 1f else 0.6f))
-        if (checked) Icon(JupiterIcons.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+        if (checked && icon == null) Icon(JupiterIcons.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
     }
 }
 
