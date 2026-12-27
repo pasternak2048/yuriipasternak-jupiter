@@ -97,7 +97,8 @@ class PlaybackCoordinatorTest {
             return "content://test/${id.value}"
         }
         val coordinator = PlaybackCoordinator(test.backgroundScope, deck, this, this, store,
-            this, { focus }, {}, { test.currentTime }) { value, _ -> state = value }
+            this, { focus }, {}, { test.currentTime }, StandardTestDispatcher(test.testScheduler)
+        ) { value, _ -> state = value }
         init {
             coordinator.start(commands)
             test.runCurrent()
@@ -110,6 +111,22 @@ class PlaybackCoordinatorTest {
             test.advanceTimeBy(ms)
             test.runCurrent()
         }
+    }
+
+    @Test fun bulkAppendSavesOnceAndPlansNextWithoutRestarting() = runTest {
+        val f = Fixture(this)
+        f.send(Start(listOf(f.a)))
+        val before = f.store.saved
+        f.deck.positionMs = 3400
+        f.send(AppendAll(List(8000) { f.b }))
+        f.send(AppendAll(emptyList()))
+        assertEquals(before.sequence + 1, f.store.saved.sequence)
+        assertEquals(before.queue.current, f.state.queue.current)
+        assertEquals(8001, f.store.saved.queue.order.size)
+        assertEquals(f.state.queue.order[1], f.deck.next?.entry)
+        assertEquals(1, f.deck.loaded)
+        assertEquals(3400L, f.deck.positionMs)
+        assertTrue(f.deck.playing)
     }
 
     @Test fun undoReplansNextWithoutRestartingCurrentPlayback() = runTest {

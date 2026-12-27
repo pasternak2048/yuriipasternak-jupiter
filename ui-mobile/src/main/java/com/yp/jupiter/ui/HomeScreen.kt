@@ -2,8 +2,12 @@ package com.yp.jupiter.ui
 
 import androidx.annotation.StringRes
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.background
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onSizeChanged
+import kotlin.math.roundToInt
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
@@ -47,16 +51,18 @@ internal fun HomeScreen(
         val contentWidth = maxWidth - 40.dp
         val split = song != null && contentWidth >= 620.dp && maxHeight >= 248.dp &&
             contentWidth > maxHeight && LocalDensity.current.fontScale <= 1.25f
-        val pastFeature by remember(list) { derivedStateOf { list.firstVisibleItemIndex > 0 } }
+        val hasMiniPlayer = song != null && !split
+        var playerHeight by remember { mutableIntStateOf(0) }
+        val inset = if (hasMiniPlayer) with(LocalDensity.current) { playerHeight.toDp() } else 0.dp
         Row(Modifier.fillMaxSize().padding(horizontal = if (split) 20.dp else 0.dp),
             horizontalArrangement = Arrangement.spacedBy(20.dp)) {
             if (split && song != null) {
                 Box(Modifier.weight(.38f).fillMaxHeight()) { HomeFeature(model, song, true, onOpen) }
             }
-            Column(Modifier.weight(.62f)) {
+            Box(Modifier.weight(.62f).fillMaxHeight().clipToBounds()) {
                 LazyColumn(
-                    Modifier.weight(1f).fillMaxWidth().padding(horizontal = if (split) 0.dp else 20.dp),
-                    state = list, contentPadding = PaddingValues(bottom = 20.dp),
+                    Modifier.fillMaxSize().padding(horizontal = if (split) 0.dp else 20.dp),
+                    state = list, contentPadding = PaddingValues(bottom = 20.dp + inset),
                 ) {
                     if (!split && song != null) {
                         item("playing") { HomeFeature(model, song, false, onOpen) }
@@ -103,7 +109,7 @@ internal fun HomeScreen(
                                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                             ) {
                                 Text((index + 1).toString(), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                Artwork(model.catalog, track, Modifier.size(48.dp), thumbnail = true)
+                                Artwork(model.artwork, track, Modifier.size(48.dp), thumbnail = true)
                                 TrackText(track.title, track.artistLabel(), Modifier.weight(1f), active = track.id == song?.id)
                                 ActionIcon(JupiterIcons.EllipsisVertical, stringResource(R.string.track_actions, track.title)) {
                                     menu = true
@@ -113,14 +119,33 @@ internal fun HomeScreen(
                         }
                     }
                 }
-                androidx.compose.animation.AnimatedVisibility(
-                    visible = song != null && !split && pastFeature,
-                    // Move the player and the feed boundary together, with no empty fade-out slot.
-                    enter = expandVertically(tween(200), expandFrom = Alignment.Top),
-                    exit = shrinkVertically(tween(180), shrinkTowards = Alignment.Top),
-                ) { MiniPlayer(model, expanded, onOpen) }
+                if (hasMiniPlayer) {
+                    HomePlayerOverlay(model, list, expanded, onOpen, Modifier.align(Alignment.BottomCenter)
+                        .onSizeChanged { playerHeight = it.height })
+                }
             }
         }
+    }
+}
+
+@Composable
+private fun HomePlayerOverlay(
+    model: MobileModel, list: LazyListState, expanded: Boolean, onOpen: () -> Unit, modifier: Modifier,
+) {
+    val visible by remember(list) { derivedStateOf { list.firstVisibleItemIndex > 0 } }
+    val reveal by animateFloatAsState(
+        if (visible) 1f else 0f, tween(if (visible) 200 else 180), label = "Home player",
+    )
+    // Keep the feed viewport fixed. Only place the player during the slide, with no
+    // hidden touch or accessibility target once it leaves the screen.
+    Box(modifier.layout { measurable, constraints ->
+        val player = measurable.measure(constraints)
+        layout(player.width, player.height) {
+            val shown = (player.height * reveal).roundToInt()
+            if (shown > 0) player.placeRelativeWithLayer(0, player.height - shown)
+        }
+    }.background(MaterialTheme.colorScheme.surface)) {
+        MiniPlayer(model, expanded, onOpen)
     }
 }
 
@@ -146,7 +171,7 @@ private fun CoverTile(model: MobileModel, track: Track, width: Dp, album: Boolea
     Column(Modifier.width(width).focusOutline().clip(MaterialTheme.shapes.small).clickable(
         role = Role.Button, onClickLabel = if (album) null else stringResource(R.string.play), onClick = play,
     )) {
-        Artwork(model.catalog, track, Modifier.fillMaxWidth())
+        Artwork(model.artwork, track, Modifier.fillMaxWidth())
         TrackText(
             if (album) track.album else track.title,
             if (album && track.albumArtist.isNotBlank()) track.albumArtist else track.artistLabel(),

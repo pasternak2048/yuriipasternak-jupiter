@@ -44,7 +44,11 @@ internal class MobileFixture : Catalog, Collections, Preferences, Indexer {
 
     override suspend fun track(id: TrackId) = tracks.value.firstOrNull { it.id == id }
     var covers: Map<TrackId, ByteArray> = emptyMap()
-    override suspend fun artwork(id: TrackId, maxPixels: Int): ByteArray? = covers[id]
+    val artworkReads = java.util.concurrent.atomic.AtomicInteger()
+    override suspend fun artwork(id: TrackId, maxPixels: Int): ByteArray? {
+        artworkReads.incrementAndGet()
+        return covers[id]
+    }
     override suspend fun toggleFavorite(id: TrackId) {
         favorites.value = if (id in favorites.value) favorites.value - id else favorites.value + id
     }

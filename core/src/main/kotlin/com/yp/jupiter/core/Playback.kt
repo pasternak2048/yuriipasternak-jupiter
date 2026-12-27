@@ -87,6 +87,7 @@ sealed interface PlaybackCommand {
     data class Seek(val entry: EntryId, val positionMs: Long) : PlaybackCommand
     data class Select(val entry: EntryId) : PlaybackCommand
     data class Enqueue(val track: TrackId, val next: Boolean) : PlaybackCommand
+    data class AppendAll(val tracks: List<TrackId>) : PlaybackCommand
     data class Move(val entry: EntryId, val toIndex: Int, val revision: Long) : PlaybackCommand
     data class Remove(val entry: EntryId, val revision: Long) : PlaybackCommand
     /** Undo one removal at the resulting revision. Shuffle has a separate canonical index. */

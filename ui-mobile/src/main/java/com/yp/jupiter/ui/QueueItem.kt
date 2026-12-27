@@ -82,7 +82,7 @@ internal fun QueueItem(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                if (track != null) Artwork(model.catalog, track, Modifier.size(48.dp), thumbnail = true)
+                if (track != null) Artwork(model.artwork, track, Modifier.size(48.dp), thumbnail = true)
                 else Icon(JupiterIcons.Music, null, Modifier.size(48.dp).padding(12.dp))
                 // Neutral ink stays legible on the tinted surface even with white or black accents.
                 TrackText(title, if (track?.available == true) track.artistLabel() else stringResource(R.string.no_access),

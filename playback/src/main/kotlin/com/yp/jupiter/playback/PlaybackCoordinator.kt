@@ -4,7 +4,9 @@ import android.media.AudioManager
 import com.yp.jupiter.core.*
 import java.util.UUID
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.ReceiveChannel
@@ -13,6 +15,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** One main-looper command stream, including completion of asynchronous Room operations. */
 internal class PlaybackCoordinator(
@@ -25,6 +28,7 @@ internal class PlaybackCoordinator(
     private val acquireFocus: () -> Boolean,
     private val abandonFocus: () -> Unit,
     private val clock: () -> Long,
+    private val queueDispatcher: CoroutineDispatcher = Dispatchers.Default,
     private val publish: (PlaybackState, Boolean) -> Unit,
 ) : PlaybackEngine.Listener {
     private val policy = QueuePolicy()
@@ -249,6 +253,13 @@ internal class PlaybackCoordinator(
     }
 
     private suspend fun dispatch(command: PlaybackCommand) {
+        if (command is PlaybackCommand.AppendAll && command.tracks.isEmpty()) return
+        // Keep bulk ID generation serialized with other commands. Reconcile any handoff after suspension.
+        val prepared = if (command is PlaybackCommand.Start || command is PlaybackCommand.AppendAll) {
+            val snapshot = queue
+            withContext(queueDispatcher) { policy.edit(snapshot, command) } ?: return conflict()
+        } else null
+        if (closed) return
         engine.reconcile()
         if (engine.current != null && engine.current?.entry != queue.current) {
             // A synchronous reconcile queued its handoff. Apply the request to that committed state.
@@ -275,7 +286,7 @@ internal class PlaybackCoordinator(
                 show()
             }
             else -> {
-                val next = policy.edit(queue, command) ?: return conflict()
+                val next = prepared ?: policy.edit(queue, command) ?: return conflict()
                 if (command is PlaybackCommand.Start || command is PlaybackCommand.Select) {
                     select(next, true)
                 } else if (next.current != queue.current || command == PlaybackCommand.Clear) {

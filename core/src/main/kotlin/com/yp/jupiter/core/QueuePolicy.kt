@@ -29,6 +29,16 @@ class QueuePolicy(
             }
             is PlaybackCommand.Select ->
                 if (command.entry in q.order) q.copy(current = command.entry) else null
+            is PlaybackCommand.AppendAll -> {
+                if (command.tracks.isEmpty()) return q
+                val appended = command.tracks.map { QueueEntry(newId(), it) }
+                q.copy(
+                    entries = q.entries + appended,
+                    order = q.order + appended.map { it.id },
+                    current = q.current ?: appended.first().id,
+                    revision = revision,
+                )
+            }
             is PlaybackCommand.Enqueue -> {
                 val entry = QueueEntry(newId(), command.track)
                 val base = q.entries.toMutableList()

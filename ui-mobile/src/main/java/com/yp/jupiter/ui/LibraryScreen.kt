@@ -185,8 +185,11 @@ internal fun SearchField(model: MobileModel) {
 
 @Composable
 internal fun SearchScreen(model: MobileModel) {
-    val query by model.query.collectAsStateWithLifecycle()
     val results by model.results.collectAsStateWithLifecycle()
+    // Keep keyed rows mounted until the next search completes.
+    val query = results.query
+    val list = androidx.compose.foundation.lazy.rememberLazyListState()
+    LaunchedEffect(query) { list.requestScrollToItem(0) }
     val colors = MaterialTheme.colorScheme
     Column {
         if (results.isEmptyFor(query)) {
@@ -201,6 +204,6 @@ internal fun SearchScreen(model: MobileModel) {
                     Text(stringResource(R.string.clear_search))
                 }
             }
-        } else key(query) { TrackList(model, results.forQuery(query)) }
+        } else TrackList(model, results.forQuery(query), listState = list)
     }
 }

@@ -86,7 +86,9 @@ internal fun QueueScreen(model: MobileModel, library: LibraryView, onBack: () ->
     val playing by remember(playback) { derivedStateOf { playback.value.playing } }
     val currentTrack by remember(playback) { derivedStateOf { playback.value.track } }
     val current = queue.current
-    val list = remember(player) { LazyListState(queue.order.indexOf(current).coerceAtLeast(0)) }
+    // Start near the centered viewport so the first layout decodes fewer offscreen rows.
+    val preceding = if (LocalWideLayout.current) 1 else 3
+    val list = remember(player) { LazyListState((queue.order.indexOf(current) - preceding).coerceAtLeast(0)) }
     var following by remember { mutableStateOf(true) }
     var opened by remember { mutableStateOf(false) }
     val offscreen by remember(list, current) {

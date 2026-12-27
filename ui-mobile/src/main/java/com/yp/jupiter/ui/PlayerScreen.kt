@@ -112,7 +112,7 @@ internal fun MiniPlayer(model: MobileModel, expanded: Boolean, onOpen: () -> Uni
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(if (expanded) 3.dp else 9.dp),
     ) {
-        Artwork(model.catalog, song, Modifier.size(44.dp), thumbnail = true)
+        Artwork(model.artwork, song, Modifier.size(44.dp), thumbnail = true)
         if (expanded) Spacer(Modifier.width(5.dp))
         TrackText(song.title, song.artistLabel(), Modifier.weight(1f))
         if (expanded) ActionIcon(JupiterIcons.SkipBack, stringResource(R.string.previous)) {
@@ -130,7 +130,11 @@ internal fun MiniPlayer(model: MobileModel, expanded: Boolean, onOpen: () -> Uni
 
 @Composable
 internal fun PlayerScreen(model: MobileModel, onBack: () -> Unit) {
-    val state by model.playback.state.collectAsStateWithLifecycle()
+    val playback = model.playback.state.collectAsStateWithLifecycle()
+    // Position ticks only invalidate the seek control, not artwork, gestures or transport.
+    val state by remember(playback) {
+        derivedStateOf(structuralEqualityPolicy()) { playback.value.copy(positionMs = 0L) }
+    }
     Column(Modifier.fillMaxSize()) {
         val track = state.track ?: return@Column
         val settings by model.settings.collectAsStateWithLifecycle()
@@ -185,7 +189,7 @@ internal fun PlayerScreen(model: MobileModel, onBack: () -> Unit) {
                         } else {
                             Spacer(Modifier.weight(.37f))
                         }
-                        SeekControl(state, model.playback::send)
+                        SeekControl(playback, model.playback::send)
                         if (!showSpectrum) Spacer(Modifier.weight(.22f))
                         Transport(state, model.playback::send, compact = compact)
                         if (!showSpectrum) Spacer(Modifier.weight(.23f))
@@ -206,7 +210,7 @@ internal fun PlayerScreen(model: MobileModel, onBack: () -> Unit) {
                     TrackDetails(model, track)
                     Spacer(Modifier.weight(if (showSpectrum) 1f else .52f))
                     if (showSpectrum) PlayerVisualization(model.playback, state, visualHeight, palette)
-                    SeekControl(state, model.playback::send)
+                    SeekControl(playback, model.playback::send)
                     if (!showSpectrum) Spacer(Modifier.weight(.22f))
                     Transport(state, model.playback::send)
                 }
@@ -221,7 +225,7 @@ private fun PlayerCover(
     canDismiss: () -> Boolean = { true },
 ) {
     Artwork(
-        model.catalog, track,
+        model.artwork, track,
         Modifier.size(edge).onSwipe(model, 75.dp, enabled = canDismiss, action = onBack),
         description = stringResource(R.string.album_art),
         onCoverPalette = onPalette,
@@ -297,7 +301,8 @@ internal fun timeLabel(ms: Long): String {
 }
 
 @Composable
-private fun SeekControl(state: PlaybackState, send: (PlaybackCommand) -> Unit) {
+private fun SeekControl(playback: State<PlaybackState>, send: (PlaybackCommand) -> Unit) {
+    val state = playback.value
     val entry = state.queue.current
     val duration = state.track?.durationMs ?: 0L
     var dragging by remember(entry) { mutableStateOf<Float?>(null) }

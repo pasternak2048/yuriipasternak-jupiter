@@ -7,6 +7,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -35,8 +36,8 @@ internal fun LibraryTracks(
     folders: List<Group> = emptyList(),
     onFolder: (String) -> Unit = {},
     folderQueue: List<Track>? = null,
+    list: LazyListState = rememberLazyListState(),
 ) {
-    val list = rememberLazyListState()
     val labels = remember(tracks, folders) {
         buildList {
             add("")
@@ -75,7 +76,7 @@ internal fun LibraryTracks(
                     clear()
                 }
                 ActionIcon(JupiterIcons.Plus, stringResource(R.string.append_selected)) {
-                    selection.forEach { model.playback.send(PlaybackCommand.Enqueue(it.id, next = false)) }
+                    model.playback.send(PlaybackCommand.AppendAll(selection.map { it.id }))
                     clear()
                 }
             }
@@ -131,7 +132,7 @@ internal fun LibraryTracks(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 12.dp),
                     ) {
-                        Artwork(model.catalog, track, Modifier.size(48.dp), thumbnail = true)
+                        Artwork(model.artwork, track, Modifier.size(48.dp), thumbnail = true)
                         TrackText(track.title, track.artistLabel(), Modifier.weight(1f), active = active && !checked)
                         if (wide && !compact) {
                             Text(track.album, Modifier.weight(.68f), maxLines = 1, overflow = TextOverflow.Ellipsis,

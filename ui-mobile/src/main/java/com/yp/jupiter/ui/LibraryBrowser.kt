@@ -199,7 +199,7 @@ private fun GroupList(model: MobileModel, groups: List<Group>, category: Categor
                     val active = selected == album.key
                     Column(Modifier.focusOutline().clip(MaterialTheme.shapes.small)
                         .semantics { this.selected = active }.clickable(role = Role.Button) { open(album.key) }) {
-                        Artwork(model.catalog, track, Modifier.fillMaxWidth().then(
+                        Artwork(model.artwork, track, Modifier.fillMaxWidth().then(
                             if (active) Modifier.border(2.dp, colors.primary, MaterialTheme.shapes.small) else Modifier))
                         TrackText(track.album.ifBlank { stringResource(R.string.unknown_album) },
                             track.albumArtist.ifBlank { track.artistLabel() }, Modifier.padding(top = 6.dp), active)

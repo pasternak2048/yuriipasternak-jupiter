@@ -78,12 +78,22 @@ internal class ParticleField {
         val tail = slow[i] + (slow[j] - slow[i]) * mix
         val impulse = maxOf(0f, lead - tail)
         return (tail + response * (lead - tail + impulse * .32f)).coerceAtMost(1f) *
-            (1f - distance.pow(4))
+            (1f - distance * distance * distance * distance)
     }
 }
 
 // Stable vertical strands keep every particle attached to its own frequency.
 private class Strand(random: Random) {
+    private var lastDistance = -1f
+    private var peak = 0f
+    fun envelope(distance: Float): Float {
+        if (distance != lastDistance) {
+            lastDistance = distance
+            peak = .32f + .68f * abs(cos(distance * 7.6f * PI.toFloat())).pow(5)
+        }
+        return peak
+    }
+
     val reach = .74f + .26f * random.nextFloat()
     val response = .4f + .6f * random.nextFloat()
     val spacing = .84f + .32f * random.nextFloat()
@@ -121,8 +131,7 @@ internal fun ParticleFlow(field: ParticleField, palette: List<Color>, modifier: 
             val distance = abs(i).toFloat() / half
             val x = center.x * (1f + i.toFloat() / half)
             val level = field.amplitude(distance, strand.response)
-            val peak = abs(cos(distance * 7.6f * PI.toFloat())).pow(5)
-            val height = size.height * .54f * level * (1.52f - .52f * level) * (.32f + .68f * peak) * strand.reach
+            val height = size.height * .54f * level * (1.52f - .52f * level) * strand.envelope(distance) * strand.reach
             val fade = minOf(1f, (1f - distance) * 12f)
             val color = palette[(distance * 7.6f).roundToInt().coerceAtMost(7)]
             val radius = density * (.79f + strand.seed * .49f)

@@ -3,7 +3,6 @@ package com.yp.jupiter.ui
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
 
-import android.graphics.BitmapFactory
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -19,7 +18,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.res.stringResource
@@ -31,7 +30,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.yp.jupiter.core.Catalog
 import com.yp.jupiter.core.Track
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -70,24 +68,25 @@ internal fun Track.artistLabel(): String = artist.ifBlank { stringResource(R.str
 
 @Composable
 internal fun Artwork(
-    catalog: Catalog,
+    cache: ArtworkCache,
     track: Track,
     modifier: Modifier = Modifier,
     thumbnail: Boolean = false,
     description: String? = null,
     onCoverPalette: ((CoverPalette?) -> Unit)? = null,
 ) {
-    var edge by remember { mutableIntStateOf(0) }
-    val image by produceState<ImageBitmap?>(null, track.id, track.artworkRevision, edge, track.available) {
-        // Keep the outgoing full-size cover visible until the next decode completes.
-        // Reused list cells must never show the previous track's thumbnail.
-        if (description == null) value = null
-        if (edge > 0) {
-            value = withContext(Dispatchers.IO) {
-                val bytes = catalog.artwork(track.id, edge) ?: return@withContext null
-                BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap()
-            }
+    // All small covers share the 48 dp size, including the slightly smaller mini-player.
+    val small = with(LocalDensity.current) { 48.dp.roundToPx() }
+    var measured by remember { mutableIntStateOf(0) }
+    val edge = if (thumbnail) small else measured
+    val key = remember(track, edge) { ArtworkCache.Key(track, edge) }
+    val cached = remember(cache, key) { if (edge > 0) cache[key] else null }
+    val image = if (cached != null && description == null) cached else {
+        val loaded by produceState<ImageBitmap?>(cached, cache, key) {
+            if (description == null) value = null
+            if (edge > 0) value = cached ?: cache.load(key)
         }
+        loaded
     }
     if (onCoverPalette != null) {
         val cover = image
@@ -97,7 +96,7 @@ internal fun Artwork(
     }
     Box(
         modifier.aspectRatio(1f)
-            .onSizeChanged { edge = it.width.coerceAtMost(1024) }
+            .then(if (thumbnail) Modifier else Modifier.onSizeChanged { measured = it.width.coerceAtMost(1024) })
             .then(if (description == null) Modifier else Modifier.semantics { contentDescription = description })
             .clip(if (thumbnail) MaterialTheme.shapes.extraSmall else MaterialTheme.shapes.small)
             .background(MaterialTheme.colorScheme.surfaceContainer),
@@ -116,12 +115,13 @@ internal fun Artwork(
 internal fun TrackList(
     model: MobileModel,
     tracks: List<Track>,
+    listState: androidx.compose.foundation.lazy.LazyListState = androidx.compose.foundation.lazy.rememberLazyListState(),
     beforeTracks: androidx.compose.foundation.lazy.LazyListScope.() -> Unit = {},
     header: @Composable () -> Unit = {},
 ) {
     var menuTrack by rememberSaveable { mutableStateOf<Long?>(null) }
     val wide = LocalWideLayout.current
-    LazyColumn(Modifier.fillMaxWidth(), contentPadding = PaddingValues(bottom = 18.dp)) {
+    LazyColumn(Modifier.fillMaxWidth(), state = listState, contentPadding = PaddingValues(bottom = 18.dp)) {
         item(key = "header") { header() }
         beforeTracks()
         itemsIndexed(tracks, key = { _, track -> track.id.value }) { index, track ->
@@ -134,7 +134,7 @@ internal fun TrackList(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Artwork(model.catalog, track, Modifier.size(48.dp), thumbnail = true)
+                Artwork(model.artwork, track, Modifier.size(48.dp), thumbnail = true)
                 TrackText(
                     track.title, if (track.available) track.artistLabel() else stringResource(R.string.no_access),
                     Modifier.weight(1f),

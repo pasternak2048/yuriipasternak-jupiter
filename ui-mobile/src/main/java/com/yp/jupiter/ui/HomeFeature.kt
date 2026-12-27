@@ -39,7 +39,7 @@ internal fun HomeFeature(model: MobileModel, track: Track, wide: Boolean, onOpen
     val ambient by animateColorAsState(tint ?: colors.primary, tween(420), label = "Home artwork tint")
     val cover: @Composable (Dp) -> Unit = { edge ->
         Artwork(
-            model.catalog, track,
+            model.artwork, track,
             Modifier.size(edge).focusOutline().clip(MaterialTheme.shapes.small)
                 .clickable(role = Role.Button, onClick = onOpen),
             description = stringResource(R.string.open_player),

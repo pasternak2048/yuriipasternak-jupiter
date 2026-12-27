@@ -25,7 +25,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
-internal class SearchResults(private val query: String, private val rows: List<Track>) {
+internal class SearchResults(val query: String, private val rows: List<Track>) {
     fun isEmptyFor(current: String) = current.isNotBlank() && current == query && rows.isEmpty()
     fun forQuery(current: String): List<Track> = if (query == current) rows else emptyList()
 }
@@ -43,10 +43,14 @@ internal class LibraryView(raw: List<Track>) {
 
     fun ordered(ids: List<TrackId>) = ids.mapNotNull { byId[it] }
 
+    private val searchText by lazy { tracks.map { "${it.title} ${it.artist}" } }
+
     fun search(text: String): List<Track> {
         val key = text.trim()
-        return if (key.isEmpty()) tracks else tracks.filter {
-            "${it.title} ${it.artist}".contains(key, ignoreCase = true)
+        if (key.isEmpty()) return tracks
+        val labels = searchText
+        return tracks.filterIndexed { index, _ ->
+            labels[index].contains(key, ignoreCase = true)
         }
     }
 
@@ -95,6 +99,7 @@ class MobileModel(
         }
     }
 
+    internal val artwork by lazy { ArtworkCache(catalog) }
     private val sharing = SharingStarted.WhileSubscribed(5_000)
     private val settingsWriter = Mutex()
     internal val settings = preferences.settings.stateIn(viewModelScope, sharing, UserSettings())
@@ -123,9 +128,14 @@ class MobileModel(
         .stateIn(viewModelScope, sharing, HomeShelves())
 
     internal fun play(tracks: List<Track>, index: Int = 0, shuffled: Boolean = false) {
-        val selected = tracks.getOrNull(index)?.takeIf { it.available } ?: return
-        val ids = tracks.mapNotNull { it.takeIf(Track::available)?.id }
-        playback.send(PlaybackCommand.Start(ids, ids.indexOf(selected.id), shuffled))
+        if (tracks.getOrNull(index)?.available != true) return
+        val ids = ArrayList<TrackId>(tracks.size)
+        var start = 0
+        tracks.forEachIndexed { i, track ->
+            if (i == index) start = ids.size
+            if (track.available) ids.add(track.id)
+        }
+        playback.send(PlaybackCommand.Start(ids, start, shuffled))
     }
 
     private fun write(action: suspend () -> Unit) = viewModelScope.launch {

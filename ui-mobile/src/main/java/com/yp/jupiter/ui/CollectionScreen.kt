@@ -80,7 +80,7 @@ private fun PlaylistCard(model: MobileModel, name: String, count: Int, index: In
 @Composable
 private fun PlaylistCover(index: Int, modifier: Modifier, model: MobileModel, cover: com.yp.jupiter.core.Track?) {
     if (index != 0 && cover != null) {
-        Artwork(model.catalog, cover, modifier)
+        Artwork(model.artwork, cover, modifier)
         return
     }
     val colors = MaterialTheme.colorScheme

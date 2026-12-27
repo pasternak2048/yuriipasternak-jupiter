@@ -265,7 +265,7 @@ class MobileFlowTest {
         compose.onNodeWithText("Track 86").performClick()
         action(R.string.append_selected).performClick()
         compose.runOnIdle {
-            assertEquals(listOf(85L, 86L).map { PlaybackCommand.Enqueue(TrackId(it), next = false) }, fixture.commands)
+            assertEquals(PlaybackCommand.AppendAll(listOf(TrackId(85), TrackId(86))), fixture.commands.single())
         }
     }
 
