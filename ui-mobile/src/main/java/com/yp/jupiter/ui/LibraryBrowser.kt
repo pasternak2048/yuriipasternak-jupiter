@@ -18,6 +18,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.style.TextOverflow
@@ -37,7 +38,7 @@ private data class BrowserContent(
 )
 
 private fun LibraryView.browse(
-    category: Category, groupKey: String?, query: String, order: LibraryOrder, split: Boolean,
+    category: Category, groupKey: String?, query: String, order: LibraryOrder, split: Boolean, favorites: Set<String>,
 ): BrowserContent {
     if (category == Category.Tracks) {
         return BrowserContent(emptyList(), null, search(query).sortedTracks(order), emptyList())
@@ -45,7 +46,11 @@ private fun LibraryView.browse(
     val folders = category == Category.Folders
     val parent = groupKey?.trimEnd('/')?.substringBeforeLast('/', "")?.takeIf { it.isNotEmpty() }
     val all = if (folders) folderContents(parent?.let { "$it/" }.orEmpty()).folders else groupBy(category)
-    val groups = all.filter { groupKey != null || it.name.contains(query, true) }.sortedGroups(order)
+    val pinned = if (folders && groupKey == null) favoriteFolders(favorites)
+        .filter { it.name.contains(query, true) }.sortedGroups(order) else emptyList()
+    val groups = pinned + all.filter {
+        (pinned.isEmpty() || it.key !in favorites) && (groupKey != null || it.name.contains(query, true))
+    }.sortedGroups(order)
     val selected = if (groupKey != null) groups.find { it.key == groupKey } else groups.firstOrNull()?.takeIf { split }
     val contents = if (folders && selected != null) folderContents(selected.key) else null
     val term = if (groupKey != null) query else ""
@@ -63,6 +68,17 @@ internal fun LibraryScreen(
     model: MobileModel, library: LibraryView, category: Category, groupKey: String?,
     onSelect: (Category) -> Unit, onGroup: (String) -> Unit, onBack: () -> Unit, onSettings: () -> Unit,
 ) {
+    val context = LocalContext.current
+    val prefs = remember(context) { context.getSharedPreferences("favorite_folders", 0) }
+    var favorites by remember(prefs) { mutableStateOf(prefs.getStringSet("paths", null).orEmpty().toSet()) }
+    var folderMenu by rememberSaveable { mutableStateOf<String?>(null) }
+    folderMenu?.let { path ->
+        FolderDialog(model, library, path, path in favorites, {
+            favorites = if (path in favorites) favorites - path else favorites + path
+            prefs.edit().putStringSet("paths", favorites).apply()
+        }) { folderMenu = null }
+    }
+    val folderTools = FolderTools(favorites) { folderMenu = it }
     var order by rememberLibraryOrder(category)
     var query by rememberSaveable(category, groupKey) { mutableStateOf("") }
     val scan by model.indexer.state.collectAsStateWithLifecycle()
@@ -84,8 +100,8 @@ internal fun LibraryScreen(
             groupKey?.trimEnd('/')?.substringBeforeLast('/', "").orEmpty()
         } else ""
         val data by key(category, groupKey, order, query, split) {
-            produceState<BrowserContent?>(null, library) {
-                value = withContext(Dispatchers.Default) { library.browse(category, groupKey, query, order, split) }
+            produceState<BrowserContent?>(null, library, favorites) {
+                value = withContext(Dispatchers.Default) { library.browse(category, groupKey, query, order, split, favorites) }
             }
         }
         Column(Modifier.fillMaxSize()) {
@@ -121,7 +137,7 @@ internal fun LibraryScreen(
                                 states.SaveableStateProvider("groups-$category-$parentKey") {
                                     key(query, order) {
                                         if (page.groups.isEmpty()) EmptyResults()
-                                        else GroupList(model, page.groups, category, page.selected?.key, split, onGroup)
+                                        else GroupList(model, page.groups, category, page.selected?.key, split, folderTools, onGroup)
                                     }
                                 }
                             }
@@ -132,7 +148,7 @@ internal fun LibraryScreen(
                                         if (page.songs.isEmpty() && page.children.isEmpty()) EmptyResults()
                                         else LibraryTracks(model, page.songs,
                                             selected?.name?.takeUnless { category == Category.Folders },
-                                            split, page.children, onGroup, page.folderQueue)
+                                            split, folderTools, page.children, onGroup, page.folderQueue)
                                     }
                                 }
                             } else if (!showGroups) EmptyResults()
@@ -166,7 +182,7 @@ private fun Breadcrumbs(path: String, root: () -> Unit, open: (String) -> Unit) 
 }
 
 @Composable
-private fun GroupList(model: MobileModel, groups: List<Group>, category: Category, selected: String?, split: Boolean, open: (String) -> Unit) {
+private fun GroupList(model: MobileModel, groups: List<Group>, category: Category, selected: String?, split: Boolean, folderTools: FolderTools, open: (String) -> Unit) {
     val labels = remember(groups) { groups.map { it.name } }
     val colors = MaterialTheme.colorScheme
     if (category == Category.Albums) {
@@ -193,7 +209,7 @@ private fun GroupList(model: MobileModel, groups: List<Group>, category: Categor
         FastScroll(state, labels) {
             LazyColumn(state = state, contentPadding = PaddingValues(bottom = 18.dp)) {
                 items(groups, key = { it.key }) { group ->
-                    GroupRow(group, category, selected = if (split) selected == group.key else null) {
+                    GroupRow(group, category, folderTools, selected = if (split) selected == group.key else null) {
                         open(group.key)
                     }
                 }

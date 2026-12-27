@@ -113,6 +113,86 @@ class PlaybackCoordinatorTest {
         }
     }
 
+    @Test fun repeatOneRearmsLocalHandoffsAndReloadsOnRemoteEnd() = runTest {
+        val f = Fixture(this)
+        f.send(Start(listOf(f.a, f.b)))
+        val initial = f.state.queue.current
+        f.send(ToggleRepeat)
+        f.send(ToggleRepeat)
+        assertTrue(f.store.saved.queue.repeatOne)
+        assertEquals(initial, f.deck.next?.entry)
+        f.deck.advance()
+        runCurrent()
+        assertEquals(initial, f.state.queue.current)
+        assertEquals(initial, f.deck.next?.entry)
+        assertEquals(2, f.store.events.size)
+        f.send(Next)
+        assertEquals(f.b, f.state.track?.id)
+        val loads = f.deck.loaded
+        f.deck.positionMs = 20_000
+        f.deck.listener!!.onEnded()
+        runCurrent()
+        assertEquals(loads + 1, f.deck.loaded)
+        assertEquals(f.b, f.state.track?.id)
+        assertEquals(0L, f.deck.positionMs)
+        f.send(ToggleRepeat)
+        assertNull(f.deck.next)
+    }
+
+    @Test fun sleepDeadlineUsesElapsedTimePreservesDuckingAndSavesPausedPosition() = runTest {
+        val f = Fixture(this)
+        f.send(Start(listOf(f.a, f.b)))
+        f.send(SetSleepTimer(1))
+        assertEquals(60_000L, f.state.sleepDeadlineMs)
+        f.waitFor(55_000)
+        assertEquals(.5f, f.deck.gainValue, .001f)
+        f.coordinator.focusChanged(AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK)
+        assertEquals(.1f, f.deck.gainValue, .001f)
+        f.deck.positionMs = 9_000
+        f.waitFor(5_000)
+        assertFalse(f.state.playWhenReady)
+        assertNull(f.state.sleepDeadlineMs)
+        assertEquals(9_000L, f.store.saved.positionMs)
+        assertEquals(1f, f.deck.gainValue, .001f)
+        f.coordinator.focusChanged(AudioManager.AUDIOFOCUS_GAIN)
+        runCurrent()
+        assertFalse(f.deck.playing)
+    }
+
+    @Test fun cancellingSleepRestoresGainAndClearingQueueDisarmsTimer() = runTest {
+        val f = Fixture(this)
+        f.send(Start(listOf(f.a)))
+        f.send(SetSleepTimer(1))
+        f.waitFor(59_000)
+        f.send(SetSleepTimer(null))
+        assertEquals(1f, f.deck.gainValue, .001f)
+        f.waitFor(2_000)
+        assertTrue(f.deck.playing)
+        f.send(SetSleepTimer(5))
+        f.send(Clear)
+        assertNull(f.state.sleepDeadlineMs)
+    }
+
+    @Test fun endOfTrackSleepDisarmsPrefetchAndOverridesRepeat() = runTest {
+        val f = Fixture(this)
+        f.send(Start(listOf(f.a, f.b)))
+        f.send(ToggleRepeat)
+        f.send(SetSleepTimer(0))
+        assertNull(f.deck.next)
+        f.send(SetSleepTimer(null))
+        assertEquals(f.b, f.deck.next?.track?.id)
+        f.send(SetSleepTimer(0))
+        f.send(ToggleRepeat)
+        assertNull(f.deck.next)
+        f.deck.listener!!.onEnded()
+        runCurrent()
+        assertFalse(f.state.playWhenReady)
+        assertNull(f.state.sleepDeadlineMs)
+        assertEquals(f.a, f.store.saved.queue.currentTrack)
+        assertEquals(0L, f.store.saved.positionMs)
+        assertEquals(1, f.deck.loaded)
+    }
+
     @Test fun bulkAppendSavesOnceAndPlansNextWithoutRestarting() = runTest {
         val f = Fixture(this)
         f.send(Start(listOf(f.a)))

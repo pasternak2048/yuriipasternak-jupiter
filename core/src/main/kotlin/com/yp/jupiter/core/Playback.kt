@@ -16,6 +16,8 @@ data class QueueState(
     val shuffle: Boolean = false,
     val repeat: Boolean = false,
     val revision: Long = 0,
+    /** Repeat is enabled for both All and One. Only automatic transitions honor One. */
+    val repeatOne: Boolean = false,
 ) {
     val currentTrack: TrackId? get() = entries.firstOrNull { it.id == current }?.track
 }
@@ -69,6 +71,8 @@ data class PlaybackState(
     /** Intent also stays true while waiting for the decoder. Only playing advances listening time. */
     val playWhenReady: Boolean = false,
     val remote: Boolean = false,
+    /** Session only. Elapsed realtime deadline, zero for end of track, null when off. */
+    val sleepDeadlineMs: Long? = null,
 ) {
     companion object {
         fun restored(saved: Checkpoint, track: Track?) = PlaybackState(
@@ -83,6 +87,8 @@ sealed interface PlaybackCommand {
     /** An in-process snapshot of the displayed order. Never send this list via Binder. */
     data class Start(val tracks: List<TrackId>, val index: Int = 0, val shuffled: Boolean = false) : PlaybackCommand
     data object Toggle : PlaybackCommand
+    /** Null cancels, zero finishes the current track, 1–1440 schedules a timed pause. */
+    data class SetSleepTimer(val minutes: Int?) : PlaybackCommand
     data object Next : PlaybackCommand
     data object Previous : PlaybackCommand
     data class Seek(val entry: EntryId, val positionMs: Long) : PlaybackCommand

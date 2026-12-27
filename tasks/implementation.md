@@ -1,6 +1,12 @@
 # Implementation
 
-## Current status through v0.2.14
+## v0.2.15 — Sleep Timer, Repeat One and Favorite Folders
+
+Added a service-owned sleep timer, persisted repeat-one (Room 3→4), player actions, artist and album navigation, path-based favorite folder shortcuts and folder playlist snapshots with optional recursion. Offline and Cast debug builds installed in place on Pixel 9a, retaining the existing version label. JVM tests, lint and 15 storage cases passed. Six isolated UI flows passed in each verified orientation. Remote completion was exercised with coordinator tests. Live Cast and long-duration sleep timers remain unverified.
+
+**Screen-off timer · Pixel 9a, Android 17.** Run the isolated app test `JupiterFlowTest#manualFolderScanToRoomToPlayerAndPausedCheckpoint` with `-PjupiterIsolatedTest` and `-Pandroid.testInstrumentationRunnerArguments.jupiterLock=timer` on an unlocked test device. This locks the device and uses two silent synthetic WAV files. The first run saw a 30 ms position correction after pause acknowledgement. The retest applied the controller pause tolerance of 250 ms and required the settled position to stay fixed for a further second. After two transitions, pause acknowledgement arrived 78 ms after the one-minute deadline. The saved checkpoint was 10 ms behind the settled position. Resume, cancellation and end-of-track stop with repeat-one enabled passed while locked. Silence does not verify audible fade quality.
+
+## Status through v0.2.14
 
 Juno · Main at `94b631e` when tagged. The five modules and both editions are in use. Phase 3 validation continues alongside mobile feature work. Final MVP and engine acceptance remain open. See [coverage](../docs/mvp-coverage.md) and [audio measurements](../docs/audio-validation.md).
 

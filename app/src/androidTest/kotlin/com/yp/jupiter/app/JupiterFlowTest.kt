@@ -163,7 +163,9 @@ class JupiterFlowTest {
             ComponentName(foreground, "com.yp.jupiter.playback.JupiterService"))
         val connection = compose.runOnUiThread { MediaController.Builder(foreground, token).buildAsync() }
         val controller = connection.get(10, TimeUnit.SECONDS)
-        val lockTest = InstrumentationRegistry.getArguments().getString("jupiterLock") == "sleep"
+        val lockMode = InstrumentationRegistry.getArguments().getString("jupiterLock")
+        val timerTest = lockMode == "timer"
+        val lockTest = timerTest || lockMode == "sleep"
         val keyguard = foreground.getSystemService(android.app.KeyguardManager::class.java)
         try {
             val expectedArt = PlanetArtwork(foreground).render(requireNotNull(client.state.value.track), 512)
@@ -176,6 +178,10 @@ class JupiterFlowTest {
                 controller.seekToNextMediaItem()
             }
             compose.waitUntil(12_000) { client.state.value.let { it.playing && it.track?.title == "Beta" } }
+            if (timerTest) compose.runOnUiThread {
+                client.send(PlaybackCommand.ToggleRepeat)
+                client.send(PlaybackCommand.SetSleepTimer(1))
+            }
             compose.activityRule.scenario.moveToState(Lifecycle.State.CREATED)
             runBlocking {
                 if (lockTest) {
@@ -187,6 +193,10 @@ class JupiterFlowTest {
                         while (!keyguard.isKeyguardLocked) delay(100)
                     }
                     assertTrue(client.state.value.playing)
+                }
+                if (timerTest) {
+                    verifyScreenOffTimers(foreground)
+                    return@runBlocking
                 }
                 withTimeout(8_000) {
                     val initial = client.state.value.positionMs
@@ -230,5 +240,69 @@ class JupiterFlowTest {
         }
         compose.runOnIdle { client.send(PlaybackCommand.Clear) }
         compose.waitUntil(5_000) { client.state.value.queue.order.isEmpty() }
+    }
+
+    // Opt in with -e jupiterLock timer on an isolated install. Only silent fixture WAVs are used.
+    private suspend fun verifyScreenOffTimers(app: MainActivity) {
+        val client = app.playback
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val power = app.getSystemService(android.os.PowerManager::class.java)
+        val lock = app.getSystemService(android.app.KeyguardManager::class.java)
+        fun checkLocked() {
+            assertFalse("Screen woke during timer test", power.isInteractive)
+            assertTrue(lock.isKeyguardLocked)
+        }
+        fun send(command: PlaybackCommand) = instrumentation.runOnMainSync { client.send(command) }
+        val state = client.state
+        checkLocked()
+        val armed = withTimeout(5000) { state.first { it.playing && it.sleepDeadlineMs != null } }
+        val deadline = requireNotNull(armed.sleepDeadlineMs)
+        assertTrue(armed.queue.repeat)
+        withTimeout(65_000) {
+            for (title in listOf("Alpha", "Beta")) {
+                state.first { it.playing && it.track?.title == title && it.sleepDeadlineMs == deadline }
+                checkLocked()
+            }
+            val paused = state.first { !it.playing && !it.playWhenReady && it.sleepDeadlineMs == null }
+            val errorMs = android.os.SystemClock.elapsedRealtime() - deadline
+            assertTrue("Timer offset $errorMs ms", errorMs in 0..1500)
+            assertTrue(paused.positionMs > 0)
+            // As with controller pause, the renderer may publish its final position
+            // after acknowledging pause. Bound that change, then require stability.
+            delay(600)
+            checkLocked()
+            val settled = state.value
+            assertFalse(settled.playing || settled.playWhenReady)
+            assertTrue(kotlin.math.abs(settled.positionMs - paused.positionMs) <= 250)
+            delay(1000)
+            assertEquals(settled.positionMs, state.value.positionMs)
+            val saved = app.store.restore()
+            assertEquals(paused.queue.current, saved.queue.current)
+            assertTrue(kotlin.math.abs(settled.positionMs - saved.positionMs) <= 250)
+            android.util.Log.i("JupiterTimerTest", "offsetMs=$errorMs settledMs=${settled.positionMs} savedMs=${saved.positionMs}")
+            instrumentation.addResults(android.os.Bundle().apply {
+                putLong("timer_offset_ms", errorMs)
+                putLong("saved_position_ms", saved.positionMs)
+            })
+        }
+        withTimeout(40_000) {
+            send(PlaybackCommand.ToggleRepeat)
+            send(PlaybackCommand.Toggle)
+            val resumed = state.first { it.playing && it.queue.repeatOne }
+            send(PlaybackCommand.SetSleepTimer(0))
+            state.first { it.sleepDeadlineMs == 0L }
+            send(PlaybackCommand.SetSleepTimer(null))
+            state.first { it.playing && it.sleepDeadlineMs == null }
+            send(PlaybackCommand.SetSleepTimer(0))
+            state.first { it.playing && it.sleepDeadlineMs == 0L }
+            state.first { it.playing && it.positionMs >= requireNotNull(resumed.track).durationMs - 1500 }
+            val stopped = state.first { !it.playWhenReady && !it.playing && it.sleepDeadlineMs == null }
+            assertEquals(resumed.queue.current, stopped.queue.current)
+            assertTrue(stopped.queue.repeatOne)
+            assertNull(stopped.failure)
+            delay(1000)
+            assertFalse(state.value.playing)
+            checkLocked()
+        }
     }
 }

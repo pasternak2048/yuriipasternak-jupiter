@@ -42,7 +42,13 @@ internal class SessionPlayer(
             COMMAND_GET_AUDIO_ATTRIBUTES, COMMAND_RELEASE, COMMAND_PLAY_PAUSE,
             COMMAND_PREPARE, COMMAND_STOP,
         )
-        val state = State.Builder()
+        val state = State.Builder().setRepeatMode(
+            when {
+                snapshot.queue.repeatOne -> Player.REPEAT_MODE_ONE
+                snapshot.queue.repeat -> Player.REPEAT_MODE_ALL
+                else -> Player.REPEAT_MODE_OFF
+            }
+        )
         if (current != null) {
             val index = snapshot.queue.order.indexOf(snapshot.queue.current)
             val previous = index > 0 || snapshot.queue.repeat

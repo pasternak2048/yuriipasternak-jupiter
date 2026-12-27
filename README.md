@@ -36,7 +36,9 @@ Both editions appear as **Jupiter** and can coexist. Each has its own library, p
 
 - **Find music.** Return to recent albums and frequently played tracks in **For You**. Browse artists, albums, genres and folders, or search by title and artist.
 - **Shape the queue.** Open **⋮** beside a track to play it next, append it, save a favorite or view track information. Open the queue at the current song and drag tracks into order.
-- **Organize playlists.** Add multiple songs, reorder them, duplicate a playlist or undo a removal.
+- **Organize playlists.** Add multiple songs, reorder them, duplicate a playlist or undo a removal. In **Library → Folders**, use **⋮** to pin a favorite folder or create a playlist with or without subfolders.
+- **Navigate from Now playing.** Tap the artist or open **⋮** beside the title for artist, album and track actions. Repeat cycles through off, all and one. Manual skips still change tracks.
+- **Set a sleep timer.** Open **Now playing → ⋮ → Sleep timer**. Choose 15, 30, 45 or 60 minutes, enter a custom duration of up to 24 hours, or stop at the end of the current track even when repeat is on. Reopen the menu to check or cancel the timer. Timed local playback fades over the last ten seconds.
 - **Resume listening.** Drag the seek bar to preview a timestamp. After a restart, Jupiter restores your queue, position, shuffle and repeat settings with playback paused.
 - **Choose transitions.** In **Settings → Playback**, enable gapless playback or set a 1–12 second crossfade. Crossfade takes priority when both are enabled.
 - **Personalize the player.** Choose a theme, preset or custom accent. The optional spectrum follows the music using colors from the cover. Orbit supplies album-specific artwork when a cover is missing.

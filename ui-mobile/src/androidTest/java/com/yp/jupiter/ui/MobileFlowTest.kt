@@ -47,11 +47,69 @@ class MobileFlowTest {
     }
 
     private fun start(tracks: List<Track> = music) {
+        val orientation = InstrumentationRegistry.getArguments().getString("expectedOrientation")
+        if (orientation != null) assertEquals(orientation.toInt(), compose.activity.resources.configuration.orientation)
         // Use a fake retained document tree. Instrumentation needs no device media grant.
         fixture.folders.value = listOf(ScanRoot(ScanRootId("folder"), "Music", true))
         fixture.tracks.value = tracks
         compose.setContent { JupiterRoot(fixture.model) }
         if (tracks.isNotEmpty()) awaitText(label(R.string.recently_added))
+    }
+
+    @Test fun playerRepeatTimerAndBrowse() {
+        start()
+        compose.runOnIdle { fixture.model.play(music) }
+        action(R.string.open_player).performClick()
+        action(R.string.repeat).performScrollTo().performClick()
+        action(R.string.repeat_all).performClick()
+        action(R.string.repeat_one).assertIsSelected().performClick()
+        action(R.string.repeat).assertIsNotSelected()
+        fun actions() = action(R.string.track_actions, first.title).performScrollTo().performClick()
+        actions()
+        text(R.string.sleep_timer).performScrollTo().performClick()
+        compose.onNodeWithText(label(R.string.timer_minutes, 15)).performScrollTo().performClick()
+        compose.runOnIdle { assertEquals(PlaybackCommand.SetSleepTimer(15), fixture.commands.last()) }
+        compose.runOnIdle { fixture.playbackState.value = fixture.playbackState.value.copy(sleepDeadlineMs = 0L) }
+        actions()
+        compose.onNodeWithText(label(R.string.timer_left, label(R.string.timer_end))).performScrollTo().performClick()
+        text(R.string.timer_stop).performScrollTo().performClick()
+        compose.runOnIdle {
+            assertEquals(PlaybackCommand.SetSleepTimer(null), fixture.commands.last())
+            fixture.playbackState.value = fixture.playbackState.value.copy(sleepDeadlineMs = null)
+        }
+        actions()
+        text(R.string.go_album).performScrollTo().performClick()
+        awaitText(second.title)
+        tab(R.string.tab_library).assertIsSelected()
+        action(R.string.open_player).performClick()
+        compose.onNodeWithText(first.artist).performScrollTo().performClick()
+        awaitText(second.title)
+        tab(R.string.tab_library).assertIsSelected()
+    }
+
+    @Test fun folderFavoriteAndPlaylistScope() {
+        val nested = second.copy(folder = "Music/Live")
+        start(listOf(first, nested))
+        tab(R.string.tab_library).performClick()
+        text(R.string.folders).performScrollTo().performClick()
+        awaitText("Music")
+        fun menu() = action(R.string.folder_actions, "Music").performClick()
+        menu()
+        text(R.string.folder_add).performClick()
+        menu()
+        text(R.string.folder_remove).performClick()
+        menu()
+        text(R.string.folder_create).performClick()
+        text(R.string.folder_nested).performScrollTo().performClick()
+        text(R.string.create).performScrollTo().performClick()
+        compose.waitUntil(5000) { fixture.playlists.value.isNotEmpty() }
+        assertEquals(listOf(first.id, nested.id), fixture.playlists.value.single().tracks)
+        menu()
+        text(R.string.folder_create).performClick()
+        compose.onNode(hasSetTextAction()).performTextReplacement("Direct")
+        text(R.string.create).performScrollTo().performClick()
+        compose.waitUntil(5000) { fixture.playlists.value.size == 2 }
+        assertEquals(listOf(first.id), fixture.playlists.value.last().tracks)
     }
 
     @Test fun playlistBulkAddDragDuplicateAndRemove() {
@@ -662,7 +720,7 @@ class MobileFlowTest {
             androidx.compose.runtime.CompositionLocalProvider(
                 androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(1f)
             ) {
-                Box(Modifier.size(380.dp, 740.dp)) { PlayerScreen(fixture.model, {}) }
+                Box(Modifier.size(380.dp, 740.dp)) { PlayerScreen(fixture.model, {}) { _, _ -> } }
             }
         }
         val art = action(R.string.album_art).assertIsDisplayed().fetchSemanticsNode().boundsInRoot
@@ -681,7 +739,7 @@ class MobileFlowTest {
             androidx.compose.runtime.CompositionLocalProvider(
                 androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(1f)
             ) {
-                Box(Modifier.size(740.dp, 360.dp)) { PlayerScreen(fixture.model, {}) }
+                Box(Modifier.size(740.dp, 360.dp)) { PlayerScreen(fixture.model, {}) { _, _ -> } }
             }
         }
         val cover = action(R.string.album_art).assertIsDisplayed().fetchSemanticsNode().boundsInRoot

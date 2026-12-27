@@ -8,6 +8,9 @@ class QueuePolicy(
     private val random: Random = Random.Default,
     private val newId: () -> EntryId = { EntryId(UUID.randomUUID().toString()) },
 ) {
+    fun successor(queue: QueueState): EntryId? =
+        if (queue.repeatOne) queue.current else next(queue)
+
     fun next(queue: QueueState, backwards: Boolean = false): EntryId? {
         val index = queue.order.indexOf(queue.current)
         if (index < 0) return null
@@ -25,7 +28,7 @@ class QueuePolicy(
                 val entries = command.tracks.map { QueueEntry(newId(), it) }
                 val ids = entries.map { it.id }
                 val order = if (command.shuffled) ids.shuffled(random) else ids
-                QueueState(entries, order, order[command.index], command.shuffled, q.repeat, revision)
+                QueueState(entries, order, order[command.index], command.shuffled, q.repeat, revision, q.repeatOne)
             }
             is PlaybackCommand.Select ->
                 if (command.entry in q.order) q.copy(current = command.entry) else null
@@ -74,8 +77,12 @@ class QueuePolicy(
                 order.add(command.toIndex, command.entry)
                 reorder(q, order)
             }
-            PlaybackCommand.Clear -> QueueState(repeat = q.repeat, revision = revision)
-            PlaybackCommand.ToggleRepeat -> q.copy(repeat = !q.repeat, revision = revision)
+            PlaybackCommand.Clear -> QueueState(repeat = q.repeat, repeatOne = q.repeatOne, revision = revision)
+            PlaybackCommand.ToggleRepeat -> q.copy(
+                repeat = !q.repeatOne,
+                repeatOne = q.repeat && !q.repeatOne,
+                revision = revision,
+            )
             PlaybackCommand.ShuffleQueue -> reorder(q, q.order.shuffled(random))
             PlaybackCommand.ToggleShuffle -> {
                 val count = q.order.indexOf(q.current) + 1

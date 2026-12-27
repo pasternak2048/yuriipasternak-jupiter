@@ -33,6 +33,7 @@ internal fun LibraryTracks(
     tracks: List<Track>,
     title: String?,
     compact: Boolean,
+    folderTools: FolderTools,
     folders: List<Group> = emptyList(),
     onFolder: (String) -> Unit = {},
     folderQueue: List<Track>? = null,
@@ -112,7 +113,7 @@ internal fun LibraryTracks(
                     }
                 }
                 items(folders, key = { it.key }) { folder ->
-                    GroupRow(folder, Category.Folders) { clear(); onFolder(folder.key) }
+                    GroupRow(folder, Category.Folders, folderTools) { clear(); onFolder(folder.key) }
                 }
                 itemsIndexed(tracks, key = { _, track -> track.id.value }) { index, track ->
                     val id = track.id.value

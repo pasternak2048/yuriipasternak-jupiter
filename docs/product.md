@@ -22,6 +22,8 @@ Browse indexed folders one level at a time, showing child folders before direct 
 
 Keep navigation state across tab changes. Support portrait and landscape, drag reordering in the queue, swipe gestures on the cover and mini-player, and a timestamp preview while seeking. See the [current visual contract](design/DESIGN.md).
 
+Favorite folders are shortcuts at the top of Library → Folders. Folder playlists snapshot direct tracks by default, with optional recursive inclusion. Now playing offers track actions, artist and album navigation, repeat-one and a sleep timer with timed and end-of-track modes.
+
 ## Optional edition
 
 Google Cast is approved only for the optional Jupiter Cast build. The standard build remains offline and telemetry-free. Cast uses Google Play services, Google SDK diagnostics and the local network to serve the current track to the selected receiver. Miracast is outside this feature.

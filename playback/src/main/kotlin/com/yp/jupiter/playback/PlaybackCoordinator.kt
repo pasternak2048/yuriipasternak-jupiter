@@ -47,6 +47,8 @@ internal class PlaybackCoordinator(
     private var closed = false
     private var generation = 0L
     private var pendingPauses = 0
+    private var sleepDeadlineMs: Long? = null
+    private var focusGain = 1f
 
     fun start(commands: ReceiveChannel<PlaybackCommand>) {
         engine.listener = this
@@ -114,9 +116,19 @@ internal class PlaybackCoordinator(
         scope.launch {
             while (isActive) {
                 delay(250)
+                if (closed) break
+                val sampledAt = clock()
+                val deadline = sleepDeadlineMs
+                if (deadline != null && deadline > 0L) {
+                    if (sampledAt >= deadline) {
+                        sleepDeadlineMs = null
+                        interrupt(transient = false)
+                        continue
+                    }
+                    if (deadline - sampledAt < FADE_OUT_MS && !engine.remote) applyGain(now = sampledAt)
+                }
                 val playing = engine.playing
                 val entry = engine.current?.entry
-                val sampledAt = clock()
                 if (playing || engine.buffering) forActiveGeneration {
                     if (entry != queue.current) return@forActiveGeneration
                     sync(sampledAt, playing)
@@ -135,7 +147,30 @@ internal class PlaybackCoordinator(
         val attached = engine.current?.entry == queue.current && queue.current != null
         val intent = attached && engine.playWhenReady
         publish(PlaybackState(queue, track, position, attached && engine.playing,
-            attached && engine.buffering, failure, intent, remote = engine.remote), intent)
+            attached && engine.buffering, failure, intent, remote = engine.remote,
+            sleepDeadlineMs = sleepDeadlineMs), intent)
+    }
+
+    // Scale the two local decks together, preserving both their mix and focus ducking.
+    private fun applyGain(focus: Float = focusGain, now: Long = clock()) {
+        focusGain = focus
+        val deadline = sleepDeadlineMs
+        val fade = if (deadline == null || deadline == 0L) 1f
+            else ((deadline - now) / FADE_OUT_MS.toFloat()).coerceIn(0f, 1f)
+        engine.setGain(focus * fade)
+    }
+
+    private fun setSleepTimer(minutes: Int?) {
+        val wasEndOfTrack = sleepDeadlineMs == 0L
+        sleepDeadlineMs = when {
+            minutes == null -> null
+            queue.current == null || minutes !in 0..1440 -> return
+            minutes == 0 -> 0L
+            else -> clock() + minutes * 60_000L
+        }
+        applyGain()
+        if (wasEndOfTrack != (sleepDeadlineMs == 0L)) prepareNext()
+        show()
     }
 
     /** Only elapsed playing intervals count. Seeking and muted lookahead move no listening clock. */
@@ -176,7 +211,7 @@ internal class PlaybackCoordinator(
         preparation?.cancel()
         engine.pause()
         if (engine.current?.entry != queue.current) engine.stop()
-        engine.setGain(1f)
+        applyGain(1f)
         abandonFocus()
         show()
     }
@@ -194,8 +229,8 @@ internal class PlaybackCoordinator(
     private fun prepareNext() {
         preparation?.cancel()
         val snapshot = queue
-        val id = policy.next(snapshot)
-        if (id == null || engine.current == null) {
+        val id = policy.successor(snapshot)
+        if (id == null || engine.current == null || sleepDeadlineMs == 0L) {
             engine.plan(null, settings)
             return
         }
@@ -231,6 +266,9 @@ internal class PlaybackCoordinator(
         val retained = if (resume) event else null
         if (!save(next, start, retained)) return
         generation++
+        if (current == null || (sleepDeadlineMs == 0L && !resume)) {
+            sleepDeadlineMs = null
+        }
         queue = next
         track = selected
         event = retained
@@ -239,7 +277,7 @@ internal class PlaybackCoordinator(
         failure = null
         if (target == null) {
             engine.stop()
-            engine.setGain(1f)
+            applyGain(1f)
             abandonFocus()
             if (current != null) failure = PlaybackFailure.UNAVAILABLE
         } else {
@@ -266,6 +304,7 @@ internal class PlaybackCoordinator(
             enqueue { if (engine.current?.entry == queue.current) dispatch(command) else conflict() }
             return
         }
+        if (command is PlaybackCommand.SetSleepTimer) return setSleepTimer(command.minutes)
         if (failure != null) {
             failure = null
             show()
@@ -293,7 +332,7 @@ internal class PlaybackCoordinator(
                     val reachedEnd = command is PlaybackCommand.Remove && policy.next(queue) == null
                     select(next, engine.playWhenReady && !reachedEnd)
                 } else {
-                    if (policy.next(queue) != policy.next(next)) {
+                    if (policy.successor(queue) != policy.successor(next)) {
                         preparation?.cancel()
                         engine.plan(null, settings)
                         if (engine.current != null && engine.current?.entry != queue.current) {
@@ -335,7 +374,7 @@ internal class PlaybackCoordinator(
             resumeOnGain = transient && playing
             sync(at, active = false)
             if (!transient) {
-                engine.setGain(1f)
+                applyGain(1f)
                 abandonFocus()
             }
             show()
@@ -349,7 +388,7 @@ internal class PlaybackCoordinator(
         if (!play) {
             sync(active = false)
             engine.pause()
-            engine.setGain(1f)
+            applyGain(1f)
             abandonFocus()
             save()
         } else if (engine.current == null) {
@@ -374,10 +413,10 @@ internal class PlaybackCoordinator(
 
     fun focusChanged(change: Int) {
         when (change) {
-            AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> engine.setGain(0.2f)
+            AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> applyGain(0.2f)
             AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> interrupt(transient = true)
             AudioManager.AUDIOFOCUS_GAIN -> enqueue {
-                engine.setGain(1f)
+                applyGain(1f)
                 if (resumeOnGain) changePlaying(true)
                 show()
             }
@@ -402,7 +441,7 @@ internal class PlaybackCoordinator(
     override fun onHandoff(next: EngineTrack) {
         val at = clock()
         enqueue {
-            if (engine.current?.entry != next.entry || policy.next(queue) != next.entry) return@enqueue
+            if (engine.current?.entry != next.entry || policy.successor(queue) != next.entry) return@enqueue
             sync(at, false)
             if (!save()) return@enqueue
             queue = queue.copy(current = next.entry)
@@ -422,11 +461,13 @@ internal class PlaybackCoordinator(
     override fun onEnded() = forActiveGeneration {
         sync(active = false)
         if (!save()) return@forActiveGeneration
-        val next = policy.next(queue)
+        val next = if (sleepDeadlineMs == 0L) null else policy.successor(queue)
         if (next != null) {
             select(queue.copy(current = next), true)
         } else {
             engine.stop()
+            sleepDeadlineMs = null
+            applyGain(1f)
             abandonFocus()
             position = 0
             event = null
@@ -449,5 +490,9 @@ internal class PlaybackCoordinator(
         engine.release()
         abandonFocus()
         inbox.close()
+    }
+
+    private companion object {
+        const val FADE_OUT_MS = 10_000L
     }
 }

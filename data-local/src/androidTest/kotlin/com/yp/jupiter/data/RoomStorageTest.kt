@@ -37,7 +37,7 @@ class RoomStorageTest {
     private lateinit var db: JupiterDatabase
 
     private fun open() = Room.databaseBuilder(context, JupiterDatabase::class.java, name)
-        .addMigrations(migration1To2, migration2To3).build()
+        .addMigrations(migration1To2, migration2To3, migration3To4).build()
 
     @Before
     fun setUp() {
@@ -74,10 +74,14 @@ class RoomStorageTest {
             old.execSQL("INSERT INTO scan_roots VALUES ('primary','Phone',NULL,1,NULL,NULL)")
             old.execSQL("INSERT INTO sources VALUES ('primary','content://42',42,'primary:Music/Set/03 Intro.mp3',1,20,1,NULL,'e',0)")
             old.execSQL("INSERT INTO settings VALUES (1,1,-1,0,1,9)")
+            old.execSQL("INSERT INTO session VALUES (1,1,0,NULL,0,1,0,NULL)")
             old.version = 1
         }
         db = open()
         val track = requireNotNull(db.catalog().track(42)).track()
+        val queue = RoomPlaybackStore(db).restore().queue
+        assertTrue(queue.repeat)
+        assertFalse(queue.repeatOne)
         assertEquals("Title", track.title)
         assertEquals("03 Intro.mp3", track.fileName)
         assertEquals("Music/Set", track.folder)
@@ -90,7 +94,7 @@ class RoomStorageTest {
         val player = RoomPlaybackStore(db)
         val entries = listOf(QueueEntry(EntryId("1"), track), QueueEntry(EntryId("2"), track))
         val queue = QueueState(
-            entries, order = entries.map { it.id }.reversed(), shuffle = true, repeat = true, revision = 1,
+            entries, order = entries.map { it.id }.reversed(), shuffle = true, repeat = true, repeatOne = true, revision = 1,
         )
         val start = ListeningEvent(PlayId("a"), track, startedAtMs = 10, durationMs = 40_000)
         assertEquals(Checkpoint(), player.restore())

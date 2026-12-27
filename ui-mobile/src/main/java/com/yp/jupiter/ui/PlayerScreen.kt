@@ -12,6 +12,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -28,6 +29,7 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -37,6 +39,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yp.jupiter.core.PlaybackCommand
 import com.yp.jupiter.core.PlaybackState
@@ -129,7 +132,7 @@ internal fun MiniPlayer(model: MobileModel, expanded: Boolean, onOpen: () -> Uni
 }
 
 @Composable
-internal fun PlayerScreen(model: MobileModel, onBack: () -> Unit) {
+internal fun PlayerScreen(model: MobileModel, onBack: () -> Unit, browse: (Track, Category) -> Unit) {
     val playback = model.playback.state.collectAsStateWithLifecycle()
     // Position ticks only invalidate the seek control, not artwork, gestures or transport.
     val state by remember(playback) {
@@ -183,7 +186,7 @@ internal fun PlayerScreen(model: MobileModel, onBack: () -> Unit) {
                             .verticalScroll(rememberScrollState()),
                     ) {
                         if (!showSpectrum) Spacer(Modifier.weight(.18f))
-                        TrackDetails(model, track)
+                        TrackDetails(model, track, browse)
                         if (showSpectrum) {
                             PlayerVisualization(model.playback, state, if (compact) 36.dp else 64.dp, palette)
                         } else {
@@ -207,7 +210,7 @@ internal fun PlayerScreen(model: MobileModel, onBack: () -> Unit) {
                     Spacer(Modifier.weight(if (showSpectrum) .48f else .26f))
                     PlayerCover(model, track, edge, onBack, onPalette) { scroll.value == 0 }
                     Spacer(Modifier.height(if (showSpectrum) 14.dp else 22.dp))
-                    TrackDetails(model, track)
+                    TrackDetails(model, track, browse)
                     Spacer(Modifier.weight(if (showSpectrum) 1f else .52f))
                     if (showSpectrum) PlayerVisualization(model.playback, state, visualHeight, palette)
                     SeekControl(playback, model.playback::send)
@@ -233,7 +236,7 @@ private fun PlayerCover(
 }
 
 @Composable
-private fun TrackDetails(model: MobileModel, track: Track) {
+private fun TrackDetails(model: MobileModel, track: Track, browse: (Track, Category) -> Unit) {
     val favorites by model.favorites.collectAsStateWithLifecycle()
     // Keep the cover and transport fixed when the next title wraps. Allow larger fonts to grow.
     val typography = MaterialTheme.typography
@@ -247,14 +250,21 @@ private fun TrackDetails(model: MobileModel, track: Track) {
                 overflow = TextOverflow.Ellipsis, modifier = Modifier.semantics { heading() },
             )
             Text(
-                track.artistLabel(), color = MaterialTheme.colorScheme.onSurfaceVariant,
+                track.artistLabel(), modifier = Modifier.clickable(
+                    onClickLabel = stringResource(R.string.go_artist), role = Role.Button,
+                ) { browse(track, Category.Artists) }, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium,
                 maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
         }
+        var actions by rememberSaveable(track.id.value) { mutableStateOf(false) }
+        if (actions) TrackActions(model, track, browse = browse) { actions = false }
         val liked = track.id in favorites
         ActionIcon(if (liked) JupiterIcons.HeartFilled else JupiterIcons.Heart, stringResource(R.string.favorite), active = liked) {
             model.favorite(track.id)
+        }
+        ActionIcon(JupiterIcons.EllipsisVertical, stringResource(R.string.track_actions, track.title)) {
+            actions = true
         }
     }
 }
@@ -289,8 +299,19 @@ private fun Transport(state: PlaybackState, send: (PlaybackCommand) -> Unit, com
             tint = colors.onPrimaryContainer,
         )
         ActionIcon(JupiterIcons.SkipForward, stringResource(R.string.next)) { send(PlaybackCommand.Next) }
-        ActionIcon(JupiterIcons.Repeat, stringResource(R.string.repeat), active = state.queue.repeat) {
-            send(PlaybackCommand.ToggleRepeat)
+        Box(contentAlignment = Alignment.Center) {
+            val label = when {
+                state.queue.repeatOne -> R.string.repeat_one
+                state.queue.repeat -> R.string.repeat_all
+                else -> R.string.repeat
+            }
+            ActionIcon(JupiterIcons.Repeat, stringResource(label), active = state.queue.repeat) {
+                send(PlaybackCommand.ToggleRepeat)
+            }
+            if (state.queue.repeatOne) {
+                Text("1", Modifier.clearAndSetSemantics {}, fontSize = 10.sp,
+                    lineHeight = 11.sp, fontWeight = FontWeight.Bold, color = colors.primary)
+            }
         }
     }
 }

@@ -16,6 +16,10 @@ These owner-approved changes take precedence over the original HTML for the affe
 - **Dialogs** — Use consistent themed track actions, playlist picker, information, naming and deletion confirmation dialogs. Cast device selection and connection controls belong only to the Cast edition.
 - **Settings** — Show current values in the overview, with separate Playback and Appearance screens and a direct visualization switch. About shows edition, version, author, licenses and project link. A single tap on the planet restarts the entrance animation, including while it is running. Keep the replay action accessible in both languages.
 
+## Player and folder additions in v0.2.15
+
+Use the existing track dialog from Now playing. Include artist and album navigation and a sleep timer with presets, custom minutes, end-of-track and cancellation. Tapping the artist opens its Library group. Mark repeat-one with a centered 1. Folder menus toggle a favorite shortcut or open playlist creation with a subfolder switch and resulting track count.
+
 ## Original prototype interactions
 Bottom navigation: Для тебе, Пошук, Бібліотека, Колекція. Home: continue listening, recently played, recently added, most played; local history only. Track cards include artwork and play action. Library pills: artists, albums, tracks, genres, folders. Collection: two-column playlist grid, non-deletable Favorites first, no play overlays. Mini-player above navigation; tap opens full player, swipe down collapses. Playback continues across navigation. Track context menu: favorites, playlist, queue, info. Queue reorder and removal. Full player: square album art, waveform (superseded by the particle spectrum above), seek and transport controls. Settings: theme, accent, crossfade, manual scan. Cover empty library, denied permission, scan progress/cancel/error/success, empty queue and playlists.
 

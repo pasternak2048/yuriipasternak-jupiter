@@ -170,6 +170,13 @@ private fun JupiterNavigation(model: MobileModel, output: @Composable () -> Unit
             else -> overlay = null
         }
     }
+    fun browseTrack(track: com.yp.jupiter.core.Track, destination: Category) {
+        category = destination
+        groupKey = if (destination == Category.Artists) groupId(track.artist)
+            else groupId(track.album, track.albumArtist)
+        goTo(Tab.Library)
+        if (Tab.Library !in details) details = details + Tab.Library
+    }
     fun openPlayer() {
         acknowledgeScan()
         playerOrigin = overlay
@@ -270,7 +277,7 @@ private fun JupiterNavigation(model: MobileModel, output: @Composable () -> Unit
                     }
                     Entry.About -> AboutScreen()
                     Entry.Scan -> ScanScreen(model) { goTo(Tab.Library) }
-                    Entry.Player -> PlayerScreen(model, ::back)
+                    Entry.Player -> PlayerScreen(model, ::back, ::browseTrack)
                     Entry.Queue -> QueueScreen(model, library, ::back)
                     Entry.Group -> EmptyLibrary(denied, ::openScan)
                     Entry.Shelf -> ShelfScreen(model, shelf, albumId)

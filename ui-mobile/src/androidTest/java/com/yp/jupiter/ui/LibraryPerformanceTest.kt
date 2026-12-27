@@ -67,7 +67,7 @@ class LibraryPerformanceTest {
                     activity.setContent {
                         val list = rememberLazyListState()
                         val distance = with(LocalDensity.current) { 3600.dp.toPx() }
-                        JupiterTheme { LibraryTracks(fixture.model, songs, null, false, list = list) }
+                        JupiterTheme { LibraryTracks(fixture.model, songs, null, false, FolderTools(emptySet()) {}, list = list) }
                         LaunchedEffect(list) {
                             suspend fun roundTrip(ms: Int) {
                                 val animation = tween<Float>(ms, easing = LinearEasing)

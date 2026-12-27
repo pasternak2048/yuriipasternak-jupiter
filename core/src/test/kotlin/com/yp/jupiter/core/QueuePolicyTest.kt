@@ -10,6 +10,25 @@ class QueuePolicyTest {
     private val policy = QueuePolicy(Random(45)) { EntryId((id++).toString()) }
     private fun QueueState.apply(command: PlaybackCommand) = requireNotNull(policy.edit(this, command))
 
+    @Test fun repeatCyclesAndOnlyChangesAutomaticSuccessors() {
+        val tracks = listOf(TrackId(1), TrackId(1), TrackId(2))
+        val all = QueueState().apply(Start(tracks, index = 1)).apply(ToggleRepeat)
+        assertTrue(all.repeat)
+        assertFalse(all.repeatOne)
+        assertEquals(all.order.last(), policy.successor(all))
+        val one = all.apply(ToggleRepeat)
+        assertTrue(one.repeat)
+        assertTrue(one.repeatOne)
+        assertEquals(one.current, policy.successor(one))
+        assertEquals(one.order.first(), policy.next(one, backwards = true))
+        assertEquals(one.order.last(), policy.next(one))
+        assertTrue(one.apply(Clear).apply(Start(tracks)).repeatOne)
+        val off = one.apply(ToggleRepeat)
+        assertFalse(off.repeat)
+        assertFalse(off.repeatOne)
+        assertEquals(off.order.last(), policy.successor(off))
+    }
+
     @Test fun bulkAppendKeepsOccurrencesAndBothQueueOrders() {
         val tracks = listOf(TrackId(8), TrackId(3), TrackId(8))
         val empty = QueueState()

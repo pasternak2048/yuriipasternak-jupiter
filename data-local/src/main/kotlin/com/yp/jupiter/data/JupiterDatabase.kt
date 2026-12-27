@@ -26,7 +26,7 @@ import javax.inject.Singleton
         FavoriteRow::class, PlaylistRow::class, PlaylistItemRow::class, SettingsRow::class,
         SessionRow::class, QueueRow::class, PlayRow::class,
     ],
-    version = 3,
+    version = 4,
     exportSchema = true,
 )
 internal abstract class JupiterDatabase : RoomDatabase() {
@@ -65,6 +65,12 @@ internal val migration2To3 = object : Migration(2, 3) {
     }
 }
 
+internal val migration3To4 = object : Migration(3, 4) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE session ADD COLUMN repeatOne INTEGER NOT NULL DEFAULT 0")
+    }
+}
+
 @Module
 @InstallIn(SingletonComponent::class)
 internal object StorageModule {
@@ -72,7 +78,7 @@ internal object StorageModule {
     @Singleton
     fun database(@ApplicationContext context: Context): JupiterDatabase =
         Room.databaseBuilder(context, JupiterDatabase::class.java, "jupiter.db")
-            .addMigrations(migration1To2, migration2To3).build()
+            .addMigrations(migration1To2, migration2To3, migration3To4).build()
 
     @Provides
     @Singleton

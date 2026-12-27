@@ -1,0 +1,19 @@
+<resources>
+    <string name="go_artist">Go to artist</string>
+    <string name="go_album">Go to album</string>
+    <string name="repeat_one">Repeat one</string>
+    <string name="repeat_all">Repeat all</string>
+    <string name="sleep_timer">Sleep timer</string>
+    <string name="timer_minutes">%1$d min</string>
+    <string name="timer_custom">Custom minutes (1–1440)</string>
+    <string name="timer_end">End of track</string>
+    <string name="timer_stop">Cancel timer</string>
+    <string name="timer_start">Start</string>
+    <string name="timer_left">Sleep timer · %1$s</string>
+    <string name="folder_actions">Folder actions for %1$s</string>
+    <string name="folder_add">Add to favorite folders</string>
+    <string name="folder_remove">Remove from favorite folders</string>
+    <string name="folder_create">Create playlist from folder</string>
+    <string name="folder_nested">Include subfolders</string>
+    <string name="folder_empty">No tracks directly in this folder</string>
+</resources>

@@ -1,0 +1,19 @@
+<resources>
+    <string name="go_artist">Перейти до виконавця</string>
+    <string name="go_album">Перейти до альбому</string>
+    <string name="repeat_one">Повторювати трек</string>
+    <string name="repeat_all">Повторювати чергу</string>
+    <string name="sleep_timer">Таймер сну</string>
+    <string name="timer_minutes">%1$d хв</string>
+    <string name="timer_custom">Свій час у хвилинах (1–1440)</string>
+    <string name="timer_end">До кінця треку</string>
+    <string name="timer_stop">Скасувати таймер</string>
+    <string name="timer_start">Запустити</string>
+    <string name="timer_left">Таймер сну · %1$s</string>
+    <string name="folder_actions">Дії з папкою %1$s</string>
+    <string name="folder_add">Додати до улюблених папок</string>
+    <string name="folder_remove">Вилучити з улюблених папок</string>
+    <string name="folder_create">Створити плейлист із папки</string>
+    <string name="folder_nested">Включити підпапки</string>
+    <string name="folder_empty">У цій папці треки є лише в підпапках</string>
+</resources>

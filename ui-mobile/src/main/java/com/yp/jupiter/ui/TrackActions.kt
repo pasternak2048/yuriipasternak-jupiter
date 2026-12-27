@@ -109,10 +109,12 @@ internal fun PlaylistMenu(model: MobileModel, id: Long, onDelete: () -> Unit) {
 @Composable
 internal fun PlaylistNameDialog(
     model: MobileModel, playlists: List<Playlist>, existing: Playlist? = null,
-    initial: List<com.yp.jupiter.core.TrackId> = emptyList(), copyName: String? = null, onCreated: (() -> Unit)? = null, onDismiss: () -> Unit,
+    initial: List<com.yp.jupiter.core.TrackId> = emptyList(), copyName: String? = null,
+    folderName: String? = null, options: (@Composable () -> Unit)? = null,
+    onCreated: (() -> Unit)? = null, onDismiss: () -> Unit,
 ) {
     val suggestion = copyName?.let { stringResource(R.string.copy_name, it) }
-    var name by rememberSaveable(existing?.id?.value) { mutableStateOf(existing?.name ?: suggestion.orEmpty()) }
+    var name by rememberSaveable(existing?.id?.value) { mutableStateOf(existing?.name ?: folderName ?: suggestion.orEmpty()) }
     val others = remember(playlists, existing) { playlists.filterNot { it.id == existing?.id } }
     val valid = validName(name, others)
     val colors = MaterialTheme.colorScheme
@@ -131,10 +133,11 @@ internal fun PlaylistNameDialog(
                     label = { Text(stringResource(R.string.playlist_name)) },
                     isError = name.isNotEmpty() && !valid,
                 )
+                options?.invoke()
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
                     verticalAlignment = Alignment.CenterVertically) {
                     CancelButton(onDismiss)
-                    Button(enabled = valid && name.trim() != existing?.name, onClick = {
+                    Button(enabled = valid && (folderName == null || initial.isNotEmpty()) && name.trim() != existing?.name, onClick = {
                         if (existing == null) model.createPlaylist(name.trim(), initial)
                         else model.renamePlaylist(existing.id, name.trim())
                         (onCreated ?: onDismiss)()
@@ -150,11 +153,12 @@ private fun CancelButton(onDismiss: () -> Unit) {
     TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
 }
 
-private enum class Prompt { Actions, Add, Info }
+private enum class Prompt { Actions, Add, Info, Sleep }
 
 @Composable
 internal fun TrackActions(
-    model: MobileModel, track: Track, onRemove: (() -> Unit)? = null, onDismiss: () -> Unit,
+    model: MobileModel, track: Track, onRemove: (() -> Unit)? = null,
+    browse: ((Track, Category) -> Unit)? = null, onDismiss: () -> Unit,
 ) {
     var prompt by rememberSaveable(track.id.value) { mutableStateOf(Prompt.Actions) }
     val favorites by model.favorites.collectAsStateWithLifecycle()
@@ -163,6 +167,7 @@ internal fun TrackActions(
         onDismiss()
     }
     when (prompt) {
+        Prompt.Sleep -> SleepTimerDialog(model, onDismiss)
         Prompt.Actions -> Dialog(onDismissRequest = onDismiss) {
             val liked = track.id in favorites
             val colors = MaterialTheme.colorScheme
@@ -182,6 +187,17 @@ internal fun TrackActions(
                     ) {
                         model.favorite(track.id)
                         onDismiss()
+                    }
+                    if (browse != null) {
+                        SleepAction(model) { prompt = Prompt.Sleep }
+                        DialogAction(stringResource(R.string.go_artist), icon = JupiterIcons.UserRound) {
+                            onDismiss()
+                            browse(track, Category.Artists)
+                        }
+                        DialogAction(stringResource(R.string.go_album), icon = JupiterIcons.Music) {
+                            onDismiss()
+                            browse(track, Category.Albums)
+                        }
                     }
                     DialogAction(stringResource(R.string.play_next), enabled = track.available,
                         icon = JupiterIcons.SkipForward) { enqueue(next = true) }
@@ -206,7 +222,7 @@ internal fun TrackActions(
 }
 
 @Composable
-private fun DialogAction(
+internal fun DialogAction(
     label: String,
     checked: Boolean = false,
     enabled: Boolean = true,

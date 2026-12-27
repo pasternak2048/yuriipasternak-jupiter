@@ -84,6 +84,18 @@ class LibraryViewTest {
     }
 
     @Test
+    fun favoriteFoldersAndPlaylistScopeUseWholePaths() {
+        val view = LibraryView(listOf(track(1).copy(folder = "Music/Live", fileName = "b"),
+            track(2).copy(folder = "Music/Live", fileName = "a"),
+            track(3).copy(folder = "Music/Live/Extra"), track(4).copy(folder = "Music/Lively"),
+            track(5).copy(folder = "Music/Live", available = false)))
+        val path = "Music/Live/"
+        assertEquals(listOf(2L, 1L), view.playlistTracks(path, false).map { it.value })
+        assertEquals(listOf(2L, 1L, 3L), view.playlistTracks(path, true).map { it.value })
+        assertEquals(3, view.favoriteFolders(setOf(path)).single().tracks.size)
+    }
+
+    @Test
     fun folderQueueUsesDirectFilesOnlyAndIgnoresTagOrder() {
         val first = track(1).copy(title = "Zulu", fileName = "a.mp3")
         val second = track(2).copy(title = "Alpha", fileName = "B.flac")

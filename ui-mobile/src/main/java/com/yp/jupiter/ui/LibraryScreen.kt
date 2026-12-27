@@ -71,6 +71,8 @@ internal fun LibraryView.folderContents(parent: String): FolderContents {
     return FolderContents(folders, songs)
 }
 
+internal fun groupId(name: String, artist: String = "") = "${name.length}:$name$artist"
+
 internal fun LibraryView.groupBy(category: Category): List<Group> {
     if (category == Category.Folders) return folderContents("").folders
     if (category == Category.Tracks) return emptyList()
@@ -88,7 +90,7 @@ internal fun LibraryView.groupBy(category: Category): List<Group> {
         val ordered = if (category == Category.Albums) {
             entries.sortedWith(compareBy(Track::discNumber, Track::trackNumber, { it.id.value }))
         } else entries
-        Group("${name.length}:$name$artist", title, ordered)
+        Group(groupId(name, artist), title, ordered)
     }.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.name })
 }
 
@@ -120,8 +122,9 @@ internal fun Pill(label: String, selected: Boolean, showCheck: Boolean = false, 
 }
 
 @Composable
-internal fun GroupRow(group: Group, category: Category, selected: Boolean? = null, onClick: () -> Unit) {
+internal fun GroupRow(group: Group, category: Category, folderTools: FolderTools, selected: Boolean? = null, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
+    val pinned = category == Category.Folders && group.key in folderTools.favorites
     val split = selected != null
     val active = selected == true
     val shape = MaterialTheme.shapes.small
@@ -138,7 +141,7 @@ internal fun GroupRow(group: Group, category: Category, selected: Boolean? = nul
         Icon(
             when (category) {
                 Category.Artists -> JupiterIcons.UserRound
-                Category.Folders -> JupiterIcons.Folder
+                Category.Folders -> if (pinned) JupiterIcons.HeartFilled else JupiterIcons.Folder
                 else -> JupiterIcons.Music
             },
             contentDescription = null,
@@ -150,9 +153,13 @@ internal fun GroupRow(group: Group, category: Category, selected: Boolean? = nul
         Column(Modifier.weight(1f)) {
             Text(group.name.ifBlank { stringResource(category.fallback) }, fontWeight = FontWeight.Bold,
                 maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-            Text(trackCount(group.tracks.size), color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+            Text(if (pinned) group.key.trimEnd('/') else trackCount(group.tracks.size), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
         }
-        if (!split) Icon(JupiterIcons.ChevronRight, null)
+        if (category == Category.Folders) {
+            ActionIcon(JupiterIcons.EllipsisVertical, stringResource(R.string.folder_actions, group.name)) {
+                folderTools.open(group.key)
+            }
+        } else if (!split) Icon(JupiterIcons.ChevronRight, null)
     }
     if (!split) HorizontalDivider(color = colors.outline)
 }

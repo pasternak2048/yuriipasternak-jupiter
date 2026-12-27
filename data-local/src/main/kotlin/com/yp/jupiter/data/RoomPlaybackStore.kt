@@ -1,5 +1,6 @@
 package com.yp.jupiter.data
 
+import androidx.room.ColumnInfo
 import androidx.room.Dao
 import androidx.room.Entity
 import androidx.room.ForeignKey
@@ -41,6 +42,7 @@ internal data class SessionRow(
     val currentEntryId: String?,
     val shuffle: Boolean,
     val repeat: Boolean,
+    @ColumnInfo(defaultValue = "0") val repeatOne: Boolean,
     val positionMs: Long,
     val playId: String?,
 )
@@ -160,6 +162,7 @@ internal class RoomPlaybackStore(private val database: JupiterDatabase) : Playba
             current = saved.currentEntryId?.let(::EntryId),
             shuffle = saved.shuffle,
             repeat = saved.repeat,
+            repeatOne = saved.repeat && saved.repeatOne,
             revision = saved.revision,
         )
         Checkpoint(
@@ -204,6 +207,7 @@ internal class RoomPlaybackStore(private val database: JupiterDatabase) : Playba
             SessionRow(
                 sequence = checkpoint.sequence, revision = queue.revision,
                 currentEntryId = queue.current?.value, shuffle = queue.shuffle, repeat = queue.repeat,
+                repeatOne = queue.repeatOne,
                 positionMs = checkpoint.positionMs, playId = play?.playId,
             ),
         )
