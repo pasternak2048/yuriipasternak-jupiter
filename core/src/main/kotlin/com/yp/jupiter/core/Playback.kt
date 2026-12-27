@@ -68,6 +68,7 @@ data class PlaybackState(
     val failure: PlaybackFailure? = null,
     /** Intent also stays true while waiting for the decoder. Only playing advances listening time. */
     val playWhenReady: Boolean = false,
+    val remote: Boolean = false,
 ) {
     companion object {
         fun restored(saved: Checkpoint, track: Track?) = PlaybackState(

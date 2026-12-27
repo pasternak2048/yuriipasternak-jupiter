@@ -60,8 +60,9 @@ internal class JupiterService : MediaSessionService() {
             builder.setSessionActivity(PendingIntent.getActivity(this, 0, it, PendingIntent.FLAG_IMMUTABLE))
         }
         session = builder.build()
+        val engine = outputEngine(this, renderer, catalog, scope, focus)
         coordinator = PlaybackCoordinator(
-            scope, renderer, catalog, resolver, store, preferences, focus::acquire, focus::abandon,
+            scope, engine, catalog, resolver, store, preferences, { engine.remote || focus.acquire() }, focus::abandon,
             SystemClock::elapsedRealtime,
         ) { state, intent ->
             client.publish(state)

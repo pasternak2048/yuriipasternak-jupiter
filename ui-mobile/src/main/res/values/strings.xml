@@ -4,6 +4,7 @@
     <string name="clear_search">Clear search</string>
     <string name="about">About Jupiter</string>
     <string name="about_author">Author</string>
+    <string name="about_edition">Offline</string>
     <string name="about_version">Version %1$s</string>
     <string name="about_description">A music player for your local collection.</string>
     <string name="about_privacy">Jupiter works offline without ads or analytics. Your library, playlists and listening history stay on this device.</string>

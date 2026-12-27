@@ -1,0 +1,8 @@
+<resources>
+    <style name="Theme.Jupiter" parent="Theme.AppCompat.DayNight.NoActionBar">
+        <item name="android:windowBackground">#0B0C0E</item>
+        <item name="colorPrimary">#242A32</item>
+        <item name="colorPrimaryDark">#0B0C0E</item>
+        <item name="colorAccent">#43E879</item>
+    </style>
+</resources>

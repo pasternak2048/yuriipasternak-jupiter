@@ -69,7 +69,8 @@ private fun Brand(edge: Dp) {
     val colors = MaterialTheme.colorScheme
     val info = remember(context) { context.packageManager.getPackageInfo(context.packageName, 0) }
     val version = info.versionName ?: info.longVersionCode.toString()
-    val label = stringResource(R.string.about_version, version)
+    val edition = stringResource(R.string.about_edition)
+    val label = "$edition · " + stringResource(R.string.about_version, version)
     val copy = stringResource(R.string.about_copy)
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         Planet(edge)
@@ -79,7 +80,7 @@ private fun Brand(edge: Dp) {
             modifier = Modifier.focusOutline().clip(MaterialTheme.shapes.small)
                 .clickable(role = Role.Button, onClickLabel = copy) {
                     context.getSystemService(ClipboardManager::class.java).setPrimaryClip(
-                        ClipData.newPlainText("Jupiter", "Jupiter $version (${info.longVersionCode})")
+                        ClipData.newPlainText("Jupiter", "Jupiter · $edition · $version (${info.longVersionCode})")
                     )
                     if (Build.VERSION.SDK_INT < 33) {
                         Toast.makeText(context, R.string.about_copied, Toast.LENGTH_SHORT).show()

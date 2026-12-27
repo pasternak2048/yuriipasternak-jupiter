@@ -1,0 +1,11 @@
+<resources>
+    <string name="cast_title">Google Cast</string>
+    <string name="cast_connect">Choose device</string>
+    <string name="cast_notice">Connect to the same network as your TV. The TV streams audio and artwork from this phone. Google Cast sends usage diagnostics to Google. Playback returns paused on disconnect.</string>
+    <string name="cast_permission">Allow local network access in Android settings to stream to your TV.</string>
+    <string name="cast_unavailable">Google Cast is unavailable. Check Google Play services and your network.</string>
+    <string name="about_offline">Local playback and Google Cast</string>
+    <string name="about_privacy">Your music and playlists stay on this device. When casting, the TV receives audio, track details and artwork. Google Cast sends usage diagnostics to Google.</string>
+    <string name="about_edition">Google Cast</string>
+    <string name="about_description">Play your library on this device or a Google Cast receiver.</string>
+</resources>

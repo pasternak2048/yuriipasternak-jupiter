@@ -138,7 +138,7 @@ internal fun PlayerScreen(model: MobileModel, onBack: () -> Unit) {
     Column(Modifier.fillMaxSize()) {
         val track = state.track ?: return@Column
         val settings by model.settings.collectAsStateWithLifecycle()
-        val showSpectrum = settings.visualizationEnabled
+        val showSpectrum = settings.visualizationEnabled && !state.remote
         var palette by remember(track.id, track.artworkRevision) {
             mutableStateOf<CoverPalette?>(null)
         }

@@ -94,7 +94,7 @@ private enum class Entry(@StringRes val title: Int) {
 }
 
 @Composable
-fun JupiterRoot(model: MobileModel) {
+fun JupiterRoot(model: MobileModel, output: @Composable () -> Unit = {}) {
     val settings by model.settings.collectAsStateWithLifecycle()
     val followSystem = rememberSystemTheme()
     val dark = if (followSystem.value) androidx.compose.foundation.isSystemInDarkTheme() else !settings.lightTheme
@@ -110,14 +110,14 @@ fun JupiterRoot(model: MobileModel) {
     }
     JupiterTheme(dark = dark, accent = Color(settings.accent)) {
         Surface(modifier = Modifier.fillMaxSize()) {
-            CompositionLocalProvider(LocalSystemTheme provides followSystem) { JupiterNavigation(model) }
+            CompositionLocalProvider(LocalSystemTheme provides followSystem) { JupiterNavigation(model, output) }
             RecoveryDialog(model)
         }
     }
 }
 
 @Composable
-private fun JupiterNavigation(model: MobileModel) {
+private fun JupiterNavigation(model: MobileModel, output: @Composable () -> Unit) {
     var tab by rememberSaveable { mutableStateOf(Tab.ForYou) }
     // Each tab owns its last detail. Temporary screens sit above that history.
     var details by rememberSaveable { mutableStateOf(emptyList<Tab>()) }
@@ -200,6 +200,7 @@ private fun JupiterNavigation(model: MobileModel) {
             onQueue = if (entry == Entry.Player) ({ overlay = Entry.Queue }) else null,
             search = if (searching) model else null,
         ) {
+            if (entry == Entry.Player) output()
             if (entry == Entry.Queue) QueueTools(model)
             if (entry == Entry.Playlist) playlistId?.let { PlaylistMenu(model, it, ::back) }
             if (wide && options) Box(Modifier.width(234.dp).padding(end = 12.dp)) { VisualizationSwitch(model) }

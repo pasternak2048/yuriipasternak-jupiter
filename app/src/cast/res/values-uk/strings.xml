@@ -1,0 +1,11 @@
+<resources>
+    <string name="cast_title">Google Cast</string>
+    <string name="cast_connect">Обрати пристрій</string>
+    <string name="cast_notice">Під’єднайтеся до тієї самої мережі, що й телевізор. Телевізор отримує аудіо й обкладинки з телефона. Google Cast надсилає діагностичні дані в Google. Після відключення відтворення призупиниться.</string>
+    <string name="cast_permission">Дозвольте доступ до локальної мережі в налаштуваннях Android.</string>
+    <string name="cast_unavailable">Google Cast недоступний. Перевірте сервіси Google Play і мережу.</string>
+    <string name="about_offline">Локальне відтворення та Google Cast</string>
+    <string name="about_privacy">Музика й плейлисти зберігаються на пристрої. Телевізор отримує аудіо, дані треку й обкладинку. Google Cast надсилає діагностичні дані в Google.</string>
+    <string name="about_edition">Google Cast</string>
+    <string name="about_description">Слухайте музику на цьому пристрої або через Google Cast.</string>
+</resources>

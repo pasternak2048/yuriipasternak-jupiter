@@ -16,6 +16,7 @@ internal interface PlaybackEngine {
         fun onFailure(reason: PlaybackFailure)
     }
 
+    val remote: Boolean get() = false
     var listener: Listener?
     val current: EngineTrack?
     val positionMs: Long

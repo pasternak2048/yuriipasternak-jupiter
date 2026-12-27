@@ -4,6 +4,7 @@
     <string name="clear_search">Очистити пошук</string>
     <string name="about">Про Jupiter</string>
     <string name="about_author">Автор</string>
+    <string name="about_edition">Офлайн</string>
     <string name="about_version">Версія %1$s</string>
     <string name="about_description">Музичний плеєр для вашої локальної колекції.</string>
     <string name="about_privacy">Jupiter працює офлайн, без реклами й аналітики. Бібліотека, плейлісти та історія прослуховувань зберігаються на пристрої.</string>

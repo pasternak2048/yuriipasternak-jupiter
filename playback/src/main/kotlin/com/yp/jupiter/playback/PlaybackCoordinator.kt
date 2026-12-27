@@ -135,7 +135,7 @@ internal class PlaybackCoordinator(
         val attached = engine.current?.entry == queue.current && queue.current != null
         val intent = attached && engine.playWhenReady
         publish(PlaybackState(queue, track, position, attached && engine.playing,
-            attached && engine.buffering, failure, intent), intent)
+            attached && engine.buffering, failure, intent, remote = engine.remote), intent)
     }
 
     /** Only elapsed playing intervals count. Seeking and muted lookahead move no listening clock. */
