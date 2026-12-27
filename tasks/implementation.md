@@ -1,5 +1,25 @@
 # Implementation
 
+**v0.2.1 — Faster Library Browsing, Queue Editing and Theme Controls** — Owner authorized publishing all pending changes, updated usage guidance and refreshed English Pixel screenshots. Release version 0.2.1 uses local build code 12.
+
+**Queue redesign** — Shared playback bars, contrasting active row, durations, drag handles with haptic feedback and accessible menus, swipe removal and confirmed clear. Undo restores the exact entry and shuffle baseline until the next queue edit, without rewinding playback. Manual browsing suspends automatic centering until the user returns or selects a track. Portrait uses the mini-player and landscape uses a separate playback pane.
+
+Pixel 9a isolated fixture passed 30 checks per orientation. Reviewed dark and white-accent light captures in both layouts. Core, playback and mobile UI unit tests passed (7, 34 and 19). Debug assembly and lint passed with 25 warnings. Removed the temporary orientation override and test app and installed the debug update in place.
+
+**Player stability** — Reserved space for wrapped titles and aligned the Home mini-player with other tabs. Home now shrinks the player slot and its contents together. Four targeted checks passed per orientation on Pixel 9a, including cover and seek bounds with the spectrum on and off. Debug assembly and UI unit tests passed. UI lint reported two warnings and no errors. Installed the debug update in place.
+
+**Settings and About** — Added a settings gear, separate language selector, system theme option, visual accent picker, preview and scoped reset. Grouped playback options and clarified transition priority. Library statistics count available tracks and their distinct folders. Last scan time starts with the next successful scan observed by the UI. About includes animated Orbit artwork, copyable version, user-initiated external links and bundled notices.
+
+Reviewed isolated Pixel 9a screenshots in portrait and landscape. The final UI runs passed 28 tests each. The isolated application passed installed version and language switching checks. UI unit tests passed (19). Debug build and lint completed with 25 warnings and no errors. Removed the temporary orientation manifest and three test packages. Installed the debug build in place.
+
+**Seek preview** — The player shows a floating timestamp above the thumb during seeking. The label stays within the slider edges and uses tabular digits. Two targeted checks per orientation passed on Pixel 9a, including edge positions, intermediate time, layout stability and one seek on release. UI unit tests and debug assembly passed. UI lint reported three warnings and no errors. Installed the debug update in place.
+
+**Player spacing** — Raised portrait artwork and redistributed free space when the spectrum is off. In landscape, inset artwork in both modes and spread the controls vertically without the spectrum. Reviewed Pixel 9a captures and passed four targeted checks per orientation, UI unit tests and debug assembly. UI lint reported three warnings and no errors. Installed the debug APK in place.
+
+**Library redesign** — Added contextual search, saved sort order per category, a collapsible header, fast scrolling for long lists, album art grids, adaptive group and track panes, folder breadcrumbs, pull-to-refresh and playback indicators. Long-press selects tracks for playback or queue append. Filtering a folder preserves the direct sibling queue in filename order when playing a single result.
+
+Pixel 9a isolated fixture passed 25 tests per orientation. Reviewed Tracks, Albums and Artists in both orientations. After refining filtered folder playback, reran three targeted checks in each orientation. Refresh used a simulated indexer. UI unit tests, debug assembly and lint completed with 26 warnings and no errors. Removed the temporary test manifest and package and installed the debug APK in place.
+
 **v0.2.0 — A New Home, Adaptive Layouts and Playback Gestures** — Owner authorized publication. Refreshed the English README with eight portrait and four landscape captures from the isolated Pixel 9a fixture.
 
 **Home redesign** — Featured transport preserves queue and position. Portrait hands off to the mini-player on scroll, while wide layouts keep the card alongside the feed. Jump back in excludes the current song. Recently added groups tagged albums by album artist (fallback to track artist) with a full track list available. On repeat ranks qualified plays. Shuffle all is available without a current track.
