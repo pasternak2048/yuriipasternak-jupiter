@@ -1,0 +1,7 @@
+<resources>
+    <string name="library_play_all">Відтворити все</string>
+    <string name="select_track">Вибрати трек</string>
+    <string name="tracks_selected">Вибрано: %1$d</string>
+    <string name="play_selected">Відтворити вибрані треки</string>
+    <string name="append_selected">Додати вибрані треки до черги</string>
+</resources>

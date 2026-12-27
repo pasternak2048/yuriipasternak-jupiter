@@ -1,0 +1,7 @@
+<resources>
+    <string name="library_play_all">Play all</string>
+    <string name="select_track">Select track</string>
+    <string name="tracks_selected">Selected: %1$d</string>
+    <string name="play_selected">Play selected tracks</string>
+    <string name="append_selected">Add selected tracks to queue</string>
+</resources>

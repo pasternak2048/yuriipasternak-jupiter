@@ -1,0 +1,5 @@
+<resources>
+    <string name="theme_system">System</string>
+    <string name="appearance_preview">Preview</string>
+    <string name="reset_appearance">Reset appearance</string>
+</resources>

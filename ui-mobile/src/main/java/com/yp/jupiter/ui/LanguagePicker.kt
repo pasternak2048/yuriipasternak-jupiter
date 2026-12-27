@@ -1,13 +1,18 @@
 package com.yp.jupiter.ui
 
 import android.app.LocaleManager
+import androidx.core.content.edit
 import android.content.Context
 import android.content.res.Configuration
 import android.os.Build
 import android.os.LocaleList
 import androidx.activity.compose.LocalActivity
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Text
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -42,17 +47,24 @@ internal fun languageSummary(): String = when (LocalActivity.current?.languageTa
 internal fun LanguagePicker() {
     val activity = LocalActivity.current ?: return
     val current = activity.languageTag()
-    FlowRow(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+    Column(Modifier.selectableGroup()) {
         for ((tag, label) in listOf("" to stringResource(R.string.language_system), "en" to "English", "uk" to "Українська")) {
-            Pill(label, current == tag) {
-                if (current != tag) {
-                    if (Build.VERSION.SDK_INT >= 33) {
-                        activity.getSystemService(LocaleManager::class.java).applicationLocales = LocaleList.forLanguageTags(tag)
-                    } else {
-                        activity.languagePreferences().edit().putString("tag", tag).apply()
-                        activity.recreate()
-                    }
-                }
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = 52.dp).focusOutline()
+                    .selectable(current == tag, role = Role.RadioButton, onClick = {
+                        if (current != tag) {
+                            if (Build.VERSION.SDK_INT >= 33) {
+                                activity.getSystemService(LocaleManager::class.java).applicationLocales = LocaleList.forLanguageTags(tag)
+                            } else {
+                                activity.languagePreferences().edit { putString("tag", tag) }
+                                activity.recreate()
+                            }
+                        }
+                    }),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(label, Modifier.weight(1f))
+                RadioButton(selected = current == tag, onClick = null)
             }
         }
     }

@@ -63,16 +63,46 @@ class MobileFlowTest {
             }
             fixture.model.play(songs)
         }
-        awaitText(label(R.string.recently_played))
+        compose.waitUntil(6000) { fixture.model.shelves.value.recent.isNotEmpty() }
         val feed = compose.onNode(hasScrollToIndexAction() and
             !hasAnyAncestor(hasScrollToIndexAction()))
+        feed.performScrollToIndex(0)
+        awaitText(label(R.string.recently_played))
         feed.performScrollToNode(hasContentDescription(label(R.string.track_actions, "Track 5")))
         action(R.string.track_actions, "Track 5").assertIsDisplayed()
         action(R.string.open_player).assertIsDisplayed().performClick()
         text(R.string.playing).assertIsDisplayed()
         back()
         action(R.string.track_actions, "Track 5").assertIsDisplayed()
-        action(R.string.open_player).assertIsDisplayed()
+        val homePlayer = action(R.string.open_player).assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        if (homePlayer.width > homePlayer.height * 2) {
+            tab(R.string.tab_collection).performClick()
+            assertEquals(homePlayer, action(R.string.open_player).fetchSemanticsNode().boundsInRoot)
+            tab(R.string.tab_for_you).performClick()
+            feed.performScrollToIndex(0)
+            compose.waitForIdle()
+            val cover = action(R.string.open_player).assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+            assertTrue(cover.bottom < homePlayer.top)
+        }
+    }
+
+    @Test fun playerCoverAndSeekStayFixedWhenTitleWraps() {
+        val songs = listOf(first, second.copy(title = "A very long title that wraps onto the second line ".repeat(3)))
+        start(songs)
+        compose.runOnIdle { fixture.model.play(songs) }
+        action(R.string.open_player).performClick()
+        for (spectrum in listOf(true, false)) {
+            compose.runOnIdle {
+                fixture.settings.value = fixture.settings.value.copy(visualizationEnabled = spectrum)
+                fixture.model.play(songs, 0)
+            }
+            val cover = action(R.string.album_art).fetchSemanticsNode().boundsInRoot
+            val seek = action(R.string.seek).fetchSemanticsNode().boundsInRoot
+            compose.runOnIdle { fixture.model.play(songs, 1) }
+            awaitText(songs.last().title)
+            assertEquals(cover, action(R.string.album_art).fetchSemanticsNode().boundsInRoot)
+            assertEquals(seek, action(R.string.seek).fetchSemanticsNode().boundsInRoot)
+        }
     }
 
     @Test fun homeOpensAlbumAndKeepsQueueWhenResuming() {
@@ -99,7 +129,7 @@ class MobileFlowTest {
         val names = listOf("Afterglow", "Slow Orbit", "Amber Skies", "Meridian", "Echo Bay", "Still Waters", "Northern Lights", "In Transit", "Glass Harbour", "First Light")
         val artists = listOf("Vela North", "Lumen Field", "Arden Vale", "Iris Lake", "Night Atlas")
         val songs = names.mapIndexed { i, title ->
-            first.copy(id = TrackId(i + 1L), title = title, album = "", artist = artists[i % artists.size], durationMs = 244000)
+            first.copy(id = TrackId(i + 1L), title = title, album = "Vol. ${i + 1}", artist = artists[i % artists.size], durationMs = 244000)
         }
         // Orbit samples exported by PlanetArtworkTest on the Pixel.
         val assets = InstrumentationRegistry.getInstrumentation().context.assets
@@ -154,12 +184,24 @@ class MobileFlowTest {
         }
         action(R.string.queue).performClick()
         capture("queue")
+        if (export) {
+            val prefs = fixture.settings.value
+            fixture.settings.value = prefs.copy(lightTheme = true, accent = -1)
+            capture("queue-white")
+            fixture.settings.value = prefs
+        }
         back()
         back()
         action(R.string.settings).performClick()
         capture("settings")
         if (export) {
-            text(R.string.playback_settings).performClick()
+            text(R.string.about).performScrollTo().performClick()
+            capture("about")
+            back()
+            text(R.string.language).performScrollTo().performClick()
+            capture("language")
+            back()
+            text(R.string.playback_settings).performScrollTo().performClick()
             capture("playback")
             returnToSettingsIfNeeded()
             text(R.string.scan_library).performScrollTo().performClick()
@@ -175,6 +217,10 @@ class MobileFlowTest {
         text(R.string.tracks).performClick()
         capture("library")
         if (export) {
+            text(R.string.albums).performClick()
+            capture("albums")
+            text(R.string.artists).performClick()
+            capture("artists")
             tab(R.string.tab_search).performClick()
             capture("search")
             tab(R.string.tab_collection).performClick()
@@ -182,6 +228,63 @@ class MobileFlowTest {
             text(R.string.favorites).performClick()
             capture("favorites")
         }
+    }
+
+    @Test fun librarySearchSortAndMultiSelect() {
+        start()
+        tab(R.string.tab_library).performClick()
+        text(R.string.tracks).performClick()
+        action(R.string.library_search).performClick()
+        compose.onNode(hasSetTextAction()).performTextInput("Aval")
+        compose.onNode(hasSetTextAction()).performImeAction()
+        action(R.string.clear_search).performClick()
+        awaitText(second.title)
+        action(R.string.library_sort).performClick()
+        text(R.string.library_sort_descending).performClick()
+        text(R.string.artists).performClick()
+        text(R.string.tracks).performClick()
+        action(R.string.library_sort).performClick()
+        text(R.string.library_sort_descending).assertIsSelected()
+        text(R.string.library_sort_name).performClick()
+        awaitText(first.title)
+        compose.onNodeWithText(first.title).performTouchInput { longClick() }
+        compose.onNodeWithText(second.title).performClick()
+        action(R.string.play_selected).performClick()
+        compose.runOnIdle { assertEquals(PlaybackCommand.Start(music.map { it.id }, 0), fixture.commands.single()) }
+    }
+
+    @Test fun libraryFastScrollAndBulkAppend() {
+        val songs = (1..100).map { first.copy(id = TrackId(it.toLong()), title = "Track $it") }
+        start(songs)
+        tab(R.string.tab_library).performClick()
+        text(R.string.tracks).performClick()
+        awaitText("Track 1")
+        compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.SetProgress)).performSemanticsAction(SemanticsActions.SetProgress) { it(85f) }
+        awaitText("Track 85")
+        compose.onNodeWithText("Track 85").performTouchInput { longClick() }
+        compose.onNodeWithText("Track 86").performClick()
+        action(R.string.append_selected).performClick()
+        compose.runOnIdle {
+            assertEquals(listOf(85L, 86L).map { PlaybackCommand.Enqueue(TrackId(it), next = false) }, fixture.commands)
+        }
+    }
+
+    @Test fun libraryAlbumsAndRefresh() {
+        start()
+        tab(R.string.tab_library).performClick()
+        text(R.string.albums).performClick()
+        awaitText(first.album)
+        compose.onNode(hasText(first.album) and hasClickAction()).performClick()
+        awaitText(second.title)
+        back()
+        text(R.string.tracks).performClick()
+        awaitText(first.title)
+        compose.onNode(hasScrollToIndexAction()).performTouchInput {
+            swipe(center.copy(y = 10f), center.copy(y = height * .98f), 450)
+        }
+        compose.waitUntil(5000) { fixture.starts == 1 }
+        compose.runOnIdle { fixture.state.value = ScanState.Complete(2, 0) }
+        awaitText(label(R.string.scan_done))
     }
 
     @Test
@@ -198,6 +301,11 @@ class MobileFlowTest {
         awaitText("Other")
         back()
         awaitText(first.title)
+        action(R.string.library_search).performClick()
+        compose.onNode(hasSetTextAction()).performTextInput("Aval")
+        compose.onNode(hasSetTextAction()).performImeAction()
+        awaitText(first.title)
+        compose.onNodeWithText(second.title).assertDoesNotExist()
         compose.onNodeWithText(first.title).performClick()
         compose.runOnIdle {
             assertEquals(PlaybackCommand.Start(listOf(second.id, first.id), 1), fixture.commands.single())
@@ -217,7 +325,7 @@ class MobileFlowTest {
             compose.onNodeWithText(name).performClick()
         }
         awaitText("Song 1")
-        compose.onNode(hasScrollToIndexAction()).performScrollToIndex(22)
+        compose.onNode(hasScrollToIndexAction() and hasAnyDescendant(hasText("Song 1"))).performScrollToIndex(22)
         compose.onNodeWithText("Song 22").performClick()
         val mini = action(R.string.open_player)
         mini.performTouchInput { swipeLeft() }
@@ -245,12 +353,10 @@ class MobileFlowTest {
         action(R.string.open_player).performClick()
         action(R.string.queue).performClick()
         val original = compose.runOnIdle { fixture.playbackState.value.queue }
-        val handle = action(R.string.move_up, second.title)
+        val handle = action(R.string.queue_handle, second.title)
         compose.mainClock.autoAdvance = false
         handle.performTouchInput { down(center) }
-        compose.mainClock.advanceTimeBy(800)
         handle.performTouchInput {
-            advanceEventTime(800)
             repeat(7) { moveBy(center.copy(x = 0f, y = -10.dp.toPx())) }
             up()
         }
@@ -259,6 +365,30 @@ class MobileFlowTest {
             assertEquals(PlaybackCommand.Move(original.order.last(), 0, original.revision), fixture.commands.last())
             assertEquals(1, fixture.commands.count { it is PlaybackCommand.Move })
         }
+    }
+
+    @Test fun queueSwipeUndoAndReturnToCurrent() {
+        fixture.settings.value = UserSettings(lightTheme = true, accent = -1)
+        val tracks = (1L..60L).map { first.copy(id = TrackId(it), title = "Song $it") }
+        start(tracks)
+        compose.runOnIdle { fixture.model.play(tracks, 25) }
+        action(R.string.open_player).performClick()
+        action(R.string.queue).performClick()
+        val original = compose.runOnIdle { fixture.playbackState.value.queue }
+        compose.onNode(hasText("Song 26") and isSelected()).assertIsDisplayed()
+        compose.onNodeWithText("Song 27").performTouchInput { swipeLeft() }
+        text(R.string.queue_undo).performClick()
+        compose.runOnIdle { assertEquals(original.order, fixture.playbackState.value.queue.order) }
+        val list = compose.onNode(hasScrollToIndexAction())
+        list.performTouchInput { swipeUp() }
+        list.performScrollToIndex(45)
+        action(R.string.queue_handle, "Song 46").assertIsDisplayed()
+        compose.runOnIdle { fixture.model.playback.send(PlaybackCommand.Select(original.order[4])) }
+        action(R.string.queue_handle, "Song 46").assertIsDisplayed()
+        text(R.string.queue_return).performClick()
+        action(R.string.queue_handle, "Song 5").assertIsDisplayed()
+        compose.runOnIdle { fixture.model.playback.send(PlaybackCommand.Select(original.order[52])) }
+        action(R.string.queue_handle, "Song 53").assertIsDisplayed()
     }
 
     @Test fun narrowLightPlayerQueueIsVisibleWithoutScrolling() {
@@ -272,7 +402,7 @@ class MobileFlowTest {
         compose.onNodeWithText(first.title).performClick()
         action(R.string.open_player).performClick()
         action(R.string.queue).assertIsDisplayed().performClick()
-        text(R.string.clear).assertIsDisplayed()
+        action(R.string.queue_options).assertIsDisplayed()
     }
 
     @Test
@@ -311,7 +441,7 @@ class MobileFlowTest {
         start()
         tab(R.string.tab_library).performClick()
         awaitText(first.artist)
-        compose.onNodeWithText(first.artist).performClick()
+        compose.onNode(hasText(first.artist) and !hasText(first.title) and !hasText(second.title) and hasClickAction()).performClick()
         awaitText(second.title)
         compose.onNodeWithText(second.title).performClick()
         compose.runOnIdle { assertEquals(PlaybackCommand.Start(music.map { it.id }, 1), fixture.commands.single()) }
@@ -356,7 +486,7 @@ class MobileFlowTest {
             compose.onNodeWithText("Song 39").assertIsDisplayed()
             compose.onNodeWithText("Song 41").assertIsDisplayed()
             val middle = compose.onNode(hasScrollToIndexAction()).fetchSemanticsNode().boundsInRoot.center.y
-            val current = compose.onNodeWithText("Song 40").fetchSemanticsNode().boundsInRoot
+            val current = action(R.string.queue_handle, "Song 40").fetchSemanticsNode().boundsInRoot
             assertTrue(middle in current.top..current.bottom)
         }
         assertCentered()
@@ -379,16 +509,29 @@ class MobileFlowTest {
         action(R.string.queue).assertIsDisplayed().performClick()
         val original = compose.runOnIdle { fixture.playbackState.value.queue }
         assertEquals(3, original.order.size)
-        compose.onAllNodesWithContentDescription(label(R.string.move_up, first.title))[1].performClick()
+        compose.onAllNodesWithContentDescription(label(R.string.queue_handle, first.title))[1].performClick()
+        action(R.string.move_up, first.title).performClick()
         compose.runOnIdle {
             assertEquals(PlaybackCommand.Move(original.order.last(), 1, original.revision), fixture.commands.last())
         }
-        compose.onAllNodesWithText(first.title)[1].performClick()
+        compose.onAllNodes(hasText(first.title) and hasAnyAncestor(hasScrollToIndexAction()))[1].performClick()
         compose.runOnIdle { assertEquals(PlaybackCommand.Select(original.order.last()), fixture.commands.last()) }
-        compose.onAllNodesWithContentDescription(label(R.string.remove_from_queue, first.title))[0].performClick()
+        compose.onAllNodesWithContentDescription(label(R.string.queue_handle, first.title))[0].performClick()
+        action(R.string.remove_from_queue, first.title).performClick()
         compose.runOnIdle {
             assertEquals(PlaybackCommand.Remove(original.order.first(), original.revision + 1), fixture.commands.last())
         }
+        text(R.string.queue_undo).performClick()
+        compose.runOnIdle {
+            assertEquals(original.order.first(), fixture.playbackState.value.queue.order.first())
+            assertEquals(original.order.last(), fixture.playbackState.value.queue.current)
+        }
+        action(R.string.queue_options).performClick()
+        text(R.string.clear).performClick()
+        text(R.string.queue_clear_title).assertIsDisplayed()
+        text(R.string.cancel).performClick()
+        action(R.string.queue_options).performClick()
+        text(R.string.clear).performClick()
         text(R.string.clear).performClick()
         text(R.string.empty_queue).assertIsDisplayed()
         back()
@@ -429,6 +572,54 @@ class MobileFlowTest {
         }
     }
 
+    @Test fun seekPreviewFollowsThumbAndStaysInsidePlayer() {
+        start()
+        compose.runOnIdle { fixture.model.play(music) }
+        action(R.string.open_player).performClick()
+        val bar = action(R.string.seek).performScrollTo()
+        val bounds = bar.fetchSemanticsNode().boundsInRoot
+        val preview = compose.onNodeWithTag("seek_preview")
+        preview.assertDoesNotExist()
+        bar.performTouchInput { down(center); moveTo(centerRight); moveTo(center.copy(x = width + 32.dp.toPx())) }
+        preview.assertTextEquals("2:00")
+        val end = preview.fetchSemanticsNode().boundsInRoot
+        assertEquals(bounds.right, end.right, 2f)
+        assertTrue(end.bottom < bounds.center.y)
+        bar.performTouchInput { moveTo(center) }
+        val progress = bar.fetchSemanticsNode().config[androidx.compose.ui.semantics.SemanticsProperties.ProgressBarRangeInfo].current
+        assertTrue(progress in 0.45f..0.55f)
+        preview.assertTextEquals(timeLabel(Math.round(progress * first.durationMs).toLong()))
+        val radius = with(compose.density) { 8.dp.toPx() }
+        val thumb = bounds.left + radius + (bounds.width - radius * 2) * progress
+        assertEquals(thumb, preview.fetchSemanticsNode().boundsInRoot.center.x, 2f)
+        bar.performTouchInput { moveTo(centerLeft) }
+        preview.assertTextEquals("0:00")
+        assertEquals(bounds.left, preview.fetchSemanticsNode().boundsInRoot.left, 2f)
+        assertEquals(bounds, bar.fetchSemanticsNode().boundsInRoot)
+        bar.performTouchInput { up() }
+        preview.assertDoesNotExist()
+        compose.runOnIdle { assertEquals(1, fixture.commands.count { it is PlaybackCommand.Seek }) }
+    }
+
+    @Test
+    fun spectrumOffKeepsCoverHighAndTransportReachable() {
+        fixture.tracks.value = music
+        fixture.settings.value = fixture.settings.value.copy(visualizationEnabled = false)
+        fixture.model.play(music)
+        compose.setContent {
+            androidx.compose.runtime.CompositionLocalProvider(
+                androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(1f)
+            ) {
+                Box(Modifier.size(380.dp, 740.dp)) { PlayerScreen(fixture.model, {}) }
+            }
+        }
+        val art = action(R.string.album_art).assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        val play = action(R.string.pause).assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        val top = compose.onRoot().fetchSemanticsNode().boundsInRoot.top
+        assertTrue(art.top - top < 72f)
+        assertTrue(play.bottom - top in 670f..740f)
+    }
+
     @Test
     fun widePlayerPlacesTransportBesideCover() {
         fixture.tracks.value = music
@@ -444,6 +635,13 @@ class MobileFlowTest {
         val cover = action(R.string.album_art).assertIsDisplayed().fetchSemanticsNode().boundsInRoot
         val transport = action(R.string.pause).assertIsDisplayed().fetchSemanticsNode().boundsInRoot
         assertTrue(transport.left > cover.right)
+        val bottom = compose.onRoot().fetchSemanticsNode().boundsInRoot.top + 360f
+        assertTrue(bottom - cover.bottom >= 12f)
+        compose.runOnIdle { fixture.settings.value = fixture.settings.value.copy(visualizationEnabled = false) }
+        val off = action(R.string.album_art).assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        assertTrue(bottom - off.bottom >= 12f)
+        action(R.string.seek).assertIsDisplayed()
+        action(R.string.pause).assertIsDisplayed()
     }
 
     @Test
@@ -463,21 +661,43 @@ class MobileFlowTest {
         text(R.string.about).performScrollTo().performClick()
         compose.onNodeWithText("Yurii Pasternak").performScrollTo().assertIsDisplayed()
         text(R.string.about_github).performScrollTo().assertIsDisplayed()
+        text(R.string.about_news).performScrollTo().assertIsDisplayed()
+        text(R.string.about_licenses).performScrollTo().performClick()
+        text(R.string.close).assertIsDisplayed().performClick()
         back()
-        text(R.string.about).assertIsDisplayed()
+        text(R.string.about).performScrollTo().assertIsDisplayed()
+    }
+
+    @Test fun languageIsSeparateAndAppearanceResetIsScoped() {
+        val initial = UserSettings(visualizationEnabled = false)
+        fixture.settings.value = initial
+        start()
+        action(R.string.settings).performClick()
+        text(R.string.language).performScrollTo().performClick()
+        text(R.string.language_system).performScrollTo().assertIsDisplayed()
+        back()
+        text(R.string.appearance).performScrollTo().performClick()
+        text(R.string.theme_system).performScrollTo().performClick().assertIsSelected()
+        text(R.string.custom_color).performScrollTo().performClick()
+        compose.onNode(hasSetTextAction()).performTextReplacement("#5293CC")
+        text(R.string.apply).assertIsDisplayed().performClick()
+        compose.runOnIdle { assertEquals(0xFF5293CC.toInt(), fixture.settings.value.accent) }
+        text(R.string.reset_appearance).performScrollTo().performClick()
+        text(R.string.dark).performScrollTo().assertIsSelected()
+        compose.runOnIdle { assertEquals(initial, fixture.settings.value) }
     }
 
     @Test
     fun visualizationSwitchSurvivesReopeningSettings() {
         start()
         action(R.string.settings).performClick()
-        text(R.string.visualization).performScrollTo().performClick()
+        text(R.string.visualization).assertIsDisplayed().performClick()
         compose.runOnIdle {
             assertFalse(fixture.settings.value.visualizationEnabled)
         }
         back()
         action(R.string.settings).performClick()
-        text(R.string.visualization).performScrollTo().assertIsOff().performClick()
+        text(R.string.visualization).assertIsDisplayed().assertIsOff().performClick()
         compose.runOnIdle { assertEquals(UserSettings(), fixture.settings.value) }
     }
 

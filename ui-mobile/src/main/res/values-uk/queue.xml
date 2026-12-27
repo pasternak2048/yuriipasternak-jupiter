@@ -1,0 +1,8 @@
+<resources>
+    <string name="queue_options">Дії з чергою</string>
+    <string name="queue_clear_title">Очистити чергу?</string>
+    <string name="queue_clear_hint">Відтворення зупиниться, а всі треки буде вилучено з черги.</string>
+    <string name="queue_removed">Вилучено з черги</string>
+    <string name="queue_undo">Скасувати</string>
+    <string name="queue_return">До поточного треку</string>
+</resources>

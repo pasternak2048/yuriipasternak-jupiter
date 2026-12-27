@@ -2,7 +2,6 @@ package com.yp.jupiter.ui
 
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.awaitLongPressOrCancellation
@@ -12,20 +11,15 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.snapshotFlow
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.derivedStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.withFrameNanos
+import androidx.compose.foundation.gestures.animateScrollBy
+import androidx.compose.foundation.interaction.DragInteraction
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
@@ -34,11 +28,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yp.jupiter.core.EntryId
@@ -47,85 +37,119 @@ import com.yp.jupiter.core.QueueState
 import kotlinx.coroutines.flow.first
 
 @Composable
+internal fun QueueTools(model: MobileModel) {
+    val player = model.playback
+    val playback = player.state.collectAsStateWithLifecycle()
+    val count by remember(playback) { derivedStateOf { playback.value.queue.order.size } }
+    var menu by remember { mutableStateOf(false) }
+    var confirm by rememberSaveable { mutableStateOf(false) }
+    ActionIcon(JupiterIcons.Shuffle, stringResource(R.string.shuffle), enabled = count > 1) {
+        player.send(PlaybackCommand.ShuffleQueue)
+    }
+    Box {
+        ActionIcon(JupiterIcons.EllipsisVertical, stringResource(R.string.queue_options), enabled = count > 0) {
+            menu = true
+        }
+        DropdownMenu(menu, onDismissRequest = { menu = false }) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.clear), color = MaterialTheme.colorScheme.error) },
+                onClick = { menu = false; confirm = true },
+            )
+        }
+    }
+    if (confirm) ThemedDialog(stringResource(R.string.queue_clear_title), { confirm = false }) {
+        Text(stringResource(R.string.queue_clear_hint), style = MaterialTheme.typography.bodyMedium)
+        FlowRow(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.End) {
+            TextButton(onClick = { confirm = false }) { Text(stringResource(R.string.cancel)) }
+            TextButton(onClick = { confirm = false; player.send(PlaybackCommand.Clear) }) {
+                Text(stringResource(R.string.clear), color = MaterialTheme.colorScheme.error)
+            }
+        }
+    }
+}
+
+private suspend fun LazyListState.centerEntry(index: Int, entry: EntryId, animate: Boolean) {
+    if (index < 0) return
+    val visible = layoutInfo.visibleItemsInfo.any { it.key == entry.value }
+    if (!visible) scrollToItem(index)
+    val info = layoutInfo
+    val item = info.visibleItemsInfo.firstOrNull { it.key == entry.value } ?: return
+    val delta = item.offset + item.size / 2f - (info.viewportStartOffset + info.viewportEndOffset) / 2f
+    if (animate && visible) animateScrollBy(delta) else scrollBy(delta)
+}
+
+@Composable
 internal fun QueueScreen(model: MobileModel, library: LibraryView, onBack: () -> Unit) {
     val player = model.playback
     val playback = player.state.collectAsStateWithLifecycle()
     val queue by remember(playback) { derivedStateOf { playback.value.queue } }
-    // Resolve the current occurrence once per opening, then let the user scroll freely.
-    val listState = remember(player) {
-        val index = queue.current?.let { queue.order.indexOf(it) } ?: 0
-        LazyListState(firstVisibleItemIndex = index.coerceAtLeast(0))
-    }
-    LaunchedEffect(listState) {
-        val current = queue.current ?: return@LaunchedEffect
-        val layout = snapshotFlow { listState.layoutInfo }.first { it.visibleItemsInfo.isNotEmpty() }
-        val row = layout.visibleItemsInfo.firstOrNull { it.key == current.value } ?: return@LaunchedEffect
-        val middle = (layout.viewportStartOffset + layout.viewportEndOffset) / 2f
-        listState.scrollBy(row.offset + row.size / 2f - middle)
-    }
-    val byEntry = remember(queue.entries) { queue.entries.associateBy { it.id } }
-    val empty = queue.order.isEmpty()
-    val wide = LocalWideLayout.current
+    val playing by remember(playback) { derivedStateOf { playback.value.playing } }
     val currentTrack by remember(playback) { derivedStateOf { playback.value.track } }
-    Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-        if (wide && !empty) currentTrack?.let { current ->
-            val artist = current.artistLabel()
-            val label = stringResource(R.string.open_player) + ", " + current.title + ", " + artist
-            BoxWithConstraints(
-                Modifier.fillMaxWidth(.32f).fillMaxHeight().focusOutline()
-                    .clickable(role = Role.Button, onClick = onBack)
-                    .clearAndSetSemantics { contentDescription = label },
-                contentAlignment = Alignment.Center,
-            ) {
-                val edge = minOf(maxWidth, (maxHeight - 72.dp).coerceAtLeast(0.dp), 288.dp)
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    if (edge >= 64.dp) Artwork(model.catalog, current, Modifier.size(edge))
-                    TrackText(current.title, artist)
-                }
+    val current = queue.current
+    val list = remember(player) { LazyListState(queue.order.indexOf(current).coerceAtLeast(0)) }
+    var following by remember { mutableStateOf(true) }
+    var opened by remember { mutableStateOf(false) }
+    val offscreen by remember(list, current) {
+        derivedStateOf { current != null && list.layoutInfo.visibleItemsInfo.none { it.key == current.value } }
+    }
+    LaunchedEffect(list) {
+        list.interactionSource.interactions.collect {
+            if (it is DragInteraction.Start) following = false
+        }
+    }
+    LaunchedEffect(current, following, queue.revision) {
+        if (current == null || !following) return@LaunchedEffect
+        snapshotFlow { list.layoutInfo }.first { it.visibleItemsInfo.isNotEmpty() }
+        list.centerEntry(queue.order.indexOf(current), current, animate = opened)
+        opened = true
+    }
+
+    val byEntry = remember(queue.entries) { queue.entries.associateBy { it.id } }
+    val snackbar = remember { SnackbarHostState() }
+    var undo by remember { mutableStateOf<PlaybackCommand.RestoreRemoved?>(null) }
+    val removed = stringResource(R.string.queue_removed)
+    val restore = stringResource(R.string.queue_undo)
+    LaunchedEffect(queue.revision, undo) {
+        val pending = undo ?: return@LaunchedEffect
+        if (queue.revision < pending.revision) return@LaunchedEffect
+        if (pending.revision == queue.revision && pending.entry.id !in byEntry &&
+            snackbar.showSnackbar(removed, actionLabel = restore, duration = SnackbarDuration.Short) == SnackbarResult.ActionPerformed
+        ) player.send(pending)
+        undo = null
+    }
+    Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+        if (LocalWideLayout.current && queue.order.isNotEmpty()) currentTrack?.let { track ->
+            Box(Modifier.fillMaxWidth(.36f).fillMaxHeight().padding(bottom = 12.dp)) {
+                HomeFeature(model, track, wide = true, onOpen = onBack)
             }
         }
-        Column(Modifier.weight(1f)) {
-            FlowRow(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.Center) {
-                TextButton(onClick = { player.send(PlaybackCommand.ShuffleQueue) }, enabled = !empty) {
-                    Text(stringResource(R.string.shuffle), color = MaterialTheme.colorScheme.onSurface)
+        Box(Modifier.weight(1f).fillMaxHeight()) {
+            QueueRows(queue, list, onDrag = { following = false }, move = { player.send(it) }) { index, id ->
+                val entry = byEntry.getValue(id)
+                fun moveTo(target: Int) {
+                    following = false
+                    player.send(PlaybackCommand.Move(id, target, queue.revision))
                 }
-                TextButton(onClick = { player.send(PlaybackCommand.Clear) }, enabled = !empty) {
-                    Text(stringResource(R.string.clear), color = MaterialTheme.colorScheme.onSurface)
+                QueueItem(
+                    model, library.byId[entry.track], id == current, playing,
+                    onPlay = { following = true; player.send(PlaybackCommand.Select(id)) },
+                    onRemove = {
+                        undo = PlaybackCommand.RestoreRemoved(entry, index, queue.revision + 1, queue.entries.indexOf(entry))
+                        player.send(PlaybackCommand.Remove(id, queue.revision))
+                    },
+                    up = if (index > 0) ({ moveTo(index - 1) }) else null,
+                    down = if (index < queue.order.lastIndex) ({ moveTo(index + 1) }) else null,
+                )
+            }
+            if (offscreen && !following && undo == null) {
+                ElevatedButton(onClick = { following = true },
+                    modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 8.dp).heightIn(min = 48.dp)) {
+                    Icon(JupiterIcons.Spectrum, null, Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(R.string.queue_return))
                 }
             }
-            QueueRows(queue, listState, { player.send(it) }) { index, entry ->
-                val track = byEntry[entry]?.track?.let { library.byId[it] }
-                val title = track?.title ?: stringResource(R.string.unavailable)
-                Row(
-                    Modifier.fillMaxWidth().padding(vertical = if (wide) 6.dp else 11.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Row(
-                        Modifier.weight(1f).heightIn(min = 48.dp).focusOutline()
-                            .semantics { selected = entry == queue.current }
-                            .clickable(role = Role.Button, onClickLabel = stringResource(R.string.play)) {
-                                player.send(PlaybackCommand.Select(entry))
-                            },
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        if (track != null) Artwork(model.catalog, track, Modifier.size(48.dp), thumbnail = true)
-                        TrackText(
-                            title, if (track?.available == true) track.artistLabel() else stringResource(R.string.no_access),
-                            Modifier.weight(1f), active = entry == queue.current,
-                        )
-                    }
-                    ActionIcon(JupiterIcons.ArrowUp, stringResource(R.string.move_up, title), enabled = index > 0) {
-                        player.send(PlaybackCommand.Move(entry, index - 1, queue.revision))
-                    }
-                    ActionIcon(JupiterIcons.X, stringResource(R.string.remove_from_queue, title)) {
-                        player.send(PlaybackCommand.Remove(entry, queue.revision))
-                    }
-                }
-            }
+            SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter))
         }
     }
 }
@@ -136,6 +160,7 @@ internal fun QueueScreen(model: MobileModel, library: LibraryView, onBack: () ->
 private fun QueueRows(
     queue: QueueState,
     list: LazyListState,
+    onDrag: () -> Unit,
     move: (PlaybackCommand.Move) -> Unit,
     row: @Composable (Int, EntryId) -> Unit,
 ) {
@@ -171,20 +196,35 @@ private fun QueueRows(
             last = now
         }
     }
+    val haptic = LocalHapticFeedback.current
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val accent = MaterialTheme.colorScheme.primary
     Box(Modifier.fillMaxWidth().clipToBounds()) {
         LazyColumn(
-            Modifier.fillMaxWidth().pointerInput(list, queue.revision) {
+            Modifier.fillMaxWidth().pointerInput(list, queue.revision, rtl) {
                 if (queue.order.size < 2) return@pointerInput
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)
-                    val press = awaitLongPressOrCancellation(down.id) ?: return@awaitEachGesture
                     val item = list.layoutInfo.visibleItemsInfo.firstOrNull {
-                        press.position.y >= it.offset && press.position.y < it.offset + it.size
+                        down.position.y >= it.offset && down.position.y < it.offset + it.size
                     } ?: return@awaitEachGesture
+                    val fromEnd = if (rtl) down.position.x else size.width - down.position.x
+                    val press = if (fromEnd <= 48.dp.toPx()) {
+                        // Let a tap open the menu. Claim a drag before the list consumes it.
+                        var change = down
+                        while (kotlin.math.abs(change.position.y - down.position.y) < viewConfiguration.touchSlop) {
+                            change = awaitPointerEvent(PointerEventPass.Initial).changes.singleOrNull()
+                                ?: return@awaitEachGesture
+                            if (!change.pressed || change.isConsumed || change.id != down.id) return@awaitEachGesture
+                        }
+                        change.consume()
+                        change
+                    } else awaitLongPressOrCancellation(down.id) ?: return@awaitEachGesture
                     finger = press.position.y
-                    grab = finger - item.offset
+                    grab = down.position.y - item.offset
                     source = item.index
+                    onDrag()
+                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                     try {
                         // After the hold, claim movement before the list starts normal scrolling.
                         while (true) {

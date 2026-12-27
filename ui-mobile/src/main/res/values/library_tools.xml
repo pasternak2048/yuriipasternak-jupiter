@@ -1,0 +1,9 @@
+<resources>
+    <string name="library_search">Search library</string>
+    <string name="library_sort">Sort by</string>
+    <string name="library_sort_name">Name (A–Z)</string>
+    <string name="library_sort_descending">Name (Z–A)</string>
+    <string name="library_sort_newest">Newest first</string>
+    <string name="library_sort_count">Most tracks</string>
+    <string name="library_sort_longest">Longest first</string>
+</resources>

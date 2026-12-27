@@ -29,7 +29,7 @@ internal class MobileFixture : Catalog, Collections, Preferences, Indexer {
             val current = tracks.value.firstOrNull { it.id == queue.currentTrack }
             state.value = before.copy(
                 track = current, queue = queue,
-                playing = when (command) {
+                playing = current != null && when (command) {
                     is PlaybackCommand.Start, is PlaybackCommand.Select -> true
                     PlaybackCommand.Toggle -> !before.playing
                     PlaybackCommand.Clear -> false

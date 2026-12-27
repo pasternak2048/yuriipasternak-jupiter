@@ -1,0 +1,240 @@
+package com.yp.jupiter.ui
+
+import android.graphics.Color as AndroidColor
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.yp.jupiter.core.UserSettings
+import kotlin.math.roundToInt
+
+private val swatches = listOf(0x43e879, 0x4285ff, 0xa17aff, 0xed64bc, 0xff9055, 0xffd05b, 0x42d5df)
+    .map { it or 0xff000000.toInt() }
+
+@Composable
+internal fun AppearanceSettings(model: MobileModel) {
+    val settings by model.settings.collectAsStateWithLifecycle()
+    var system by LocalSystemTheme.current
+    val defaults = remember { UserSettings() }
+    val colors = MaterialTheme.colorScheme
+    fun explicitTheme(light: Boolean) {
+        system = false
+        model.update { it.copy(lightTheme = light) }
+    }
+    SettingsCard {
+        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Box(Modifier.heightIn(min = 48.dp), contentAlignment = Alignment.CenterStart) {
+                Label(stringResource(R.string.theme))
+            }
+            FlowRow(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                Pill(stringResource(R.string.theme_system), system) { system = true }
+                Pill(stringResource(R.string.light), !system && settings.lightTheme) { explicitTheme(true) }
+                Pill(stringResource(R.string.dark), !system && !settings.lightTheme) { explicitTheme(false) }
+            }
+        }
+        Separator()
+        Label(stringResource(R.string.accent_color))
+        FlowRow(Modifier.selectableGroup().padding(vertical = 4.dp)) {
+            swatches.forEach { color ->
+                val name = "#" + color.hex()
+                Box(
+                    Modifier.size(48.dp).focusOutline().clip(CircleShape)
+                        .semantics { contentDescription = name }
+                        .selectable(settings.accent == color, role = Role.RadioButton) {
+                            model.update { it.copy(accent = color) }
+                        },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    ColorSample(color)
+                    if (settings.accent == color) {
+                        Icon(JupiterIcons.Check, null, tint = MaterialTheme.colorScheme.onPrimaryContainer)
+                    }
+                }
+            }
+        }
+        Separator()
+        var showCustom by rememberSaveable { mutableStateOf(false) }
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = 48.dp).focusOutline()
+                .clickable(role = Role.Button) { showCustom = true },
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Text(stringResource(R.string.custom_color), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+            ColorSample(settings.accent)
+        }
+        Spacer(Modifier.height(8.dp))
+        Row(
+            Modifier.fillMaxWidth().background(colors.surface, MaterialTheme.shapes.small)
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                JupiterIcons.Music, null,
+                Modifier.size(38.dp).background(colors.primaryContainer, CircleShape)
+                    .accentOutline(colors).padding(9.dp),
+                tint = colors.onPrimaryContainer,
+            )
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Label(stringResource(R.string.appearance_preview))
+                Box(Modifier.fillMaxWidth().height(4.dp).background(colors.outline, CircleShape)) {
+                    Box(Modifier.fillMaxWidth(.58f).fillMaxHeight().background(colors.primary, CircleShape))
+                }
+            }
+            Icon(JupiterIcons.HeartFilled, null, tint = colors.primary)
+        }
+        TextButton(
+            onClick = {
+                system = false
+                model.update { it.copy(lightTheme = defaults.lightTheme, accent = defaults.accent) }
+            },
+            enabled = system || settings.lightTheme != defaults.lightTheme || settings.accent != defaults.accent,
+            modifier = Modifier.align(Alignment.CenterHorizontally).heightIn(min = 48.dp),
+        ) { Text(stringResource(R.string.reset_appearance)) }
+        if (showCustom) {
+            CustomColor(settings.accent, onDismiss = { showCustom = false }) { color ->
+                model.update { it.copy(accent = color) }
+                showCustom = false
+            }
+        }
+    }
+}
+
+private fun Int.hex() = (this and 0xffffff).toString(16).padStart(6, '0').uppercase()
+
+internal fun parseColor(text: String): Int? {
+    val hex = text.removePrefix("#")
+    if (hex.length != 6 || hex.any { it.digitToIntOrNull(16) == null }) return null
+    return hex.toIntOrNull(16)?.or(0xff000000.toInt())
+}
+
+@Composable
+private fun ColorSample(color: Int) {
+    val border = if (MaterialTheme.colorScheme.isLight) Color(0x4017202B) else Color(0x55FFFFFF)
+    Box(Modifier.size(34.dp).background(Color(color), CircleShape).border(2.dp, border, CircleShape))
+}
+
+@Composable
+private fun CustomColor(initial: Int, onDismiss: () -> Unit, onApply: (Int) -> Unit) {
+    var input by rememberSaveable { mutableStateOf("#" + initial.hex()) }
+    val chosen = parseColor(input)
+    val color = chosen ?: initial
+    ThemedDialog(stringResource(R.string.custom_color), onDismiss) {
+        Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
+            PaletteField(color) { input = "#" + it.hex() }
+            OutlinedTextField(
+                input, { input = it }, Modifier.fillMaxWidth(),
+                label = { Text(stringResource(R.string.hex_color)) },
+                trailingIcon = { ColorSample(color) },
+                singleLine = true, isError = chosen == null,
+            )
+            listOf(R.string.red, R.string.green, R.string.blue).forEachIndexed { index, label ->
+                val shift = 16 - index * 8
+                val channel = (color shr shift) and 255
+                val name = stringResource(label)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Label(name)
+                    Caption(channel.toString())
+                }
+                JupiterSlider(
+                    channel.toFloat(), 0f..255f, enabled = true, label = name, description = channel.toString(),
+                    onChange = {
+                        val rgb = (color and (255 shl shift).inv()) or (it.roundToInt() shl shift)
+                        input = "#" + rgb.hex()
+                    },
+                    onFinish = {},
+                )
+            }
+        }
+        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
+            TextButton(enabled = chosen != null, onClick = { chosen?.let(onApply) }) {
+                Text(stringResource(R.string.apply))
+            }
+        }
+    }
+}
+
+// A hue strip and saturation/value plane complement the keyboard-accessible RGB controls.
+// Keep the hue when crossing grey or black, where converting RGB back to HSV loses it.
+@Composable
+private fun PaletteField(color: Int, onChange: (Int) -> Unit) {
+    val hsv = remember(color) { FloatArray(3).also { AndroidColor.colorToHSV(color, it) } }
+    var lastHue by rememberSaveable { mutableFloatStateOf(hsv[0]) }
+    val hue = if (hsv[1] == 0f) lastHue else hsv[0]
+    val rainbow = remember {
+        Brush.horizontalGradient((0..6).map { Color.hsv(it * 60f, 1f, 1f) })
+    }
+    val shade = remember { Brush.verticalGradient(listOf(Color.Transparent, Color.Black)) }
+    val tint = remember(hue) { Brush.horizontalGradient(listOf(Color.White, Color.hsv(hue, 1f, 1f))) }
+    Canvas(
+        Modifier.fillMaxWidth().height(112.dp).clip(MaterialTheme.shapes.small)
+            .colorInput { x, y ->
+                lastHue = hue
+                onChange(AndroidColor.HSVToColor(floatArrayOf(hue, x, 1f - y)))
+            },
+    ) {
+        drawRect(tint)
+        drawRect(shade)
+        val point = Offset(size.width * hsv[1], size.height * (1f - hsv[2]))
+        drawCircle(Color.Black, 7.dp.toPx(), point, style = Stroke(4.dp.toPx()))
+        drawCircle(Color.White, 7.dp.toPx(), point, style = Stroke(2.dp.toPx()))
+    }
+    Canvas(
+        Modifier.fillMaxWidth().height(48.dp)
+            .colorInput { x, _ ->
+                lastHue = x * 359.99f
+                onChange(AndroidColor.HSVToColor(floatArrayOf(lastHue, hsv[1], hsv[2])))
+            }.padding(vertical = 14.dp).clip(CircleShape),
+    ) {
+        drawRect(rainbow)
+        val x = (hue / 360f) * size.width
+        drawLine(Color.Black, Offset(x, 0f), Offset(x, size.height), 6.dp.toPx())
+        drawLine(Color.White, Offset(x, 0f), Offset(x, size.height), 3.dp.toPx())
+    }
+}
+
+@Composable
+private fun Modifier.colorInput(onPick: (Float, Float) -> Unit): Modifier {
+    val pick by rememberUpdatedState(onPick)
+    return pointerInput(Unit) {
+        awaitEachGesture {
+            val down = awaitFirstDown()
+            var change = down
+            while (change.pressed && !change.isConsumed) {
+                change.consume()
+                pick(
+                    (change.position.x / size.width).coerceIn(0f, 1f),
+                    (change.position.y / size.height).coerceIn(0f, 1f),
+                )
+                change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
+            }
+        }
+    }
+}

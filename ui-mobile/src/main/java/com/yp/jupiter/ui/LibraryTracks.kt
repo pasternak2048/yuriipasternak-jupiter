@@ -1,0 +1,175 @@
+package com.yp.jupiter.ui
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.*
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.*
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.yp.jupiter.core.PlaybackCommand
+import com.yp.jupiter.core.Track
+import kotlin.math.sin
+
+@Composable
+internal fun LibraryTracks(
+    model: MobileModel,
+    tracks: List<Track>,
+    title: String?,
+    compact: Boolean,
+    folders: List<Group> = emptyList(),
+    onFolder: (String) -> Unit = {},
+    folderQueue: List<Track>? = null,
+) {
+    val list = rememberLazyListState()
+    val labels = remember(tracks, folders) {
+        buildList {
+            add("")
+            folders.forEach { add(it.name) }
+            tracks.forEach { add(it.title) }
+        }
+    }
+    var selectedIds by rememberSaveable { mutableStateOf(longArrayOf()) }
+    val ids = remember(selectedIds) { selectedIds.toSet() }
+    // Preserve the visible order (including filename order in folders), not the order of taps.
+    val selection = remember(tracks, ids) {
+        if (ids.isEmpty()) emptyList() else tracks.filter { it.id.value in ids && it.available }
+    }
+    val selecting = selection.isNotEmpty()
+    fun clear() { selectedIds = longArrayOf() }
+    fun toggle(id: Long) {
+        selectedIds = (if (id in ids) ids - id else ids + id).toLongArray()
+    }
+    BackHandler(selecting) { clear() }
+    val playback = model.playback.state.collectAsStateWithLifecycle()
+    val current by remember(playback) { derivedStateOf { playback.value.track?.id } }
+    val playing by remember(playback) { derivedStateOf { playback.value.playing } }
+    var menu by rememberSaveable { mutableStateOf<Long?>(null) }
+    val wide = LocalWideLayout.current
+    val colors = MaterialTheme.colorScheme
+    Column(Modifier.fillMaxWidth()) {
+        if (selecting) {
+            Row(
+                Modifier.fillMaxWidth().background(colors.surfaceContainer, MaterialTheme.shapes.small),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                ActionIcon(JupiterIcons.X, stringResource(R.string.cancel)) { clear() }
+                Text(stringResource(R.string.tracks_selected, selection.size), Modifier.weight(1f))
+                ActionIcon(JupiterIcons.Play, stringResource(R.string.play_selected)) {
+                    model.play(selection)
+                    clear()
+                }
+                ActionIcon(JupiterIcons.Plus, stringResource(R.string.append_selected)) {
+                    selection.forEach { model.playback.send(PlaybackCommand.Enqueue(it.id, next = false)) }
+                    clear()
+                }
+            }
+        }
+        FastScroll(list, labels) {
+            LazyColumn(Modifier.fillMaxWidth(), state = list, contentPadding = PaddingValues(bottom = 18.dp)) {
+                item(key = "header") {
+                    if (!selecting) Row(
+                        Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            if (!title.isNullOrBlank()) Text(
+                                title, Modifier.semantics { heading() }, maxLines = 2,
+                                overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleMedium,
+                            )
+                            if (tracks.isNotEmpty()) Text(
+                                trackCount(tracks.size), color = colors.onSurfaceVariant,
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                        }
+                        if (tracks.isNotEmpty()) {
+                            ActionIcon(JupiterIcons.Play, stringResource(R.string.library_play_all)) { model.play(tracks) }
+                            ActionIcon(JupiterIcons.Shuffle, stringResource(R.string.shuffle_all)) {
+                                model.play(tracks, shuffled = true)
+                            }
+                        }
+                    }
+                }
+                items(folders, key = { it.key }) { folder ->
+                    GroupRow(folder, Category.Folders) { clear(); onFolder(folder.key) }
+                }
+                itemsIndexed(tracks, key = { _, track -> track.id.value }) { index, track ->
+                    val id = track.id.value
+                    val checked = id in ids
+                    val active = current == track.id
+                    Row(
+                        Modifier.fillMaxWidth().focusOutline()
+                            .then(if (checked) Modifier.background(colors.primary.copy(alpha = .14f), MaterialTheme.shapes.small) else Modifier)
+                            .semantics { if (selecting) selected = checked }
+                            .combinedClickable(
+                                enabled = track.available, role = Role.Button,
+                                onLongClickLabel = stringResource(R.string.select_track),
+                                onLongClick = { toggle(id) },
+                                onClickLabel = if (selecting) null else stringResource(R.string.play),
+                                onClick = {
+                                    when {
+                                        selecting -> toggle(id)
+                                        folderQueue != null -> model.play(folderQueue, folderQueue.indexOf(track))
+                                        else -> model.play(tracks, index)
+                                    }
+                                },
+                            ).padding(vertical = if (wide) 6.dp else 11.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 12.dp),
+                    ) {
+                        Artwork(model.catalog, track, Modifier.size(48.dp), thumbnail = true)
+                        TrackText(track.title, track.artistLabel(), Modifier.weight(1f), active = active && !checked)
+                        if (wide && !compact) {
+                            Text(track.album, Modifier.weight(.68f), maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                            if (track.durationMs > 0) Text(timeLabel(track.durationMs),
+                                color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                        }
+                        if (selecting) {
+                            Checkbox(checked, onCheckedChange = null, modifier = Modifier.padding(horizontal = 8.dp))
+                        } else {
+                            if (active && playing) PlayingBars()
+                            ActionIcon(JupiterIcons.EllipsisVertical, stringResource(R.string.track_actions, track.title)) {
+                                menu = id
+                            }
+                        }
+                    }
+                    HorizontalDivider(color = colors.outline)
+                }
+            }
+        }
+    }
+    menu?.let { id -> tracks.firstOrNull { it.id.value == id }?.let { TrackActions(model, it) { menu = null } } }
+}
+
+@Composable
+internal fun PlayingBars(playing: Boolean = true) {
+    val color = MaterialTheme.colorScheme.primary
+    val description = stringResource(if (playing) R.string.playing else R.string.queue_paused)
+    val phase = if (playing) {
+        rememberInfiniteTransition(label = "Playing").animateFloat(
+            0f, 6.2831855f, infiniteRepeatable(tween(980, easing = LinearEasing)), label = "Bar phase",
+        )
+    } else null
+    Canvas(Modifier.size(16.dp).semantics { stateDescription = description }) {
+        repeat(3) { i ->
+            val x = size.width * (i + 1) / 4f
+            val height = size.height * (.28f + .14f * sin((phase?.value ?: 0f) + i * 2f))
+            drawLine(color, Offset(x, center.y - height), Offset(x, center.y + height), 2.dp.toPx(), StrokeCap.Round)
+        }
+    }
+}

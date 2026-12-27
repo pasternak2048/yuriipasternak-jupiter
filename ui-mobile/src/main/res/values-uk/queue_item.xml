@@ -1,0 +1,8 @@
+<resources>
+    <string name="queue_handle">Змінити порядок або керувати треком %1$s</string>
+    <string name="queue_move_down">Перемістити вниз %1$s</string>
+    <string name="queue_up_label">Перемістити вгору</string>
+    <string name="queue_down_label">Перемістити вниз</string>
+    <string name="queue_remove_label">Вилучити з черги</string>
+    <string name="queue_paused">На паузі</string>
+</resources>

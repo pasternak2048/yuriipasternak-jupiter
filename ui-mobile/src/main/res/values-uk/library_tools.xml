@@ -1,0 +1,9 @@
+<resources>
+    <string name="library_search">Пошук у бібліотеці</string>
+    <string name="library_sort">Сортувати за</string>
+    <string name="library_sort_name">За назвою (А–Я)</string>
+    <string name="library_sort_descending">За назвою (Я–А)</string>
+    <string name="library_sort_newest">Спочатку найновіші</string>
+    <string name="library_sort_count">Найбільше треків</string>
+    <string name="library_sort_longest">Спочатку найдовші</string>
+</resources>

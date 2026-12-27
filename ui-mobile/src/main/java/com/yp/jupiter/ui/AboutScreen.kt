@@ -1,13 +1,21 @@
 package com.yp.jupiter.ui
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.os.Build
+import android.widget.Toast
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -24,62 +32,138 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 private const val repository = "github.com/pasternak2048/yuriipasternak-jupiter"
 
 @Composable
 internal fun AboutScreen() {
-    val context = LocalContext.current
-    val links = LocalUriHandler.current
-    val colors = MaterialTheme.colorScheme
-    val version = remember(context) {
-        context.packageManager.getPackageInfo(context.packageName, 0).versionName
-    }
-    var showAddress by remember { mutableStateOf(false) }
-    Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 20.dp)) {
-        Column(Modifier.fillMaxWidth().padding(vertical = 20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Planet()
-            Text("Jupiter", fontSize = 30.sp, lineHeight = 38.sp, fontWeight = FontWeight.Bold)
-            if (!version.isNullOrBlank()) {
-                Text(stringResource(R.string.about_version, version), color = colors.onSurfaceVariant)
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val split = maxWidth >= 540.dp && maxWidth > maxHeight
+        if (split) {
+            Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+                Column(Modifier.weight(.38f).fillMaxHeight().verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.Center) {
+                    Brand(if (this@BoxWithConstraints.maxHeight < 250.dp) 88.dp else 126.dp)
+                }
+                Column(Modifier.weight(.62f).verticalScroll(rememberScrollState())) {
+                    ProjectInfo()
+                }
             }
-            Text(stringResource(R.string.about_description), Modifier.padding(16.dp), textAlign = TextAlign.Center)
-        }
-        Column(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).background(colors.surfaceContainer)) {
-            Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(stringResource(R.string.about_author), color = colors.onSurfaceVariant)
-                Text("Yurii Pasternak", fontWeight = FontWeight.Bold)
-            }
-            HorizontalDivider(color = colors.outline)
-            Row(
-                Modifier.fillMaxWidth().clickable(role = Role.Button) {
-                    try { links.openUri("https://$repository") }
-                    catch (_: IllegalArgumentException) { showAddress = true }
-                }.padding(16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(stringResource(R.string.about_github), Modifier.weight(1f), color = colors.primary, fontWeight = FontWeight.Bold)
-                Icon(JupiterIcons.ChevronRight, null, tint = colors.primary)
-            }
-            if (showAddress) androidx.compose.foundation.text.selection.SelectionContainer {
-                Text(repository, Modifier.padding(16.dp))
+        } else {
+            Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
+                Brand(if (this@BoxWithConstraints.maxHeight < 350.dp) 78.dp else 132.dp)
+                ProjectInfo()
             }
         }
-        Text(stringResource(R.string.about_privacy), Modifier.padding(top = 20.dp),
-            style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
     }
 }
 
 @Composable
-private fun Planet() {
+private fun Brand(edge: Dp) {
+    val context = LocalContext.current
     val colors = MaterialTheme.colorScheme
-    Canvas(Modifier.size(108.dp)) {
+    val info = remember(context) { context.packageManager.getPackageInfo(context.packageName, 0) }
+    val version = info.versionName ?: info.longVersionCode.toString()
+    val label = stringResource(R.string.about_version, version)
+    val copy = stringResource(R.string.about_copy)
+    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+        Planet(edge)
+        Text("Jupiter", fontSize = 30.sp, lineHeight = 38.sp, fontWeight = FontWeight.Bold)
+        Text(
+            label,
+            modifier = Modifier.focusOutline().clip(MaterialTheme.shapes.small)
+                .clickable(role = Role.Button, onClickLabel = copy) {
+                    context.getSystemService(ClipboardManager::class.java).setPrimaryClip(
+                        ClipData.newPlainText("Jupiter", "Jupiter $version (${info.longVersionCode})")
+                    )
+                    if (Build.VERSION.SDK_INT < 33) {
+                        Toast.makeText(context, R.string.about_copied, Toast.LENGTH_SHORT).show()
+                    }
+                }.heightIn(min = 48.dp).wrapContentHeight().padding(horizontal = 12.dp),
+            color = colors.primary, style = MaterialTheme.typography.labelLarge,
+        )
+        Text(stringResource(R.string.about_description), Modifier.padding(bottom = 18.dp),
+            color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
+    }
+}
+
+@Composable
+private fun ProjectInfo() {
+    val colors = MaterialTheme.colorScheme
+    val links = LocalUriHandler.current
+    var address by remember { mutableStateOf<String?>(null) }
+    var licenses by rememberSaveable { mutableStateOf(false) }
+    fun open(path: String) {
+        val url = "https://$repository$path"
+        try { links.openUri(url) }
+        catch (_: IllegalArgumentException) { address = url }
+    }
+    Column(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).background(colors.surfaceContainer)) {
+        Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 16.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(stringResource(R.string.about_author), Modifier.weight(1f), color = colors.onSurfaceVariant)
+            Text("Yurii Pasternak", fontWeight = FontWeight.Bold)
+        }
+        ProjectLink(stringResource(R.string.about_github), external = true) { open("") }
+        ProjectLink(stringResource(R.string.about_news), external = true) { open("/releases") }
+        ProjectLink(stringResource(R.string.about_licenses), external = false) { licenses = true }
+        address?.let { url -> SelectionContainer { Text(url, Modifier.padding(16.dp)) } }
+    }
+    Text(stringResource(R.string.about_offline), Modifier.padding(top = 18.dp),
+        style = MaterialTheme.typography.titleSmall)
+    Text(stringResource(R.string.about_privacy), Modifier.padding(top = 6.dp, bottom = 16.dp),
+        style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+    if (licenses) Notices { licenses = false }
+}
+
+@Composable
+private fun ProjectLink(title: String, external: Boolean, onClick: () -> Unit) {
+    HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outline)
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 48.dp).focusOutline()
+            .clickable(role = Role.Button, onClick = onClick,
+                onClickLabel = if (external) stringResource(R.string.about_external) else null)
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(title, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
+        if (external) Text("↗", color = MaterialTheme.colorScheme.primary, fontSize = 20.sp)
+        else Icon(JupiterIcons.ChevronRight, null, tint = MaterialTheme.colorScheme.primary)
+    }
+}
+
+@Composable
+private fun Notices(close: () -> Unit) {
+    val assets = LocalContext.current.assets
+    val text by produceState("", assets) {
+        value = withContext(Dispatchers.IO) {
+            fun read(name: String) = assets.open("licenses/$name.txt").bufferedReader().use { it.readText().trim() }
+            "Lucide 0.456.0\n\n" + read("lucide-0.456.0") +
+                "\n\nAndroidX (Compose, Room, Media3), Hilt, Kotlin, kotlinx.coroutines\n\n" + read("apache-2.0")
+        }
+    }
+    ThemedDialog(stringResource(R.string.about_licenses), close) {
+        Text(text, Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
+            style = MaterialTheme.typography.bodySmall)
+        TextButton(onClick = close, modifier = Modifier.align(Alignment.End)) { Text(stringResource(R.string.close)) }
+    }
+}
+
+@Composable
+private fun Planet(edge: Dp) {
+    val colors = MaterialTheme.colorScheme
+    val tilt = remember { Animatable(-36f) }
+    LaunchedEffect(tilt) { tilt.animateTo(-20f, tween(720)) }
+    Canvas(Modifier.size(edge)) {
         val r = size.width * 0.286f
         val accent = colors.primaryContainer
         fun orbit(front: Boolean) {
-            rotate(-20f) {
+            rotate(tilt.value) {
                 drawArc(colors.primary, if (front) 0f else 180f, 180f, false,
                     topLeft = center - Offset(1.57f * r, .675f * r),
                     size = Size(3.14f * r, 1.35f * r),
@@ -87,6 +171,8 @@ private fun Planet() {
                 if (front) drawCircle(colors.primary, .086f * r, center + Offset(1.31f * r, -.375f * r))
             }
         }
+        drawCircle(Brush.radialGradient(listOf(colors.primary.copy(alpha = .16f),
+            colors.primary.copy(alpha = 0f)), center, size.width / 2))
         orbit(false)
         drawCircle(accent.copy(alpha = 0.09f), r * 1.22f)
         drawCircle(accent, r)

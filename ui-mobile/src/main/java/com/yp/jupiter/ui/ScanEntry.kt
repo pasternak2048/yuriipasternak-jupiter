@@ -169,7 +169,10 @@ internal fun ScanScreen(model: MobileModel, onLibrary: () -> Unit) {
             LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(bottom = 12.dp)) {
                 item { controls() }
             }
-            Column(Modifier.weight(1f)) { sources() }
+            Column(Modifier.weight(1f)) {
+                Caption(librarySummary(model))
+                sources()
+            }
         }
     } else {
         sources()

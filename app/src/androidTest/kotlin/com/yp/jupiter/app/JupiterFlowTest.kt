@@ -9,6 +9,7 @@ import android.content.pm.PackageManager
 import android.provider.DocumentsContract
 import android.view.WindowManager
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -44,10 +45,20 @@ class JupiterFlowTest {
         assertFalse(context.playback.state.value.playing)
     }
 
+    @Test fun aboutDisplaysInstalledVersion() {
+        val app = compose.activity
+        assumeTrue(app.packageName.endsWith(".instrumented"))
+        val version = app.packageManager.getPackageInfo(app.packageName, 0).versionName
+        compose.onNodeWithContentDescription(app.getString(com.yp.jupiter.ui.R.string.settings)).performClick()
+        compose.onNodeWithText(app.getString(com.yp.jupiter.ui.R.string.about)).performScrollTo().performClick()
+        compose.onNodeWithText(app.getString(com.yp.jupiter.ui.R.string.about_version, version))
+            .performScrollTo().assertIsDisplayed()
+    }
+
     @Test fun switchLanguageInSettings() {
         org.junit.Assume.assumeTrue(compose.activity.packageName.endsWith(".instrumented"))
         compose.onNodeWithContentDescription(compose.activity.getString(com.yp.jupiter.ui.R.string.settings)).performClick()
-        compose.onNodeWithText(compose.activity.getString(com.yp.jupiter.ui.R.string.appearance)).performScrollTo().performClick()
+        compose.onNodeWithText(compose.activity.getString(com.yp.jupiter.ui.R.string.language)).performScrollTo().performClick()
         fun choose(option: String, title: String) {
             compose.onNodeWithText(option).performScrollTo().performClick()
             compose.waitUntil(10_000) { compose.onAllNodesWithText(title).fetchSemanticsNodes().isNotEmpty() }

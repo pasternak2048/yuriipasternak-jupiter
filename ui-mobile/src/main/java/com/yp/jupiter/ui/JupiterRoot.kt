@@ -83,6 +83,7 @@ private enum class Entry(@StringRes val title: Int) {
     Settings(R.string.settings),
     PlaybackOptions(R.string.playback_settings),
     Appearance(R.string.appearance),
+    Language(R.string.language),
     About(R.string.about),
     Scan(R.string.scan),
     Player(R.string.playing),
@@ -95,7 +96,9 @@ private enum class Entry(@StringRes val title: Int) {
 @Composable
 fun JupiterRoot(model: MobileModel) {
     val settings by model.settings.collectAsStateWithLifecycle()
-    val dark = !settings.lightTheme
+    val followSystem = rememberSystemTheme()
+    val dark = if (followSystem.value) androidx.compose.foundation.isSystemInDarkTheme() else !settings.lightTheme
+    RememberScanTime(model)
     val window = LocalActivity.current?.window
     SideEffect {
         if (window != null) {
@@ -107,7 +110,7 @@ fun JupiterRoot(model: MobileModel) {
     }
     JupiterTheme(dark = dark, accent = Color(settings.accent)) {
         Surface(modifier = Modifier.fillMaxSize()) {
-            JupiterNavigation(model)
+            CompositionLocalProvider(LocalSystemTheme provides followSystem) { JupiterNavigation(model) }
             RecoveryDialog(model)
         }
     }
@@ -127,7 +130,7 @@ private fun JupiterNavigation(model: MobileModel) {
         Tab.Search -> null
     }
     val entry = overlay ?: detail
-    var scanFromSettings by rememberSaveable { mutableStateOf(false) }
+    var settingsOrigin by rememberSaveable { mutableStateOf<Entry?>(null) }
     var category by rememberSaveable { mutableStateOf(Category.Artists) }
     var groupKey by rememberSaveable { mutableStateOf("") }
     var shelf by rememberSaveable { mutableStateOf(Shelf.Added) }
@@ -159,10 +162,10 @@ private fun JupiterNavigation(model: MobileModel) {
                 else details = details - tab
             }
             Entry.Shelf, Entry.Playlist -> details = details - tab
-            Entry.Scan -> overlay = if (scanFromSettings) Entry.Settings else null
+            Entry.Scan, Entry.About -> overlay = settingsOrigin
             Entry.Queue -> overlay = if (model.playback.state.value.track == null) playerOrigin else Entry.Player
             Entry.Player -> overlay = playerOrigin
-            Entry.About, Entry.PlaybackOptions, Entry.Appearance -> overlay = Entry.Settings
+            Entry.PlaybackOptions, Entry.Appearance, Entry.Language -> overlay = Entry.Settings
             null -> goTo(Tab.ForYou)
             else -> overlay = null
         }
@@ -173,7 +176,7 @@ private fun JupiterNavigation(model: MobileModel) {
         overlay = Entry.Player
     }
     fun openScan() {
-        scanFromSettings = entry == Entry.Settings || entry == Entry.PlaybackOptions || entry == Entry.Appearance
+        settingsOrigin = null
         overlay = Entry.Scan
     }
     BackHandler(enabled = entry != null || tab != Tab.ForYou) { back() }
@@ -182,22 +185,27 @@ private fun JupiterNavigation(model: MobileModel) {
     }
     NavigationFrame(fullScreen, selected, ::goTo) { width ->
         val wide = LocalWideLayout.current
-        val options = entry == Entry.Settings || entry == Entry.Appearance || entry == Entry.PlaybackOptions
+        val options = entry == Entry.Settings || entry == Entry.Appearance || entry == Entry.PlaybackOptions || entry == Entry.Language
         val title = stringResource(if (wide && options) R.string.settings else entry?.title ?: tab.title)
         val searching = entry == null && tab == Tab.Search && hasMusic
-        Header(
+        val home = tab == Tab.ForYou && entry == null && hasMusic
+        val browsing = tab == Tab.Library && overlay == null && hasMusic
+        if (!browsing) Header(
             title = title,
             onBack = if (entry != null || searching) ::back else null,
-            onSettings = if (options || entry == Entry.About) null else ({
+            onSettings = if (options || entry == Entry.About || entry == Entry.Queue) null else ({
                 acknowledgeScan()
                 overlay = Entry.Settings
             }),
             onQueue = if (entry == Entry.Player) ({ overlay = Entry.Queue }) else null,
             search = if (searching) model else null,
-        )
+        ) {
+            if (entry == Entry.Queue) QueueTools(model)
+            if (wide && options) Box(Modifier.width(234.dp).padding(end = 12.dp)) { VisualizationSwitch(model) }
+        }
         // Only the incoming page is composed. Outgoing pages cannot keep focus,
         // run playback effects or compete for the same saved scroll state.
-        val destination = entry?.name ?: tab.name
+        val destination = if (browsing) Tab.Library.name else entry?.name ?: tab.name
         val openingPlayer = entry == Entry.Player
         val entrance = remember(destination) { Animatable(0f) }
         LaunchedEffect(entrance) {
@@ -213,24 +221,39 @@ private fun JupiterNavigation(model: MobileModel) {
                 }
                 .fillMaxWidth()
                 .semantics { paneTitle = title }
-                .padding(horizontal = 20.dp),
+                .padding(horizontal = if (browsing || home) 0.dp else 20.dp),
         ) {
             val page = entry
             screens.SaveableStateProvider(destination) {
-                when (page) {
-                    Entry.Settings, Entry.PlaybackOptions, Entry.Appearance -> {
+                if (browsing) {
+                    LibraryScreen(
+                        model, library, category, groupKey.takeIf { page == Entry.Group },
+                        onSelect = { category = it; details = details - Tab.Library },
+                        onGroup = {
+                            groupKey = it
+                            if (Tab.Library !in details) details = details + Tab.Library
+                        },
+                        onBack = ::back, onSettings = { overlay = Entry.Settings },
+                    )
+                } else when (page) {
+                    Entry.Settings, Entry.PlaybackOptions, Entry.Appearance, Entry.Language -> {
                         val overview: @Composable () -> Unit = {
                             SettingsScreen(
                                 model,
                                 onPlayback = { overlay = if (wide) Entry.Settings else Entry.PlaybackOptions },
                                 onAppearance = { overlay = Entry.Appearance },
-                                onOpenScan = ::openScan,
-                                onAbout = { overlay = Entry.About },
-                                appearanceSelected = page == Entry.Appearance,
+                                onLanguage = { overlay = Entry.Language },
+                                onOpenScan = { settingsOrigin = page; overlay = Entry.Scan },
+                                onAbout = { settingsOrigin = page; overlay = Entry.About },
+                                selected = page.title,
                             )
                         }
                         val detail: @Composable () -> Unit = {
-                            if (page == Entry.Appearance) AppearanceSettings(model) else PlaybackSettings(model)
+                            when (page) {
+                                Entry.Appearance -> AppearanceSettings(model)
+                                Entry.Language -> SettingsCard { LanguagePicker() }
+                                else -> PlaybackSettings(model)
+                            }
                         }
                         if (wide) {
                             Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(18.dp)) {
@@ -247,9 +270,7 @@ private fun JupiterNavigation(model: MobileModel) {
                     Entry.Scan -> ScanScreen(model) { goTo(Tab.Library) }
                     Entry.Player -> PlayerScreen(model, ::back)
                     Entry.Queue -> QueueScreen(model, library, ::back)
-                    Entry.Group -> rememberSaveableStateHolder().SaveableStateProvider(groupKey) {
-                        GroupScreen(model, library, category, groupKey) { groupKey = it }
-                    }
+                    Entry.Group -> EmptyLibrary(denied, ::openScan)
                     Entry.Shelf -> ShelfScreen(model, shelf, albumId)
                     Entry.Playlist -> PlaylistScreen(model, library, playlistId)
                     null -> when {
@@ -267,17 +288,14 @@ private fun JupiterNavigation(model: MobileModel) {
                             albumId = album
                             details = details + tab
                         }
-                        tab == Tab.Library -> LibraryScreen(model, library, category, { category = it }) {
-                            screens.removeState(Entry.Group.name)
-                            groupKey = it
-                            details = details + tab
-                        }
                         else -> SearchScreen(model)
                     }
                 }
             }
         }
-        if (!fullScreen && hasMusic && (entry != null || tab != Tab.ForYou)) {
+        if (entry == Entry.Queue && !wide) {
+            MiniPlayer(model, width >= 360.dp, ::back)
+        } else if (!fullScreen && hasMusic && !home) {
             MiniPlayer(model, width >= 360.dp, ::openPlayer)
         }
     }
@@ -361,12 +379,13 @@ internal fun ActionIcon(
 }
 
 @Composable
-private fun Header(
+internal fun Header(
     title: String,
     onBack: (() -> Unit)?,
     onSettings: (() -> Unit)?,
     onQueue: (() -> Unit)?,
     search: MobileModel?,
+    tools: @Composable () -> Unit = {},
 ) {
     val wide = LocalWideLayout.current
     Row(
@@ -381,8 +400,9 @@ private fun Header(
         } else {
             Text(title, Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
         }
+        tools()
         if (onQueue != null) ActionIcon(JupiterIcons.ListIcon, stringResource(R.string.queue), onClick = onQueue)
-        if (onSettings != null) ActionIcon(JupiterIcons.EllipsisVertical, stringResource(R.string.settings), onClick = onSettings)
+        if (onSettings != null) ActionIcon(JupiterIcons.Settings, stringResource(R.string.settings), onClick = onSettings)
     }
 }
 

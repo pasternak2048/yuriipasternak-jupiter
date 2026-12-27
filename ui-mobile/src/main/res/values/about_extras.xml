@@ -1,0 +1,8 @@
+<resources>
+    <string name="about_copy">Copy version and build number</string>
+    <string name="about_copied">Build information copied</string>
+    <string name="about_news">What\'s new</string>
+    <string name="about_licenses">Open-source licenses</string>
+    <string name="about_offline">Offline by design</string>
+    <string name="about_external">Open in browser</string>
+</resources>

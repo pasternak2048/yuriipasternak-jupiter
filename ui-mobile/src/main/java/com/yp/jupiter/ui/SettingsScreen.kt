@@ -5,18 +5,12 @@ import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -24,7 +18,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.edit
+import com.yp.jupiter.core.ScanState
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.withContext
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.text.font.FontWeight
@@ -33,60 +32,119 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlin.math.roundToInt
 
-private val swatches = listOf(0x43e879, 0x4285ff, 0xa17aff, 0xed64bc, 0xff9055, 0xffd05b, 0x42d5df)
-    .map { it or 0xff000000.toInt() }
+internal val LocalSystemTheme = staticCompositionLocalOf<MutableState<Boolean>> { error("Missing theme preference") }
+
+@Composable
+internal fun rememberSystemTheme(): MutableState<Boolean> {
+    val prefs = LocalContext.current.getSharedPreferences("display", 0)
+    val state = remember(prefs) { mutableStateOf(prefs.getBoolean("followSystem", false)) }
+    val follow = state.value
+    LaunchedEffect(follow) { prefs.edit { putBoolean("followSystem", follow) } }
+    return state
+}
+
+// A replayed terminal state on rotation must not become a new scan.
+@Composable
+internal fun RememberScanTime(model: MobileModel) {
+    val prefs = LocalContext.current.getSharedPreferences("library_scan", 0)
+    LaunchedEffect(model.indexer) {
+        model.indexer.state.drop(1).collect { status ->
+            if (status is ScanState.Complete) prefs.edit { putLong("completed", System.currentTimeMillis()) }
+        }
+    }
+}
+
+@Composable
+internal fun librarySummary(model: MobileModel): String {
+    val library by model.library.collectAsStateWithLifecycle()
+    val folders by produceState<Int?>(null, library) {
+        value = withContext(Dispatchers.Default) { library.tracks.mapTo(mutableSetOf()) { it.folder }.size }
+    }
+    val status by model.indexer.state.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val last = remember(status) { context.getSharedPreferences("library_scan", 0).getLong("completed", 0) }
+    val count = folders ?: return stringResource(R.string.scan_summary)
+    val summary = trackCount(library.tracks.size) + " · " +
+        androidx.compose.ui.res.pluralStringResource(R.plurals.music_folders, count, count)
+    if (last == 0L) return summary
+    val date = android.text.format.DateUtils.formatDateTime(context, last,
+        android.text.format.DateUtils.FORMAT_SHOW_DATE or android.text.format.DateUtils.FORMAT_SHOW_TIME)
+    return summary + "\n" + stringResource(R.string.last_scan, date)
+}
 
 @Composable
 internal fun SettingsScreen(
     model: MobileModel,
     onPlayback: () -> Unit,
     onAppearance: () -> Unit,
+    onLanguage: () -> Unit,
     onOpenScan: () -> Unit,
     onAbout: () -> Unit,
-    appearanceSelected: Boolean,
+    selected: Int,
 ) {
     val settings by model.settings.collectAsStateWithLifecycle()
-    if (LocalWideLayout.current) {
-        SettingsCard {
-            SettingsLink(stringResource(R.string.playback_settings), null, JupiterIcons.Music, onPlayback, !appearanceSelected)
-            SettingsLink(stringResource(R.string.appearance), null, JupiterIcons.Palette, onAppearance, appearanceSelected)
-            SettingSwitch(stringResource(R.string.visualization), null, settings.visualizationEnabled) { enabled ->
-                model.update { it.copy(visualizationEnabled = enabled) }
-            }
-            SettingsLink(stringResource(R.string.scan_library), null, JupiterIcons.Folder, onOpenScan)
-            SettingsLink(stringResource(R.string.about), null, JupiterIcons.Info, onAbout)
-        }
-        return
-    }
+    val wide = LocalWideLayout.current
     val transitions = settings.transitions
     val playback = when {
-        transitions.crossfade -> stringResource(R.string.crossfade) + " \u00b7 " + stringResource(R.string.seconds, transitions.seconds)
+        transitions.crossfade -> stringResource(R.string.crossfade) + " · " + stringResource(R.string.seconds, transitions.seconds)
         transitions.gapless -> stringResource(R.string.gapless)
         else -> stringResource(R.string.standard_playback)
     }
-    val theme = stringResource(if (settings.lightTheme) R.string.light else R.string.dark)
-    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        SettingsCard {
-            SettingsLink(stringResource(R.string.playback_settings), playback, JupiterIcons.Music, onPlayback)
-            Separator()
-            SettingSwitch(
-                stringResource(R.string.visualization), stringResource(R.string.visualization_hint),
-                settings.visualizationEnabled, JupiterIcons.Spectrum,
-            ) { enabled -> model.update { it.copy(visualizationEnabled = enabled) } }
+    val theme = stringResource(when {
+        LocalSystemTheme.current.value -> R.string.theme_system
+        settings.lightTheme -> R.string.light
+        else -> R.string.dark
+    })
+    val context = LocalContext.current
+    val version = remember(context) { context.packageManager.getPackageInfo(context.packageName, 0).versionName }
+    val appearance = selected == R.string.appearance
+    val language = selected == R.string.language
+    val links: @Composable () -> Unit = {
+        SettingsGroup {
+            SettingsLink(stringResource(R.string.playback_settings), playback.takeUnless { wide },
+                JupiterIcons.Music, onPlayback, wide && !appearance && !language)
+            if (!wide) {
+                Separator()
+                VisualizationSwitch(model)
+            }
         }
-        SettingsCard {
-            SettingsLink(stringResource(R.string.appearance), "$theme \u00b7 ${languageSummary()}", JupiterIcons.Palette, onAppearance)
-            Separator()
-            SettingsLink(stringResource(R.string.scan_library), stringResource(R.string.scan_summary), JupiterIcons.Folder, onOpenScan)
+        SettingsGroup {
+            SettingsLink(stringResource(R.string.appearance), theme.takeUnless { wide }, JupiterIcons.Palette,
+                onAppearance, wide && appearance, Color(settings.accent))
+            if (!wide) Separator()
+            SettingsLink(stringResource(R.string.language), languageSummary().takeUnless { wide },
+                JupiterIcons.Languages, onLanguage, wide && language)
         }
-        SettingsCard {
-            SettingsLink(stringResource(R.string.about), null, JupiterIcons.Info, onAbout)
+        SettingsGroup {
+            SettingsLink(stringResource(R.string.scan_library), if (wide) null else librarySummary(model),
+                JupiterIcons.Folder, onOpenScan)
+        }
+        SettingsGroup {
+            SettingsLink(stringResource(R.string.about), version?.takeUnless { wide }?.let {
+                stringResource(R.string.about_version, it)
+            }, JupiterIcons.Info, onAbout)
         }
     }
+    if (wide) SettingsCard { links() }
+    else Column(verticalArrangement = Arrangement.spacedBy(14.dp)) { links() }
 }
 
 @Composable
-private fun SettingsLink(title: String, summary: String?, icon: ImageVector, onClick: () -> Unit, selected: Boolean = false) {
+private fun SettingsGroup(content: @Composable () -> Unit) {
+    if (LocalWideLayout.current) content() else SettingsCard { content() }
+}
+
+@Composable
+internal fun VisualizationSwitch(model: MobileModel) {
+    val settings by model.settings.collectAsStateWithLifecycle()
+    SettingSwitch(
+        stringResource(R.string.visualization), stringResource(R.string.visualization_hint).takeUnless { LocalWideLayout.current },
+        settings.visualizationEnabled, JupiterIcons.Spectrum,
+    ) { enabled -> model.update { it.copy(visualizationEnabled = enabled) } }
+}
+
+@Composable
+private fun SettingsLink(title: String, summary: String?, icon: ImageVector, onClick: () -> Unit, selected: Boolean = false, sample: Color? = null) {
     Row(
         Modifier.fillMaxWidth().heightIn(min = 48.dp).focusOutline()
             .clip(MaterialTheme.shapes.small)
@@ -102,6 +160,7 @@ private fun SettingsLink(title: String, summary: String?, icon: ImageVector, onC
             Label(title)
             if (summary != null) Caption(summary)
         }
+        if (sample != null) Box(Modifier.size(18.dp).background(sample, CircleShape).accentOutline(MaterialTheme.colorScheme))
         if (!LocalWideLayout.current) Icon(JupiterIcons.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
@@ -117,7 +176,7 @@ internal fun PlaybackSettings(model: MobileModel) {
             model.update { it.copy(transitions = it.transitions.copy(crossfade = enabled)) }
         }
         var seconds by remember(transitions.seconds) { mutableIntStateOf(transitions.seconds) }
-        if (transitions.crossfade) Column(Modifier.padding(top = 9.dp)) {
+        if (transitions.crossfade) Column(Modifier.padding(top = 6.dp, start = 12.dp, end = 12.dp)) {
             Row(
                 Modifier.fillMaxWidth().heightIn(min = 42.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -147,7 +206,9 @@ internal fun PlaybackSettings(model: MobileModel) {
                 }
             }
         }
-        Separator()
+    }
+    Spacer(Modifier.height(12.dp))
+    SettingsCard {
         SettingSwitch(
             stringResource(R.string.gapless),
             stringResource(if (transitions.crossfade) R.string.gapless_crossfade_hint else R.string.gapless_hint),
@@ -159,82 +220,26 @@ internal fun PlaybackSettings(model: MobileModel) {
 }
 
 @Composable
-internal fun AppearanceSettings(model: MobileModel) {
-    val settings by model.settings.collectAsStateWithLifecycle()
-    SettingsCard {
-        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Box(Modifier.heightIn(min = 48.dp), contentAlignment = Alignment.CenterStart) {
-                Label(stringResource(R.string.theme))
-            }
-            FlowRow(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                Pill(stringResource(R.string.dark), !settings.lightTheme) { model.update { it.copy(lightTheme = false) } }
-                Pill(stringResource(R.string.light), settings.lightTheme) { model.update { it.copy(lightTheme = true) } }
-            }
-        }
-        Separator()
-        Label(stringResource(R.string.language))
-        LanguagePicker()
-        Separator()
-        Label(stringResource(R.string.accent_color))
-        FlowRow(Modifier.selectableGroup().padding(vertical = 4.dp)) {
-            swatches.forEach { color ->
-                val name = "#" + color.hex()
-                Box(
-                    Modifier.size(48.dp).focusOutline().clip(CircleShape)
-                        .semantics { contentDescription = name }
-                        .selectable(settings.accent == color, role = Role.RadioButton) {
-                            model.update { it.copy(accent = color) }
-                        },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    ColorSample(color)
-                    if (settings.accent == color) {
-                        Icon(JupiterIcons.Check, null, tint = MaterialTheme.colorScheme.onPrimaryContainer)
-                    }
-                }
-            }
-        }
-        Separator()
-        var showCustom by rememberSaveable { mutableStateOf(false) }
-        Row(
-            Modifier.fillMaxWidth().heightIn(min = 48.dp).focusOutline()
-                .clickable(role = Role.Button) { showCustom = true },
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-            Text(stringResource(R.string.custom_color), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-            ColorSample(settings.accent)
-        }
-        if (showCustom) {
-            CustomColor(settings.accent, onDismiss = { showCustom = false }) { color ->
-                model.update { it.copy(accent = color) }
-                showCustom = false
-            }
-        }
-    }
-}
-
-@Composable
-private fun SettingsCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+internal fun SettingsCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     Column(
         Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainer, MaterialTheme.shapes.small)
-            .then(modifier).padding(15.dp),
+            .then(modifier).padding(horizontal = 15.dp, vertical = if (LocalWideLayout.current) 7.dp else 14.dp),
         content = content,
     )
 }
 
 @Composable
-private fun Label(text: String) {
+internal fun Label(text: String) {
     Text(text, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
 }
 
 @Composable
-private fun Caption(text: String) {
+internal fun Caption(text: String) {
     Text(text, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
 }
 
 @Composable
-private fun Separator() {
+internal fun Separator() {
     HorizontalDivider(Modifier.padding(vertical = 12.dp), color = MaterialTheme.colorScheme.outline)
 }
 
@@ -256,57 +261,6 @@ private fun SettingSwitch(title: String, hint: String?, checked: Boolean, icon: 
         }
         Box(Modifier.size(44.dp, 26.dp).background(track, CircleShape).accentOutline(colors, checked).padding(3.dp)) {
             Box(Modifier.offset { IntOffset(offset.roundToPx(), 0) }.size(20.dp).background(if (checked) colors.onPrimaryContainer else Color.White, CircleShape))
-        }
-    }
-}
-
-private fun Int.hex() = (this and 0xffffff).toString(16).padStart(6, '0').uppercase()
-
-internal fun parseColor(text: String): Int? {
-    val hex = text.removePrefix("#")
-    if (hex.length != 6 || hex.any { it.digitToIntOrNull(16) == null }) return null
-    return hex.toIntOrNull(16)?.or(0xff000000.toInt())
-}
-
-@Composable
-private fun ColorSample(color: Int) {
-    val border = if (MaterialTheme.colorScheme.isLight) Color(0x4017202B) else Color(0x55FFFFFF)
-    Box(Modifier.size(34.dp).background(Color(color), CircleShape).border(2.dp, border, CircleShape))
-}
-
-@Composable
-private fun CustomColor(initial: Int, onDismiss: () -> Unit, onApply: (Int) -> Unit) {
-    var input by rememberSaveable { mutableStateOf("#" + initial.hex()) }
-    val chosen = parseColor(input)
-    val color = chosen ?: initial
-    ThemedDialog(stringResource(R.string.custom_color), onDismiss) {
-        Column(Modifier.verticalScroll(rememberScrollState())) {
-            OutlinedTextField(
-                input, { input = it }, Modifier.fillMaxWidth(),
-                label = { Text(stringResource(R.string.hex_color)) },
-                trailingIcon = { ColorSample(color) },
-                singleLine = true, isError = chosen == null,
-            )
-            listOf(R.string.red, R.string.green, R.string.blue).forEachIndexed { index, label ->
-                val shift = 16 - index * 8
-                val channel = (color shr shift) and 255
-                val name = stringResource(label)
-                Label(name)
-                JupiterSlider(
-                    channel.toFloat(), 0f..255f, enabled = true, label = name, description = channel.toString(),
-                    onChange = {
-                        val rgb = (color and (255 shl shift).inv()) or (it.roundToInt() shl shift)
-                        input = "#" + rgb.hex()
-                    },
-                    onFinish = {},
-                )
-            }
-            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
-                TextButton(enabled = chosen != null, onClick = { chosen?.let(onApply) }) {
-                    Text(stringResource(R.string.apply))
-                }
-            }
         }
     }
 }

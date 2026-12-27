@@ -24,6 +24,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -40,6 +43,7 @@ import com.yp.jupiter.core.PlaybackState
 import com.yp.jupiter.core.Track
 import kotlin.math.abs
 import kotlin.math.roundToLong
+import kotlin.math.roundToInt
 
 // Lock direction after touch slop. Vertical artwork drags still belong to the scroll container.
 @Composable
@@ -160,7 +164,9 @@ internal fun PlayerScreen(model: MobileModel, onBack: () -> Unit) {
             val wide = maxWidth >= 560.dp && (maxWidth > maxHeight || maxWidth >= 800.dp)
             if (wide) {
                 val compact = maxHeight < 300.dp
-                val edge = minOf(maxHeight, (maxWidth - 32.dp) * .46f, 440.dp)
+                // Keep the cover clear of the gesture edge without shrinking the transport pane.
+                val inset = (maxHeight * .045f).coerceAtMost(16.dp)
+                val edge = minOf(maxHeight - inset * 2, (maxWidth - 32.dp) * .46f, 440.dp)
                 Row(
                     Modifier.widthIn(max = 960.dp).fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(32.dp, Alignment.CenterHorizontally),
@@ -168,12 +174,21 @@ internal fun PlayerScreen(model: MobileModel, onBack: () -> Unit) {
                 ) {
                     PlayerCover(model, track, edge, onBack, onPalette)
                     Column(
-                        Modifier.widthIn(max = 460.dp).fillMaxWidth().verticalScroll(rememberScrollState()),
+                        Modifier.widthIn(max = 460.dp).fillMaxWidth()
+                            .heightIn(min = if (showSpectrum) 0.dp else edge)
+                            .verticalScroll(rememberScrollState()),
                     ) {
+                        if (!showSpectrum) Spacer(Modifier.weight(.18f))
                         TrackDetails(model, track)
-                        if (showSpectrum) PlayerVisualization(model.playback, state, if (compact) 36.dp else 64.dp, palette)
+                        if (showSpectrum) {
+                            PlayerVisualization(model.playback, state, if (compact) 36.dp else 64.dp, palette)
+                        } else {
+                            Spacer(Modifier.weight(.37f))
+                        }
                         SeekControl(state, model.playback::send)
+                        if (!showSpectrum) Spacer(Modifier.weight(.22f))
                         Transport(state, model.playback::send, compact = compact)
+                        if (!showSpectrum) Spacer(Modifier.weight(.23f))
                     }
                 }
             } else {
@@ -185,13 +200,14 @@ internal fun PlayerScreen(model: MobileModel, onBack: () -> Unit) {
                     Modifier.widthIn(max = 560.dp).fillMaxSize().verticalScroll(scroll).padding(bottom = 8.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    Spacer(Modifier.weight(if (showSpectrum) .48f else 1f))
+                    Spacer(Modifier.weight(if (showSpectrum) .48f else .26f))
                     PlayerCover(model, track, edge, onBack, onPalette) { scroll.value == 0 }
-                    Spacer(Modifier.height(14.dp))
+                    Spacer(Modifier.height(if (showSpectrum) 14.dp else 22.dp))
                     TrackDetails(model, track)
-                    Spacer(Modifier.weight(if (!showSpectrum) .5f else 1f))
+                    Spacer(Modifier.weight(if (showSpectrum) 1f else .52f))
                     if (showSpectrum) PlayerVisualization(model.playback, state, visualHeight, palette)
                     SeekControl(state, model.playback::send)
+                    if (!showSpectrum) Spacer(Modifier.weight(.22f))
                     Transport(state, model.playback::send)
                 }
             }
@@ -215,7 +231,12 @@ private fun PlayerCover(
 @Composable
 private fun TrackDetails(model: MobileModel, track: Track) {
     val favorites by model.favorites.collectAsStateWithLifecycle()
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+    // Keep the cover and transport fixed when the next title wraps. Allow larger fonts to grow.
+    val typography = MaterialTheme.typography
+    val detailsHeight = with(LocalDensity.current) {
+        typography.titleMedium.lineHeight.toDp() * 2 + typography.bodyLarge.lineHeight.toDp() + 6.dp
+    }
+    Row(Modifier.fillMaxWidth().heightIn(min = detailsHeight), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(
                 track.title, style = MaterialTheme.typography.titleMedium, maxLines = 2,
@@ -282,24 +303,47 @@ private fun SeekControl(state: PlaybackState, send: (PlaybackCommand) -> Unit) {
     var dragging by remember(entry) { mutableStateOf<Float?>(null) }
     val position = dragging?.let { (it * duration).roundToLong() } ?: state.positionMs
     val fraction = if (duration > 0L) (position.toFloat() / duration).coerceIn(0f, 1f) else 0f
-    JupiterSlider(
-        value = dragging ?: fraction,
-        range = 0f..1f,
-        enabled = duration > 0 && entry != null,
-        label = stringResource(R.string.seek),
-        description = timeLabel(position),
-        onChange = { dragging = it },
-        onFinish = {
-            val final = dragging
-            if (entry != null && final != null) send(PlaybackCommand.Seek(entry, (final * duration).roundToLong()))
-            dragging = null
-        },
-    )
+    val timeStyle = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum")
+    Box(Modifier.fillMaxWidth()) {
+        JupiterSlider(
+            value = dragging ?: fraction,
+            range = 0f..1f,
+            enabled = duration > 0 && entry != null,
+            label = stringResource(R.string.seek),
+            description = timeLabel(position),
+            onChange = { dragging = it },
+            onFinish = {
+                val final = dragging
+                if (entry != null && final != null) send(PlaybackCommand.Seek(entry, (final * duration).roundToLong()))
+                dragging = null
+            },
+        )
+        dragging?.let { progress ->
+            // Overlay the slider without changing the player's height or intercepting touches.
+            Text(
+                timeLabel(position),
+                modifier = Modifier.matchParentSize().layout { measurable, bounds ->
+                    val bubble = measurable.measure(bounds.copy(minWidth = 0, minHeight = 0))
+                    val radius = SeekThumbSize.toPx() / 2
+                    val center = radius + progress * (bounds.maxWidth - 2 * radius)
+                    val left = (center - bubble.width / 2f).roundToInt().coerceIn(0, bounds.maxWidth - bubble.width)
+                    layout(bounds.maxWidth, bounds.maxHeight) {
+                        bubble.placeRelative(left, bounds.maxHeight / 2 - 16.dp.roundToPx() - bubble.height)
+                    }
+                }.testTag("seek_preview").background(MaterialTheme.colorScheme.inverseSurface, CircleShape)
+                    .padding(horizontal = 12.dp, vertical = 6.dp),
+                color = MaterialTheme.colorScheme.inverseOnSurface,
+                style = timeStyle, fontWeight = FontWeight.SemiBold, maxLines = 1,
+            )
+        }
+    }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        Text(timeLabel(position), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
-        Text(timeLabel(duration), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+        Text(timeLabel(position), color = MaterialTheme.colorScheme.onSurfaceVariant, style = timeStyle)
+        Text(timeLabel(duration), color = MaterialTheme.colorScheme.onSurfaceVariant, style = timeStyle)
     }
 }
+
+private val SeekThumbSize = 16.dp
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -322,7 +366,7 @@ internal fun JupiterSlider(
             contentDescription = label
             stateDescription = description
         },
-        thumb = { Box(Modifier.size(16.dp).background(colors.primary, CircleShape)) },
+        thumb = { Box(Modifier.size(SeekThumbSize).background(colors.primary, CircleShape)) },
         track = {
             Box(Modifier.fillMaxWidth().height(5.dp).background(colors.onSurfaceVariant.copy(alpha = 0.5f), CircleShape)) {
                 Box(Modifier.fillMaxWidth(fraction).fillMaxHeight().background(colors.primary, CircleShape))

@@ -1,0 +1,8 @@
+<resources>
+    <string name="about_copy">Скопіювати версію та номер збірки</string>
+    <string name="about_copied">Дані про збірку скопійовано</string>
+    <string name="about_news">Що нового</string>
+    <string name="about_licenses">Ліцензії відкритого коду</string>
+    <string name="about_offline">Офлайн за задумом</string>
+    <string name="about_external">Відкрити в браузері</string>
+</resources>

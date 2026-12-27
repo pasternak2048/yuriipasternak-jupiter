@@ -1,0 +1,5 @@
+<resources>
+    <string name="theme_system">Системна</string>
+    <string name="appearance_preview">Попередній перегляд</string>
+    <string name="reset_appearance">Відновити вигляд</string>
+</resources>

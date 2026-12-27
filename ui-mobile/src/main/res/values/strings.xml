@@ -105,7 +105,7 @@
     <string name="seconds">%1$d s</string>
     <string name="gapless">Gapless playback</string>
     <string name="gapless_hint">Play tracks without pauses</string>
-    <string name="gapless_crossfade_hint">Crossfade takes priority when enabled.</string>
+    <string name="gapless_crossfade_hint">Crossfade takes priority. Turn it off to use gapless playback.</string>
     <string name="visualization">Visualization</string>
     <string name="appearance">Appearance</string>
     <string name="accent_color">Accent color</string>
@@ -128,4 +128,9 @@
     <string name="standard_playback">Standard playback</string>
     <string name="scan_summary">Music folders and manual scan</string>
     <string name="visualization_hint">Show the music spectrum in the player</string>
+    <string name="last_scan">Last scan · %1$s</string>
+    <plurals name="music_folders">
+        <item quantity="one">%1$d folder</item>
+        <item quantity="other">%1$d folders</item>
+    </plurals>
 </resources>

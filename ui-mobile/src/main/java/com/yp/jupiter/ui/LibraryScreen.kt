@@ -8,8 +8,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -40,8 +38,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yp.jupiter.core.Track
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 
 internal enum class Category(@StringRes val title: Int, @StringRes val fallback: Int) {
     Artists(R.string.artists, R.string.unknown_artist),
@@ -97,47 +93,6 @@ internal fun LibraryView.groupBy(category: Category): List<Group> {
 }
 
 @Composable
-private fun groups(library: LibraryView, category: Category): List<Group> {
-    val groups by produceState(emptyList<Group>(), library, category) {
-        value = withContext(Dispatchers.Default) { library.groupBy(category) }
-    }
-    return groups
-}
-
-@Composable
-internal fun LibraryScreen(
-    model: MobileModel,
-    library: LibraryView,
-    category: Category,
-    onSelect: (Category) -> Unit,
-    onGroup: (String) -> Unit,
-) {
-    Column {
-        Row(
-            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).selectableGroup()
-                .padding(bottom = if (LocalWideLayout.current) 2.dp else 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(7.dp),
-        ) {
-            Category.entries.forEach {
-                Pill(stringResource(it.title), category == it, showCheck = true) { onSelect(it) }
-            }
-        }
-        key(category) {
-            if (category == Category.Tracks) {
-                TrackList(model, library.tracks)
-            } else {
-                val groups = groups(library, category)
-                LazyColumn(Modifier.fillMaxWidth(), contentPadding = PaddingValues(bottom = 18.dp)) {
-                    items(groups, key = { it.key }) { group ->
-                        GroupRow(group, category) { onGroup(group.key) }
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
 internal fun Pill(label: String, selected: Boolean, showCheck: Boolean = false, onSelect: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val panel = if (colors.isLight) colors.surfaceVariant else colors.surfaceContainer
@@ -165,7 +120,7 @@ internal fun Pill(label: String, selected: Boolean, showCheck: Boolean = false, 
 }
 
 @Composable
-private fun GroupRow(group: Group, category: Category, onClick: () -> Unit) {
+internal fun GroupRow(group: Group, category: Category, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     Row(
         Modifier.fillMaxWidth().focusOutline().clickable(role = Role.Button, onClick = onClick)
@@ -184,42 +139,13 @@ private fun GroupRow(group: Group, category: Category, onClick: () -> Unit) {
             modifier = Modifier.size(48.dp).background(colors.surfaceContainer, MaterialTheme.shapes.small).padding(12.dp),
         )
         Column(Modifier.weight(1f)) {
-            Text(group.name.ifBlank { stringResource(category.fallback) }, fontWeight = FontWeight.Bold)
+            Text(group.name.ifBlank { stringResource(category.fallback) }, fontWeight = FontWeight.Bold,
+                maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
             Text(trackCount(group.tracks.size), color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
         }
         Icon(JupiterIcons.ChevronRight, null)
     }
     HorizontalDivider(color = colors.outline)
-}
-
-@Composable
-internal fun GroupScreen(
-    model: MobileModel,
-    library: LibraryView,
-    category: Category,
-    groupKey: String,
-    onFolder: (String) -> Unit,
-) {
-    if (category == Category.Folders) {
-        key(groupKey) {
-            val contents by produceState<FolderContents?>(null, library) {
-                value = withContext(Dispatchers.Default) { library.folderContents(groupKey) }
-            }
-            val folder = contents
-            if (folder != null) TrackList(model, folder.songs, beforeTracks = {
-                items(folder.folders, key = { it.key }) { child ->
-                    GroupRow(child, category) { onFolder(child.key) }
-                }
-            }) {
-                SectionTitle(groupKey.trimEnd('/').ifBlank { stringResource(category.fallback) })
-            }
-        }
-        return
-    }
-    val group = groups(library, category).firstOrNull { it.key == groupKey }
-    if (group != null) TrackList(model, group.tracks) {
-        SectionTitle(group.name.ifBlank { stringResource(category.fallback) })
-    }
 }
 
 @Composable

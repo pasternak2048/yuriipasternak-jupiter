@@ -1,0 +1,8 @@
+<resources>
+    <string name="queue_handle">Reorder or manage %1$s</string>
+    <string name="queue_move_down">Move %1$s down</string>
+    <string name="queue_up_label">Move up</string>
+    <string name="queue_down_label">Move down</string>
+    <string name="queue_remove_label">Remove from queue</string>
+    <string name="queue_paused">Paused</string>
+</resources>

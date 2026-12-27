@@ -14,6 +14,21 @@ import androidx.compose.ui.unit.dp
  */
 internal object JupiterIcons {
     // Additional Lucide list glyph for the queue shortcut.
+    val ListFilter by icon("list-filter", "M2 5h20", "M6 12h12", "M10 19h4")
+    val Settings by icon(
+        "settings",
+        "M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z",
+        circle(12, 12, 3),
+    )
+    val Languages by icon(
+        "languages",
+        "m5 8 6 6",
+        "m4 14 6-6 2-3",
+        "M2 5h12",
+        "M7 2h1",
+        "m22 22-5-10-5 10",
+        "M14 18h6",
+    )
     val ListIcon by icon("list", "M8 6h13", "M8 12h13", "M8 18h13", "M3 6h.01", "M3 12h.01", "M3 18h.01")
     val Spectrum by icon("spectrum", "M3 10v4 M7 6v12 M12 3v18 M17 8v8 M21 10v4")
     val Palette by icon("palette", "M12 2C6 2 2 6 2 12s4 10 10 10c2 0 3-2 2-4s0-3 2-3h2c6 0 5-13-6-13Z", "M7 12h.2 M9 8h.2 M14 7h.2 M18 10h.2")

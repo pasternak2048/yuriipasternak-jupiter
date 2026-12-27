@@ -1,8 +1,9 @@
 package com.yp.jupiter.ui
 
 import androidx.annotation.StringRes
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
@@ -43,15 +44,20 @@ internal fun HomeScreen(
     val list = rememberLazyListState()
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val song = current
-        val split = song != null && maxWidth >= 620.dp && maxHeight >= 248.dp &&
-            maxWidth > maxHeight && LocalDensity.current.fontScale <= 1.25f
+        val contentWidth = maxWidth - 40.dp
+        val split = song != null && contentWidth >= 620.dp && maxHeight >= 248.dp &&
+            contentWidth > maxHeight && LocalDensity.current.fontScale <= 1.25f
         val pastFeature by remember(list) { derivedStateOf { list.firstVisibleItemIndex > 0 } }
-        Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+        Row(Modifier.fillMaxSize().padding(horizontal = if (split) 20.dp else 0.dp),
+            horizontalArrangement = Arrangement.spacedBy(20.dp)) {
             if (split && song != null) {
                 Box(Modifier.weight(.38f).fillMaxHeight()) { HomeFeature(model, song, true, onOpen) }
             }
             Column(Modifier.weight(.62f)) {
-                LazyColumn(Modifier.weight(1f).fillMaxWidth(), state = list, contentPadding = PaddingValues(bottom = 20.dp)) {
+                LazyColumn(
+                    Modifier.weight(1f).fillMaxWidth().padding(horizontal = if (split) 0.dp else 20.dp),
+                    state = list, contentPadding = PaddingValues(bottom = 20.dp),
+                ) {
                     if (!split && song != null) {
                         item("playing") { HomeFeature(model, song, false, onOpen) }
                     } else if (song == null && home.added.isNotEmpty()) {
@@ -108,7 +114,10 @@ internal fun HomeScreen(
                     }
                 }
                 androidx.compose.animation.AnimatedVisibility(
-                    visible = song != null && !split && pastFeature, enter = fadeIn(), exit = fadeOut(),
+                    visible = song != null && !split && pastFeature,
+                    // Move the player and the feed boundary together, with no empty fade-out slot.
+                    enter = expandVertically(tween(200), expandFrom = Alignment.Top),
+                    exit = shrinkVertically(tween(180), shrinkTowards = Alignment.Top),
                 ) { MiniPlayer(model, expanded, onOpen) }
             }
         }

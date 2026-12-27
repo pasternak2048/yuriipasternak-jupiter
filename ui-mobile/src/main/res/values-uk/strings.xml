@@ -105,7 +105,7 @@
     <string name="seconds">%1$d с</string>
     <string name="gapless">Без пауз між треками</string>
     <string name="gapless_hint">Безперервне відтворення</string>
-    <string name="gapless_crossfade_hint">Коли ввімкнено кросфейд, він має пріоритет.</string>
+    <string name="gapless_crossfade_hint">Кросфейд має пріоритет. Вимкніть його, щоб слухати без пауз.</string>
     <string name="visualization">Візуалізація</string>
     <string name="appearance">Оформлення</string>
     <string name="accent_color">Акцентний колір</string>
@@ -130,4 +130,11 @@
     <string name="standard_playback">Звичайне відтворення</string>
     <string name="scan_summary">Папки з музикою та ручне сканування</string>
     <string name="visualization_hint">Показувати спектр музики в плеєрі</string>
+    <string name="last_scan">Останнє сканування · %1$s</string>
+    <plurals name="music_folders">
+        <item quantity="one">%1$d папка</item>
+        <item quantity="few">%1$d папки</item>
+        <item quantity="many">%1$d папок</item>
+        <item quantity="other">%1$d папки</item>
+    </plurals>
 </resources>
