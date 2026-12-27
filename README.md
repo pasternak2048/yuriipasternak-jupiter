@@ -16,7 +16,7 @@
 2. Open **Settings → Scan library**. Grant audio access to scan `Music/` and its subfolders, or choose **Add folder** for other locations.
 3. Tap **Scan library**. When the scan finishes, open **Library → Tracks** or browse **Folders** to play songs in filename order.
 
-Scans run only when you start them. Run another scan after adding, moving or removing files. Recordings and podcasts outside your selected locations stay out of the library.
+Scans run only when you start them. Pull down in **Library** to rescan after adding, moving or removing files. Recordings and podcasts outside your selected locations stay out of the library.
 
 ## Screenshots
 
@@ -29,12 +29,25 @@ Scans run only when you start them. Run another scan after adding, moving or rem
   <img src="docs/screenshots/queue.png" width="24%" alt="Playback queue with the current track highlighted">
 </p>
 
+<details>
+<summary>Albums, artists, white-accent Queue and About</summary>
+
+<p align="center">
+  <img src="docs/screenshots/albums.png" width="24%" alt="Album grid with cover artwork">
+  <img src="docs/screenshots/artists.png" width="24%" alt="Artists with track counts">
+  <img src="docs/screenshots/queue-white.png" width="24%" alt="Light Queue with a contrasting current row and white accent">
+  <img src="docs/screenshots/about.png" width="24%" alt="About Jupiter with version, author and offline license notices">
+</p>
+</details>
+
 ### Landscape
 
 <p align="center">
   <img src="docs/screenshots/home-landscape.png" width="49%" alt="Home with playback on the left and listening history on the right">
   <img src="docs/screenshots/player-landscape.png" width="49%" alt="Album cover alongside playback controls and the spectrum">
-  <img src="docs/screenshots/queue-landscape.png" width="49%" alt="Current artwork next to the queue">
+  <img src="docs/screenshots/artists-landscape.png" width="49%" alt="Artist list and tracks side by side">
+  <img src="docs/screenshots/queue-landscape.png" width="49%" alt="Playback controls alongside the queue and drag handles">
+  <img src="docs/screenshots/about-landscape.png" width="49%" alt="About Jupiter with Orbit artwork, version and project links">
   <img src="docs/screenshots/appearance-landscape.png" width="49%" alt="Settings categories beside the appearance controls">
 </p>
 
@@ -43,7 +56,7 @@ Scans run only when you start them. Run another scan after adding, moving or rem
 <p align="center">
   <img src="docs/screenshots/settings.png" width="24%" alt="Settings overview with playback and appearance summaries and a visualization switch">
   <img src="docs/screenshots/playback.png" width="24%" alt="Playback settings with crossfade duration and gapless playback">
-  <img src="docs/screenshots/appearance.png" width="24%" alt="Light theme with controls for theme, language and accent color">
+  <img src="docs/screenshots/appearance.png" width="24%" alt="Appearance with system, light and dark modes and an accent preview">
   <img src="docs/screenshots/scan.png" width="24%" alt="Scan the Music folder and choose additional folders">
 </p>
 
@@ -51,12 +64,13 @@ Scans run only when you start them. Run another scan after adding, moving or rem
 
 ## Listening with Jupiter
 
-### New in v0.2.0
+### New in v0.2.1
 
-- **Pick up where you left off.** Tap the artwork on **For you** to open the player. Scroll past the listening card to bring back the mini-player. On wide screens, playback stays beside your music.
-- **Swipe to change tracks.** Swipe left for the next track or right for the previous one on the mini-player or full-size artwork. Swipe up on the mini-player to expand it, or down on the artwork to return.
-- **Reorder the queue.** Press and hold a track, then drag it. Hold near an edge to scroll through a long queue. Release to place the track.
-- **Keep your place.** Switch tabs or open the player and return to the folder, playlist or Home section you were browsing.
+- **Find music faster.** Search the current Library category and save a different sort order for each one. Drag the letter indicator to jump through long lists. Tap a folder breadcrumb to go back up.
+- **Play several tracks together.** Long-press a track in Library, select more, then play the selection or append it to the queue.
+- **Edit the queue.** Drag a handle to reorder, or tap it for accessible actions. Swipe left to remove a track and tap **Undo** to put that exact entry back. Use the overflow menu to clear the queue after confirmation.
+- **Keep your place.** Queue follows playback until you browse away. Tap **Return to current track** to resume following. The active row stays distinct even with a white accent.
+- **Seek precisely.** Drag the seek bar to preview the timestamp above the seek thumb. The artwork stays in place when a title wraps.
 
 ### Browse and play
 
@@ -66,14 +80,16 @@ Scans run only when you start them. Run another scan after adding, moving or rem
 | Library and search | Browse artists, albums, genres and nested folders. Search by track or artist. |
 | Collection | Save favorites and build playlists. |
 | Queue | Play a track next, append it, move it up or remove it. The queue opens around the current track. |
-| Playback | Use the mini-player, notification and lock-screen controls. After a restart, Jupiter restores your queue and position paused. |
+| Playback | Swipe left or right on the mini-player or cover to change tracks. Swipe up on the mini-player to expand it, or down on the cover to return. After a restart, Jupiter restores your queue and position paused. |
 | Orbit | Tracks without embedded artwork get a planet cover with album-specific colors, including in media notifications. |
 
 ### Customize playback and appearance
 
 - **Settings → Playback** — Choose gapless playback or a 1–12 second crossfade. Crossfade takes priority when both are enabled. [Audio validation](docs/audio-validation.md) is ongoing across formats and output devices.
 - **Settings → Visualization** — Toggle a particle spectrum that follows eight frequency bands and uses colors from the cover. It reads decoded audio without microphone access.
-- **Settings → Appearance** — Choose a light or dark theme, set a custom accent and switch between English, Ukrainian and the system default.
+- **Settings → Appearance** — Follow the system theme or choose light or dark. Preview accent colors, fine-tune a custom color with the picker, HEX or RGB, or reset appearance without changing playback.
+- **Settings → Language** — Choose English, Ukrainian or the system default.
+- **Settings → About Jupiter** — Tap the version to copy build information. Read license notices offline or open the GitHub project and release notes in your browser.
 
 ## Privacy
 
