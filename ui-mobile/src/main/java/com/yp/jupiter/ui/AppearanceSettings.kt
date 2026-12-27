@@ -1,5 +1,6 @@
 package com.yp.jupiter.ui
 
+import com.yp.jupiter.core.DEFAULT_ACCENT
 import android.graphics.Color as AndroidColor
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -33,7 +34,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yp.jupiter.core.UserSettings
 import kotlin.math.roundToInt
 
-private val swatches = listOf(0x43e879, 0x4285ff, 0xa17aff, 0xed64bc, 0xff9055, 0xffd05b, 0x42d5df)
+private val swatches = listOf(DEFAULT_ACCENT, 0xff9db5, 0xffb469, 0x43e879, 0x4285ff, 0xa17aff, 0xed64bc, 0xff9055, 0xffd05b, 0x42d5df)
     .map { it or 0xff000000.toInt() }
 
 @Composable

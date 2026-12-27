@@ -4,17 +4,17 @@
     android:viewportWidth="108" android:viewportHeight="108">
     <!-- About planet in the default dark theme, scaled to the adaptive icon safe zone. -->
     <group android:rotation="-20" android:pivotX="54" android:pivotY="54">
-        <path android:strokeColor="#93FFBB" android:strokeAlpha="0.55" android:strokeWidth="0.85"
+        <path android:strokeColor="#FFFFFF" android:strokeAlpha="0.55" android:strokeWidth="0.85"
             android:pathData="M23,54a31,13.3 0,0 1,62 0" />
     </group>
     <group android:pivotX="54" android:pivotY="54" android:scaleX="0.73" android:scaleY="0.73">
-        <path android:fillColor="#1743E879" android:pathData="M21.06,54a32.94,32.94 0,1 0,65.88 0a32.94,32.94 0,1 0,-65.88 0" />
+        <path android:fillColor="#17FFFFFF" android:pathData="M21.06,54a32.94,32.94 0,1 0,65.88 0a32.94,32.94 0,1 0,-65.88 0" />
         <group android:rotation="-14" android:pivotX="54" android:pivotY="54">
             <clip-path android:pathData="M27,54a27,27 0,1 0,54 0a27,27 0,1 0,-54 0" />
-            <path android:fillColor="#43E879" android:pathData="M27,27h54v54h-54Z" />
+            <path android:fillColor="#FFFFFF" android:pathData="M27,27h54v54h-54Z" />
             <path android:fillColor="#700B0C0E"
                 android:pathData="M27,32.94h54v3.51h-54Z M27,41.31h54v6.75h-54Z M27,56.43h54v3.24h-54Z M27,62.64h54v7.56h-54Z M27,73.71h54v1.62h-54Z" />
-            <path android:fillColor="#43E879" android:pathData="M54.54,64.8a8.64,4.86 0,1 0,17.28 0a8.64,4.86 0,1 0,-17.28 0" />
+            <path android:fillColor="#FFFFFF" android:pathData="M54.54,64.8a8.64,4.86 0,1 0,17.28 0a8.64,4.86 0,1 0,-17.28 0" />
             <path android:fillColor="#101410" android:pathData="M56.97,64.8a6.21,2.97 0,1 0,12.42 0a6.21,2.97 0,1 0,-12.42 0" />
             <path android:pathData="M27,27h54v54h-54Z">
                 <aapt:attr name="android:fillColor">
@@ -25,8 +25,8 @@
         </group>
     </group>
     <group android:rotation="-20" android:pivotX="54" android:pivotY="54">
-        <path android:strokeColor="#93FFBB" android:strokeAlpha="1" android:strokeWidth="0.85"
+        <path android:strokeColor="#FFFFFF" android:strokeAlpha="1" android:strokeWidth="0.85"
             android:pathData="M85,54a31,13.3 0,0 1,-62 0" />
-        <path android:fillColor="#93FFBB" android:pathData="M78.1,46.6a1.7,1.7 0,1 0,3.4 0a1.7,1.7 0,1 0,-3.4 0" />
+        <path android:fillColor="#FFFFFF" android:pathData="M78.1,46.6a1.7,1.7 0,1 0,3.4 0a1.7,1.7 0,1 0,-3.4 0" />
     </group>
 </vector>

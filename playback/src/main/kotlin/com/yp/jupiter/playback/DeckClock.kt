@@ -14,7 +14,7 @@ internal class DeckClock {
         private set
     data class Anchor(
         val playNs: Long, val frameZeroNs: Long, val sampleNs: Long,
-        val prefillNs: Long, val cadenceNs: Long,
+        val prefillNs: Long, val cadenceNs: Long, val drainOriginNs: Long? = null,
     ) {
         val startupNs get() = frameZeroNs - playNs
         fun positionMs(nowNs: Long) = ((nowNs - frameZeroNs) / 1_000_000L).coerceAtLeast(0)
@@ -24,7 +24,13 @@ internal class DeckClock {
         fun leadNs(nextPrefillNs: Long): Long {
             val cycle = if (prefillNs < cadenceNs && nextPrefillNs >= cadenceNs &&
                 cadenceNs in 1..startupNs / 3) cadenceNs else 0L
-            return startupNs - cycle
+            val fallback = startupNs - cycle
+            val origin = drainOriginNs ?: return fallback
+            if (cadenceNs !in 1..startupNs / 3 || nextPrefillNs < cadenceNs) return fallback
+            // A refill follows a mixer read. Aim inside that cycle, allowing for
+            // polling and dispatch latency instead of replaying the cold start phase.
+            val lead = frameZeroNs - origin - cadenceNs / 3
+            return if (lead in (fallback - cadenceNs)..(fallback + cadenceNs)) lead else fallback
         }
     }
 
@@ -58,6 +64,12 @@ internal class DeckClock {
             private var lastFrame = 0L
             private var firstDevice: Int? = null
             private val cadence = OutputCadence()
+            private val frameBytes = if (track.audioFormat == android.media.AudioFormat.ENCODING_PCM_16BIT)
+                track.channelCount * 2 else 0
+            private val capacity = track.bufferSizeInFrames
+            private val rate = track.sampleRate
+            private var writtenBytes = 0L
+            private var drainOriginNs: Long? = null
 
             override fun play() {
                 if (playNs == 0L) playNs = System.nanoTime()
@@ -69,11 +81,21 @@ internal class DeckClock {
                 val result = super.write(buffer, encodedAccessUnitCount, presentationTimeUs)
                 if (buffer.position() > position) input?.write(buffer, position, captureSpectrum)
                 if (owner !== token) return result
+                writtenBytes += buffer.position() - position
                 if (playNs == 0L) {
                     if (firstWriteNs == 0L && buffer.position() > position) firstWriteNs = System.nanoTime()
                     return result
                 }
                 val now = System.nanoTime()
+                // Accepted frames beyond capacity must already have left the buffer.
+                // The earliest estimate rejects late polls and partially filled writes.
+                if (frameBytes > 0 && capacity > 0 && buffer.position() > position) {
+                    val drained = writtenBytes / frameBytes - capacity
+                    if (drained > 0) {
+                        val origin = now - drained * 1_000_000_000L / rate
+                        if (origin < (drainOriginNs ?: Long.MAX_VALUE)) drainOriginNs = origin
+                    }
+                }
                 if (now - lastPoll < 20_000_000L) return result
                 lastPoll = now
                 if (track.getTimestamp(timestamp) && timestamp.framePosition > lastFrame) {
@@ -87,7 +109,7 @@ internal class DeckClock {
                     lastFrame = timestamp.framePosition
                     val zero = timestamp.nanoTime - lastFrame * 1_000_000_000L / track.sampleRate
                     val cycle = cadence.frames * 1_000_000_000L / track.sampleRate
-                    if (owner === token) current = Anchor(playNs, zero, now, prefillNs(playNs), cycle)
+                    if (owner === token) current = Anchor(playNs, zero, now, prefillNs(playNs), cycle, drainOriginNs)
                 }
                 return result
             }

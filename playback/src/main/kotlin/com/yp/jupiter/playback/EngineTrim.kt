@@ -158,6 +158,13 @@ internal class TrimRenderers(context: Context) : DefaultRenderersFactory(context
                 bufferIndex: Int, bufferFlags: Int, sampleCount: Int, bufferPresentationTimeUs: Long,
                 isDecodeOnlyBuffer: Boolean, isLastBuffer: Boolean, format: Format,
             ): Boolean {
+                // A short successor can fill a Bluetooth output before the
+                // coordinator sees its handoff. Keep the renderer open for the
+                // next playlist append instead of letting it reach EOS early.
+                if (!isDecodeOnlyBuffer && outputStreamOffsetUs > lastResetPositionUs &&
+                    positionUs < outputStreamOffsetUs + 120_000L &&
+                    bufferPresentationTimeUs - positionUs > 450_000L && sink.hasPendingData()
+                ) return false
                 // Media3 normally drops the entire packet containing the seek target.
                 // Pass the straddling PCM packet to the sink for sample-accurate clipping.
                 sink.targetUs = lastResetPositionUs
@@ -177,6 +184,7 @@ internal class TrimRenderers(context: Context) : DefaultRenderersFactory(context
 private class TrimSink(delegate: AudioSink) : ForwardingAudioSink(delegate) {
     private var padded: AudioSink.AudioSinkConfig? = null
     private var period: MediaPeriodId? = null
+    private var previousConfig: AudioSink.AudioSinkConfig? = null
     private var draining = false
     private var opus: OpusBoundary? = null
     private var frameBytes = 0
@@ -193,7 +201,20 @@ private class TrimSink(delegate: AudioSink) : ForwardingAudioSink(delegate) {
     }
 
     override fun configure(audioSinkConfig: AudioSink.AudioSinkConfig) {
+        // A second PCM format notification for the same period can re-arm
+        // encoder delay after the first AAC packet has already been trimmed.
+        val prior = previousConfig
+        val next = audioSinkConfig.format
+        if (period != null && period == audioSinkConfig.mediaPeriodId && prior != null &&
+            next.encoderDelay > 0 && next.sampleMimeType == MimeTypes.AUDIO_RAW &&
+            prior.format.pcmEncoding == next.pcmEncoding && prior.format.sampleRate == next.sampleRate &&
+            prior.format.channelCount == next.channelCount && prior.format.encoderDelay == next.encoderDelay &&
+            prior.format.encoderPadding == next.encoderPadding &&
+            prior.preferredBufferSizeOverride == audioSinkConfig.preferredBufferSizeOverride &&
+            prior.outputChannelMapping == audioSinkConfig.outputChannelMapping
+        ) return
         super.configure(audioSinkConfig)
+        previousConfig = audioSinkConfig
         // A codec change can produce a buffer for the new period before Media3 delivers
         // its stream-offset callback and configures the same period a second time.
         if (period == null || period != audioSinkConfig.mediaPeriodId) decoded = 0
@@ -272,6 +293,7 @@ private class TrimSink(delegate: AudioSink) : ForwardingAudioSink(delegate) {
     }
 
     private fun resetCounters() {
+        previousConfig = null
         draining = false
         afterReset = true
         decoded = 0

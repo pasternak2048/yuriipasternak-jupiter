@@ -43,8 +43,8 @@ class JupiterDesignTest {
     fun lightThemeDarkensForegroundAccentAndPreservesControlFill() {
         val dark = jupiterColors(dark = true, accent = DefaultAccent)
         val light = jupiterColors(dark = false, accent = DefaultAccent)
-        assertEquals(Color(0xFF43E879), dark.primary)
-        assertEquals(Color(0xFF236742), light.primary)
+        assertEquals(Color.White, dark.primary)
+        assertTrue(light.primary.luminance() < light.primaryContainer.luminance())
         assertEquals(dark.primary, light.primaryContainer)
         val custom = jupiterColors(dark = false, accent = Color.Red)
         assertEquals(Color.Red, custom.primaryContainer)

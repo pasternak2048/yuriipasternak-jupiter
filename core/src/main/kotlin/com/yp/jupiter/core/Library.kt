@@ -76,9 +76,11 @@ interface Collections {
 }
 
 
+const val DEFAULT_ACCENT: Int = 0xFFFFFFFF.toInt()
+
 data class UserSettings(
     val lightTheme: Boolean = false,
-    val accent: Int = 0xFF43E879.toInt(),
+    val accent: Int = DEFAULT_ACCENT,
     val transitions: TransitionSettings = TransitionSettings(),
     val visualizationEnabled: Boolean = true,
 )

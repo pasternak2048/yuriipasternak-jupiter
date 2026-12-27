@@ -53,8 +53,15 @@ class EngineRouteTest {
             }
         } else null
         EngineFixtures().use { files ->
-            val a = marked(files.tone(lengthMs, 450), 180)
-            val b = marked(files.tone(lengthMs, if (seconds == 0) 450 else 1_050), 260)
+            // Listening checks need a steady tone. Preserve correlation marks for lab captures.
+            val steady = args.getString("jupiterSteady") == "true"
+            require(!steady || seconds == 0)
+            val a = files.tone(lengthMs, 450)
+            val b = files.tone(lengthMs, if (seconds == 0) 450 else 1_050)
+            if (!steady) {
+                marked(a, 180)
+                marked(b, 260)
+            }
             val reference = mix(a, b, 48_000 * seconds)
             output?.resolve("control-48000-mono-s16le.pcm")?.writeBytes(reference)
             val control = files.wav(reference)
@@ -67,6 +74,7 @@ class EngineRouteTest {
                     "# gapless=$gapless,fadeSeconds=$seconds,sourceFrames=${lengthMs * 48},master=${if (calibrating) 0.15 else 0}\n" +
                     "phase,deck,output,nanoTime,bytesWritten,gain,routeType,underruns,trackFrame,trackNanoTime\n"
             )
+            if (steady) report?.appendText("# steady=true\n")
             for (split in listOf(false, true)) {
                 val phase = if (split) "split" else "control"
                 val trace = StringBuilder()

@@ -51,7 +51,9 @@ class JupiterFlowTest {
         val version = app.packageManager.getPackageInfo(app.packageName, 0).versionName
         compose.onNodeWithContentDescription(app.getString(com.yp.jupiter.ui.R.string.settings)).performClick()
         compose.onNodeWithText(app.getString(com.yp.jupiter.ui.R.string.about)).performScrollTo().performClick()
-        compose.onNodeWithText(app.getString(com.yp.jupiter.ui.R.string.about_version, version))
+        val edition = app.getString(com.yp.jupiter.ui.R.string.about_edition)
+        val versionLabel = app.getString(com.yp.jupiter.ui.R.string.about_version, version)
+        compose.onNodeWithText("$edition · $versionLabel")
             .performScrollTo().assertIsDisplayed()
     }
 

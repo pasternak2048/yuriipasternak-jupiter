@@ -4,6 +4,15 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class DeckClockTest {
+    @Test fun prefilledDeckTargetsInsideMixerWindowAcrossColdStartPhases() {
+        for (startup in listOf(195_960_000L, 235_670_000L)) {
+            val clock = DeckClock.Anchor(0, startup, 0, 0, 40_000_000, startup - 188_000_000)
+            assertEquals(174_666_667L, clock.leadNs(80_000_000))
+            assertEquals(startup, clock.leadNs(0))
+            assertEquals(startup - 40_000_000, clock.copy(drainOriginNs = startup).leadNs(80_000_000))
+        }
+    }
+
     @Test fun regularPollingAloneIsInsufficientEvidenceOfAnOutputCycle() {
         val cadence = OutputCadence()
         repeat(4) { cadence.record(3840) }

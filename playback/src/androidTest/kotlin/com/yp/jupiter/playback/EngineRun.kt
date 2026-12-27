@@ -34,6 +34,8 @@ internal class EngineOutput(
     private var lastSampleNs = 0L
     private var volume = 1f
     private val trace = StringBuilder()
+    @Volatile var observedUnderruns = 0
+        private set
     @Volatile var firstPlayNs = 0L
         private set
     @Volatile var bytesWritten = 0L
@@ -79,9 +81,10 @@ internal class EngineOutput(
         lastSampleNs = now
         val track = sink.audioTrack
         val valid = track.getTimestamp(timestamp)
+        observedUnderruns = maxOf(observedUnderruns, track.underrunCount)
         trace.append(now).append(',').append(bytesWritten).append(',').append(volume)
             .append(',').append(track.routedDevice?.type ?: -1)
-            .append(',').append(track.underrunCount)
+            .append(',').append(observedUnderruns)
             .append(',').append(if (valid) timestamp.framePosition else -1)
             .append(',').append(if (valid) timestamp.nanoTime else -1).append('\n')
     }

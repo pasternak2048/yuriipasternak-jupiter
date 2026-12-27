@@ -72,6 +72,28 @@ class EnginePlaybackTest {
     }
 
     @Test
+    fun sustainedGaplessQueuePreservesEveryFrameAcrossSixtyJoins() = runBlocking {
+        val tones = listOf(files.tone(1_000, 440), files.tone(1_000, 660))
+        val sources = tones.map { files.wav(it) }
+        val queue = List(61) { sources[it % 2].copy(entry = EntryId("join-$it")) }
+        val expected = ByteArray(queue.size * tones.first().size)
+        queue.indices.forEach { tones[it % 2].copyInto(expected, it * tones.first().size) }
+        EngineRun.run {
+            engine.load(queue.first(), 0, play = true)
+            for (index in 1..queue.lastIndex) {
+                engine.plan(queue[index], gapless)
+                await("join $index") { handoffs.size == index }
+            }
+            await("queue end") { ends == 1 }
+            assertEquals(queue.drop(1).map { it.entry }, handoffs.map { it.entry })
+            assertTrue(handoffs.none { it.overlap })
+            val output = decks.single().single()
+            assertArrayEquals(files.withStartupRamp(expected), output.captured())
+            assertEquals(0, output.observedUnderruns)
+        }
+    }
+
+    @Test
     fun nativePlaylistDistinguishesRepeatAndDuplicateOccurrences() = runBlocking {
         val a = files.encoded(0, "wav")
         val duplicate = a.copy(entry = EntryId("another occurrence"))
@@ -88,7 +110,9 @@ class EnginePlaybackTest {
             assertEquals(listOf(a.entry, duplicate.entry), handoffs.map { it.entry })
             assertTrue(handoffs.all { !it.overlap && it.positionMs > 0 })
             val pcm = files.referencePcm(0)
-            assertArrayEquals(files.withStartupRamp(pcm + pcm + pcm), decks.single().single().captured())
+            val output = decks.single().single()
+            assertArrayEquals(files.withStartupRamp(pcm + pcm + pcm), output.captured())
+            assertEquals(0, output.observedUnderruns)
         }
     }
 

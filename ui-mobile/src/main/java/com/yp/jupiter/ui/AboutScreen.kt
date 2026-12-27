@@ -157,7 +157,8 @@ private fun Notices(close: () -> Unit) {
 
 @Composable
 private fun Planet(edge: Dp) {
-    val colors = MaterialTheme.colorScheme
+    val light = MaterialTheme.colorScheme.isLight
+    val colors = remember(light) { jupiterColors(dark = !light, accent = DefaultAccent) }
     val tilt = remember { Animatable(-36f) }
     LaunchedEffect(tilt) { tilt.animateTo(-20f, tween(720)) }
     Canvas(Modifier.size(edge)) {
@@ -180,13 +181,13 @@ private fun Planet(edge: Dp) {
         rotate(-14f) {
             clipPath(Path().apply { addOval(androidx.compose.ui.geometry.Rect(center, r)) }) {
                 for ((y, height) in listOf(-0.78f to 0.13f, -0.47f to 0.25f, 0.09f to 0.12f, 0.32f to 0.28f, 0.73f to 0.06f)) {
-                    drawRect(colors.background.copy(alpha = 0.44f),
+                    drawRect(colors.onPrimaryContainer.copy(alpha = 0.44f),
                         Offset(0f, center.y + y * r), Size(size.width, height * r))
                 }
                 drawOval(accent, center + Offset(0.02f * r, 0.22f * r), Size(0.64f * r, 0.36f * r))
                 drawOval(colors.onPrimaryContainer, center + Offset(0.11f * r, 0.29f * r), Size(0.46f * r, 0.22f * r))
-                drawCircle(Brush.radialGradient(listOf(colors.background.copy(alpha = 0f),
-                    colors.background.copy(alpha = 0.55f)), center - Offset(r * 0.45f, r * 0.45f), r * 1.65f), r)
+                drawCircle(Brush.radialGradient(listOf(colors.onPrimaryContainer.copy(alpha = 0f),
+                    colors.onPrimaryContainer.copy(alpha = 0.55f)), center - Offset(r * 0.45f, r * 0.45f), r * 1.65f), r)
             }
         }
         orbit(true)

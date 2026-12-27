@@ -1,5 +1,6 @@
 package com.yp.jupiter.ui
 
+import com.yp.jupiter.core.DEFAULT_ACCENT
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.CircleShape
@@ -22,7 +23,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-internal val DefaultAccent = Color(0xFF43E879)
+internal val DefaultAccent = Color(DEFAULT_ACCENT)
 internal val ColorScheme.isLight get() = surface == Color(0xFFF8F9FB)
 
 // Preserve the chosen fill, even when it matches the surrounding panel.

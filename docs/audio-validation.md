@@ -2,6 +2,36 @@
 
 **Integrated validation · 2026-12-22 · preliminary device evidence.** The owner authorized Media3/ExoPlayer inside `:playback`. Both gapless and adjustable crossfade are mandatory. Keep rendering replaceable until the required cases pass.
 
+## Crossfade retest · Pixel 9a · 2026-12-27
+
+The 40 ms miss matched one mixer period. Reusing cold-start timing could place a primed deck near a mixer boundary. For PCM16, DeckClock now uses accepted frames beyond buffer capacity to estimate the mixer phase. It keeps the previous estimate if the new lead differs by more than one cycle or timing evidence is missing.
+
+Muted speaker, 30 one-second fades (local traces in `playback/build/route-1-20261227-150511774`). Absolute overlap error p50/p95/max was 0.01/0.09/0.13 ms. Single 5 s and 12 s checks each measured 0.03 ms. Zero observed underruns across 32 trials. These are timestamp estimates on one route.
+
+Muted KOSS Porta Pro Wireless (A2DP, route 8), 30 one-second fades (`playback/build/route-1-20261227-153454753`). Absolute overlap error p50/p95/max was 0.01/0.06/0.06 ms. Single 5 s and 12 s checks measured 0.05 and 0.02 ms respectively. Zero observed underruns across 32 trials. AudioTrack timestamps exclude any unobserved headphone-side effects.
+
+Audible synthetic reference and split pairs on the same A2DP route (master 0.15) measured estimated overlaps of 1000.00, 4999.99 and 12000.00 ms with zero observed underruns. The listener reported smooth transitions with no clicks, gaps, distortion or unexpected volume changes. No external capture.
+
+## Gapless stability · Pixel 9a and KOSS A2DP · 2026-12-27
+
+All 30 muted WAV pairs matched the expected PCM with zero observed underruns (`playback/build/route-0-20261227-155641220`). Handoff callback skew p50/p95/max was 32.26/37.30/37.32 ms, not a measure of audible silence. The new uninterrupted 61-item WAV test passed all 60 joins using one output.
+
+15/17 playback cases passed. Across the initial suite and five targeted reruns, AAC/M4A fell short by 1,024 or 2,048 frames in 5/6 runs (21.3 or 42.7 ms at 48 kHz). The repeat/duplicate WAV case used multiple outputs in 5/6 runs, preventing its single-output PCM comparison. Neither result proves a headphone-side gap. The initial audible WAV check was inconclusive because the fixture included timing dips.
+
+**Audible WAV retest after fixes.** On Pixel 9a with KOSS Porta Pro Wireless (A2DP), the listener heard both four-second 450 Hz tones clearly without interruptions, including the midpoint join in the second tone. Zero observed underruns. Reproduce with `-e jupiterOutput calibrated -e jupiterFadeSeconds 0 -e jupiterSteady true`. This is a listening result for this route and fixture, not a calibrated capture.
+
+**Retest after fixes.** A repeated same-period PCM configuration could reapply encoder delay. The sink now ignores equivalent trim configurations until reset or period change. A short successor could also reach EOS before the playlist append on Bluetooth. The renderer now limits excess lookahead during the handoff while the sink has pending audio.
+
+On Pixel 9a with KOSS, both cases passed six consecutive paired reruns. All 24 AAC/MP3 pair comparisons had zero total frame delta. Each repeat/duplicate run used one output with exact PCM and zero observed underruns. The full muted playback suite passed 17/17, including 60 consecutive joins. Frame counts alone cannot prove audible continuity or exact lossy trim placement.
+
+## v0.2.12 stability check · Pixel 9a · 2026-12-27
+
+At 0965cdc on Android 17, all 16 playback instrumentation cases passed. The isolated 8,001-track scan, playback and paused checkpoint passed twice. The first app suite exposed an outdated About version assertion. After updating it to include the edition, all six app cases passed. Separate save and restore processes with the two-track fixture confirmed paused recovery with shuffle and repeat. No production code changed.
+
+Muted speaker route (type 2), gapless enabled. All 37 trace runs reported zero observed underruns. Two gapless runs had at most 34.36 ms handoff skew. The 1/5/12 s fade checks (3/1/1 runs) had maximum estimated absolute overlap errors of 0.02/0.00/0.05 ms respectively.
+
+A separate 30-run 1 s batch measured absolute overlap error p50/p95/max of 0.02/0.13/40.00 ms. Trial 20 estimated 1,040 ms of overlap, with outgoing/incoming startup times 235.67/154.05 ms. This repeats the earlier 40 ms outlier within the proposed 50 ms limit. Maximum handoff skew was 21.97 ms, position error 1.53 ms and anchor spread 2.94 ms. Local evidence is in `playback/build/route-1-20261227-145404351`. These timestamp estimates do not establish audible continuity or gain accuracy. Bluetooth, calibrated captures and long uninterrupted playback remain open.
+
 ## Pixel 9a diagnostics
 
 Android 17, API 37, Media3 1.11.1. Tests exercised real decoders and AudioTrack under an output wrapper that sets zero gain. No system volume change, microphone or music permission was required. Reported frame counts refer to PCM accepted by the outputs. External acoustic continuity, absolute gains after mixing and audible Bluetooth output remain unverified.
