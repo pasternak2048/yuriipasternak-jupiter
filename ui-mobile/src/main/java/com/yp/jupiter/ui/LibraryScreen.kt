@@ -120,12 +120,19 @@ internal fun Pill(label: String, selected: Boolean, showCheck: Boolean = false, 
 }
 
 @Composable
-internal fun GroupRow(group: Group, category: Category, onClick: () -> Unit) {
+internal fun GroupRow(group: Group, category: Category, selected: Boolean? = null, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
+    val split = selected != null
+    val active = selected == true
+    val shape = MaterialTheme.shapes.small
+    val row = Modifier.fillMaxWidth()
     Row(
-        Modifier.fillMaxWidth().focusOutline().clickable(role = Role.Button, onClick = onClick)
-            .padding(vertical = 11.dp),
-        horizontalArrangement = Arrangement.spacedBy(13.dp),
+        if (split) row.padding(vertical = 2.dp).clip(shape)
+            .background(if (active) colors.primaryContainer.copy(alpha = .13f) else Color.Transparent)
+            .focusOutline().selectable(active, role = Role.Button, onClick = onClick)
+            .padding(horizontal = 10.dp, vertical = 9.dp)
+        else row.focusOutline().clickable(role = Role.Button, onClick = onClick).padding(vertical = 11.dp),
+        horizontalArrangement = Arrangement.spacedBy(if (split) 10.dp else 13.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
@@ -135,17 +142,19 @@ internal fun GroupRow(group: Group, category: Category, onClick: () -> Unit) {
                 else -> JupiterIcons.Music
             },
             contentDescription = null,
-            tint = colors.primary,
-            modifier = Modifier.size(48.dp).background(colors.surfaceContainer, MaterialTheme.shapes.small).padding(12.dp),
+            tint = if (active) colors.onPrimaryContainer else colors.primary,
+            modifier = Modifier.size(if (split) 36.dp else 48.dp)
+                .background(if (active) colors.primaryContainer else colors.surfaceContainer, shape)
+                .padding(if (split) 8.dp else 12.dp),
         )
         Column(Modifier.weight(1f)) {
             Text(group.name.ifBlank { stringResource(category.fallback) }, fontWeight = FontWeight.Bold,
                 maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
             Text(trackCount(group.tracks.size), color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
         }
-        Icon(JupiterIcons.ChevronRight, null)
+        if (!split) Icon(JupiterIcons.ChevronRight, null)
     }
-    HorizontalDivider(color = colors.outline)
+    if (!split) HorizontalDivider(color = colors.outline)
 }
 
 @Composable

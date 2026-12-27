@@ -1,9 +1,6 @@
 package com.yp.jupiter.ui
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
@@ -20,8 +17,6 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.input.nestedscroll.*
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.*
@@ -70,18 +65,6 @@ internal fun LibraryScreen(
 ) {
     var order by rememberLibraryOrder(category)
     var query by rememberSaveable(category, groupKey) { mutableStateOf("") }
-    var collapsed by remember(category, groupKey) { mutableStateOf(false) }
-    val scroll = remember(category, groupKey) {
-        object : NestedScrollConnection {
-            override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
-                if (source == NestedScrollSource.UserInput) {
-                    if (consumed.y < -2f) collapsed = true
-                    if (consumed.y + available.y > 2f) collapsed = false
-                }
-                return Offset.Zero
-            }
-        }
-    }
     val scan by model.indexer.state.collectAsStateWithLifecycle()
     val running = scan is ScanState.Running
     var refreshing by rememberSaveable { mutableStateOf(false) }
@@ -105,11 +88,9 @@ internal fun LibraryScreen(
                 value = withContext(Dispatchers.Default) { library.browse(category, groupKey, query, order, split) }
             }
         }
-        Column(Modifier.fillMaxSize().nestedScroll(scroll)) {
-            AnimatedVisibility(!collapsed, enter = expandVertically(), exit = shrinkVertically()) {
-                Header(stringResource(R.string.tab_library), onBack.takeIf { groupKey != null }, onSettings, null, null) {
-                    LibraryTools(category, query, { query = it }, order, { order = it })
-                }
+        Column(Modifier.fillMaxSize()) {
+            Header(stringResource(R.string.tab_library), onBack.takeIf { groupKey != null }, onSettings, null, null) {
+                LibraryTools(category, query, { query = it }, order, { order = it })
             }
             Column(Modifier.padding(horizontal = 20.dp)) {
                 if (category == Category.Folders && groupKey != null) {
@@ -212,10 +193,8 @@ private fun GroupList(model: MobileModel, groups: List<Group>, category: Categor
         FastScroll(state, labels) {
             LazyColumn(state = state, contentPadding = PaddingValues(bottom = 18.dp)) {
                 items(groups, key = { it.key }) { group ->
-                    val active = selected == group.key
-                    Box(Modifier.background(if (active) colors.primaryContainer.copy(alpha = .28f)
-                        else colors.surface, MaterialTheme.shapes.small)) {
-                        GroupRow(group, category) { open(group.key) }
+                    GroupRow(group, category, selected = if (split) selected == group.key else null) {
+                        open(group.key)
                     }
                 }
             }
