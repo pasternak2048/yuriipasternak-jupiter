@@ -34,7 +34,7 @@ Both editions appear as **Jupiter** and can coexist. Each has its own library, p
 
 ## Listening with Jupiter
 
-- **Find music.** Return to recent albums and frequently played tracks in **For You**. Browse artists, albums, genres and folders, or search by title and artist.
+- **Find music.** Return to recent albums and frequently played tracks in **For You**. Search tracks, artists, albums, folders and genres. Expand a group to see all matches. Open an artist, album, folder or genre and press Back to return to your results. Jupiter keeps your last ten submitted or opened searches on this device. Remove individual terms or clear the list from the empty search field.
 - **Shape the queue.** Open **⋮** beside a track to play it next, append it, save a favorite or view track information. Open the queue at the current song and drag tracks into order.
 - **Organize playlists.** Add multiple songs, reorder them, duplicate a playlist or undo a removal. In **Library → Folders**, use **⋮** to pin a favorite folder or create a playlist with or without subfolders.
 - **Navigate from Now playing.** Tap the artist or open **⋮** beside the title for artist, album and track actions. Repeat cycles through off, all and one. Manual skips still change tracks.

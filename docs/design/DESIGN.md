@@ -20,6 +20,10 @@ These owner-approved changes take precedence over the original HTML for the affe
 
 Use the existing track dialog from Now playing. Include artist and album navigation and a sleep timer with presets, custom minutes, end-of-track and cancellation. Tapping the artist opens its Library group. Mark repeat-one with a centered 1. Folder menus toggle a favorite shortcut or open playlist creation with a subfolder switch and resulting track count.
 
+## Search
+
+Show up to ten recent queries above the track list when the field is empty. Save a term only on submission or opening a result. Group matches by tracks, artists, albums, folders and genres. Use normal row typography without match highlighting. Keep the full track order when playing from a preview. Back from a group returns to results.
+
 ## Original prototype interactions
 Bottom navigation: Для тебе, Пошук, Бібліотека, Колекція. Home: continue listening, recently played, recently added, most played; local history only. Track cards include artwork and play action. Library pills: artists, albums, tracks, genres, folders. Collection: two-column playlist grid, non-deletable Favorites first, no play overlays. Mini-player above navigation; tap opens full player, swipe down collapses. Playback continues across navigation. Track context menu: favorites, playlist, queue, info. Queue reorder and removal. Full player: square album art, waveform (superseded by the particle spectrum above), seek and transport controls. Settings: theme, accent, crossfade, manual scan. Cover empty library, denied permission, scan progress/cancel/error/success, empty queue and playlists.
 

@@ -122,6 +122,9 @@ internal fun TrackList(
     tracks: List<Track>,
     listState: androidx.compose.foundation.lazy.LazyListState = androidx.compose.foundation.lazy.rememberLazyListState(),
     playlist: Playlist? = null,
+    visibleCount: Int = tracks.size,
+    onResult: () -> Unit = {},
+    afterTracks: androidx.compose.foundation.lazy.LazyListScope.() -> Unit = {},
     beforeTracks: androidx.compose.foundation.lazy.LazyListScope.() -> Unit = {},
     header: @Composable () -> Unit = {},
 ) {
@@ -172,7 +175,7 @@ internal fun TrackList(
                         onClickLabel = if (selecting) null else stringResource(R.string.play),
                         onClick = {
                             if (selecting || !track.available) toggle(track.id.value)
-                            else model.play(tracks, index)
+                            else { onResult(); model.play(tracks, index) }
                         },
                     )
                     .padding(vertical = if (wide) 6.dp else 11.dp),
@@ -200,6 +203,7 @@ internal fun TrackList(
                     Checkbox(checked, onCheckedChange = { toggle(track.id.value) })
                 } else {
                     ActionIcon(JupiterIcons.EllipsisVertical, stringResource(R.string.track_actions, track.title)) {
+                        onResult()
                         menuTrack = track.id.value
                     }
                     if (playlist != null && tracks.size > 1) QueueGrip(track.title,
@@ -212,10 +216,11 @@ internal fun TrackList(
         LazyColumn(Modifier.fillMaxWidth(), state = listState, contentPadding = PaddingValues(bottom = 18.dp)) {
             item(key = "header") { header() }
             beforeTracks()
-            itemsIndexed(tracks, key = { _, track -> track.id.value }) { index, track ->
+            itemsIndexed(tracks.subList(0, visibleCount), key = { _, track -> track.id.value }) { index, track ->
                 row(index, track)
                 HorizontalDivider(color = MaterialTheme.colorScheme.outline)
             }
+            afterTracks()
         }
     } else Box(Modifier.fillMaxSize()) {
         Column {

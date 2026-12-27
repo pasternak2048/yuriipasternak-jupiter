@@ -56,6 +56,65 @@ class MobileFlowTest {
         if (tracks.isNotEmpty()) awaitText(label(R.string.recently_added))
     }
 
+    @Test fun groupedSearchUsesPlainTextAndReturnsToResults() {
+        start()
+        tab(R.string.tab_search).performClick()
+        action(R.string.search_hint).performTextInput("NoRtH")
+        action(R.string.search_hint).performImeAction()
+        awaitText(first.album)
+        val album = compose.onNodeWithText(first.album)
+        val labelText = album.fetchSemanticsNode().config[androidx.compose.ui.semantics.SemanticsProperties.Text]
+        assertTrue(labelText.any { it.text == first.album && it.spanStyles.isEmpty() })
+        album.performClick()
+        awaitText(second.title)
+        back()
+        awaitText(first.album)
+        action(R.string.clear).performClick()
+        text(R.string.recent_searches).assertExists()
+        compose.onNodeWithText("NoRtH").performClick()
+        awaitText(first.album)
+        action(R.string.clear).performClick()
+        action(R.string.search_remove, "NoRtH").performClick()
+        compose.onNodeWithText("NoRtH").assertDoesNotExist()
+    }
+
+    @Test fun searchGroupLinksAndLocalHistory() {
+        start(listOf(first.copy(folder = "Music/Live"), second.copy(folder = "Music/Live")))
+        tab(R.string.tab_search).performClick()
+        for ((input, group) in listOf("Atlas" to R.string.artists, "Live" to R.string.folders,
+            "Ambient" to R.string.genres)) {
+            action(R.string.search_hint).performTextInput(input.lowercase())
+            action(R.string.search_hint).performImeAction()
+            awaitText(label(group))
+            val row = compose.onNode(hasText(input) and !hasText(first.title) and !hasText(second.title)
+                and hasClickAction() and !hasSetTextAction())
+            row.performScrollTo().performClick()
+            awaitText(second.title)
+            tab(R.string.tab_library).assertIsSelected()
+            back()
+            awaitText(label(group))
+            action(R.string.clear).performClick()
+        }
+        val history = SearchHistory(InstrumentationRegistry.getInstrumentation().targetContext)
+        assertEquals(listOf("ambient", "live", "atlas"), history.entries.take(3))
+        text(R.string.search_clear_all).performClick()
+    }
+
+    @Test fun groupedSearchExpandsAndQueuesAllTrackMatches() {
+        val songs = List(6) { first.copy(id = TrackId(it + 1L), title = "Atlas $it") }
+        start(songs)
+        tab(R.string.tab_search).performClick()
+        action(R.string.search_hint).performTextInput("atlas")
+        awaitText(label(R.string.search_all, 6))
+        compose.onNodeWithText(label(R.string.search_all, 6)).performClick()
+        text(R.string.search_less).performClick()
+        compose.onNodeWithText(songs.first().title).performClick()
+        compose.runOnIdle { assertEquals(PlaybackCommand.Start(songs.map { it.id }, 0), fixture.commands.single()) }
+        action(R.string.clear).performClick()
+        text(R.string.search_clear_all).performClick()
+        text(R.string.recent_searches).assertDoesNotExist()
+    }
+
     @Test fun playerRepeatTimerAndBrowse() {
         start()
         compose.runOnIdle { fixture.model.play(music) }

@@ -26,8 +26,12 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
-internal class SearchResults(val query: String, private val rows: List<Track>) {
-    fun isEmptyFor(current: String) = current.isNotBlank() && current == query && rows.isEmpty()
+internal class SearchResults(
+    val query: String,
+    private val rows: List<Track>,
+    val groups: Map<Category, List<SearchGroup>> = emptyMap(),
+) {
+    fun isEmptyFor(current: String) = current.isNotBlank() && current == query && rows.isEmpty() && groups.isEmpty()
     fun forQuery(current: String): List<Track> = if (query == current) rows else emptyList()
 }
 
@@ -43,6 +47,17 @@ internal class LibraryView(raw: List<Track>) {
     val byId = raw.associateBy { it.id }
 
     fun ordered(ids: List<TrackId>) = ids.mapNotNull { byId[it] }
+
+    private val searchGroups by lazy { buildSearchGroups() }
+
+    fun searchResults(text: String): SearchResults {
+        val term = text.trim()
+        if (term.isEmpty()) return SearchResults(text, tracks)
+        val groups = searchGroups.mapValues { (_, items) ->
+            items.filter { it.name.contains(term, ignoreCase = true) }
+        }.filterValues { it.isNotEmpty() }
+        return SearchResults(text, search(term), groups)
+    }
 
     private val searchText by lazy { tracks.map { "${it.title} ${it.artist}" } }
 
@@ -121,7 +136,7 @@ class MobileModel(
     internal val query = MutableStateFlow("")
     @OptIn(ExperimentalCoroutinesApi::class)
     internal val results = combine(library, query, ::Pair).mapLatest { (items, search) ->
-        SearchResults(search, items.search(search))
+        items.searchResults(search)
     }.flowOn(Dispatchers.Default).stateIn(viewModelScope, sharing, SearchResults("", emptyList()))
     internal val shelves = combine(
         library, stats, playback.state.map { it.track?.id }.distinctUntilChanged(),

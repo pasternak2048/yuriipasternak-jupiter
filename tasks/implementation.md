@@ -1,5 +1,9 @@
 # Implementation
 
+## v0.2.16 — Grouped Results and Recent Searches
+
+Search groups tracks, artists, albums, folders and genres with plain-text rows. Group metadata is indexed lazily per library snapshot. The last ten submitted or opened searches are stored locally. Both debug builds, JVM tests and lint passed. Five isolated Pixel 9a tests passed in each orientation after removing highlighting, covering all five result types, history, navigation, playback and no-match recovery.
+
 ## v0.2.15 — Sleep Timer, Repeat One and Favorite Folders
 
 Added a service-owned sleep timer, persisted repeat-one (Room 3→4), player actions, artist and album navigation, path-based favorite folder shortcuts and folder playlist snapshots with optional recursion. Offline and Cast debug builds installed in place on Pixel 9a, retaining the existing version label. JVM tests, lint and 15 storage cases passed. Six isolated UI flows passed in each verified orientation. Remote completion was exercised with coordinator tests. Live Cast and long-duration sleep timers remain unverified.

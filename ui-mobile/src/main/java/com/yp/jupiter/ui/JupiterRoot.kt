@@ -133,6 +133,9 @@ private fun JupiterNavigation(model: MobileModel, output: @Composable () -> Unit
     var settingsOrigin by rememberSaveable { mutableStateOf<Entry?>(null) }
     var category by rememberSaveable { mutableStateOf(Category.Artists) }
     var groupKey by rememberSaveable { mutableStateOf("") }
+    var searchDestination by rememberSaveable { mutableStateOf<String?>(null) }
+    val context = androidx.compose.ui.platform.LocalContext.current.applicationContext
+    val history = remember(context) { SearchHistory(context) }
     var shelf by rememberSaveable { mutableStateOf(Shelf.Added) }
     var albumId by rememberSaveable { mutableStateOf<Long?>(null) }
     var playlistId by rememberSaveable { mutableStateOf<Long?>(null) }
@@ -149,6 +152,7 @@ private fun JupiterNavigation(model: MobileModel, output: @Composable () -> Unit
     }
     fun goTo(next: Tab) {
         acknowledgeScan()
+        searchDestination = null
         if (tab == next) details = details - next
         tab = next
         overlay = null
@@ -157,6 +161,10 @@ private fun JupiterNavigation(model: MobileModel, output: @Composable () -> Unit
         acknowledgeScan()
         when (entry) {
             Entry.Group -> {
+                if (groupKey == searchDestination) {
+                    goTo(Tab.Search)
+                    return
+                }
                 val parent = groupKey.dropLast(1).substringBeforeLast('/', "")
                 if (category == Category.Folders && parent.isNotEmpty()) groupKey = "$parent/"
                 else details = details - tab
@@ -205,7 +213,7 @@ private fun JupiterNavigation(model: MobileModel, output: @Composable () -> Unit
                 overlay = Entry.Settings
             }),
             onQueue = if (entry == Entry.Player) ({ overlay = Entry.Queue }) else null,
-            search = if (searching) model else null,
+            search = if (searching) ({ SearchField(model, history) }) else null,
         ) {
             if (entry == Entry.Player) output()
             if (entry == Entry.Queue) QueueTools(model)
@@ -237,7 +245,7 @@ private fun JupiterNavigation(model: MobileModel, output: @Composable () -> Unit
                 if (browsing) {
                     LibraryScreen(
                         model, library, category, groupKey.takeIf { page == Entry.Group },
-                        onSelect = { category = it; details = details - Tab.Library },
+                        onSelect = { searchDestination = null; category = it; details = details - Tab.Library },
                         onGroup = {
                             groupKey = it
                             if (Tab.Library !in details) details = details + Tab.Library
@@ -297,7 +305,13 @@ private fun JupiterNavigation(model: MobileModel, output: @Composable () -> Unit
                             albumId = album
                             details = details + tab
                         }
-                        else -> SearchScreen(model)
+                        else -> SearchScreen(model, history) { destination, key ->
+                            goTo(Tab.Library)
+                            searchDestination = key
+                            category = destination
+                            groupKey = key
+                            if (Tab.Library !in details) details = details + Tab.Library
+                        }
                     }
                 }
             }
@@ -393,7 +407,7 @@ internal fun Header(
     onBack: (() -> Unit)?,
     onSettings: (() -> Unit)?,
     onQueue: (() -> Unit)?,
-    search: MobileModel?,
+    search: (@Composable () -> Unit)?,
     tools: @Composable () -> Unit = {},
 ) {
     val wide = LocalWideLayout.current
@@ -405,7 +419,7 @@ internal fun Header(
     ) {
         if (onBack != null) ActionIcon(JupiterIcons.ChevronLeft, stringResource(R.string.back), onClick = onBack)
         if (search != null) {
-            Box(Modifier.weight(1f)) { SearchField(search) }
+            Box(Modifier.weight(1f)) { search() }
         } else {
             Text(title, Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
         }

@@ -1,6 +1,6 @@
 <resources>
     <string name="search_empty">No results</string>
-    <string name="search_tip">Try part of a track title or artist name.</string>
+    <string name="search_tip">Try a different title, artist, album, folder or genre.</string>
     <string name="clear_search">Clear search</string>
     <string name="replay_planet_animation">Replay planet animation</string>
     <string name="about">About Jupiter</string>
@@ -85,7 +85,7 @@
     <string name="playlists">Playlists</string>
     <string name="empty_playlist">Nothing here yet</string>
     <string name="add_from_menu">Add tracks from the track menu.</string>
-    <string name="search_hint">Track or artist</string>
+    <string name="search_hint">Search your library</string>
     <string name="artist">Artist</string>
     <string name="album">Album</string>
     <string name="album_artist">Album artist</string>
@@ -146,4 +146,9 @@
     <string name="copy_name">%1$s (copy)</string>
     <string name="playlist_removed">Removed from playlist</string>
     <string name="playlist_grip">Reorder %1$s</string>
+    <string name="recent_searches">Recent searches</string>
+    <string name="search_clear_all">Clear all</string>
+    <string name="search_remove">Remove %1$s from recent searches</string>
+    <string name="search_all">Show all (%1$d)</string>
+    <string name="search_less">Show less</string>
 </resources>

@@ -9,6 +9,28 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class LibraryViewTest {
+    @Test fun groupSearchIncludesNestedPathsAndExcludesMissingTracks() {
+        val view = LibraryView(listOf(track(1).copy(folder = "Music/Live/Set"),
+            track(2).copy(folder = "SD/Live"), track(3).copy(folder = "Live", available = false)))
+        val folders = view.searchResults(" LiVE ")
+        assertFalse(folders.isEmptyFor(" LiVE "))
+        assertEquals(setOf("Music/Live/", "SD/Live/"), folders.groups.getValue(Category.Folders).map { it.key }.toSet())
+        val groups = view.searchResults("a").groups
+        assertEquals(listOf(Category.Artists, Category.Albums, Category.Genres), groups.keys.toList())
+        assertEquals(2, groups.getValue(Category.Artists).single().count)
+        assertTrue(view.searchResults(" ").groups.isEmpty())
+    }
+
+    @Test fun recentTermsAreTrimmedDeduplicatedAndBounded() {
+        val terms = (1..12).fold(emptyList<String>()) { list, i -> recentQueries(list, "Track $i") }
+        assertEquals(10, terms.size)
+        assertEquals("Track 3", terms.last())
+        val reordered = recentQueries(terms, " TRACK 3 ")
+        assertEquals("TRACK 3", reordered.first())
+        assertEquals(10, reordered.size)
+        assertEquals(reordered, recentQueries(reordered, "   "))
+    }
+
     private fun track(id: Long) = Track(
         id = TrackId(id), title = "Track $id", artist = "Artist", album = "Album", genre = "Ambient",
         folder = "Music", durationMs = 180_000, addedAtMs = 100, artworkRevision = 0,

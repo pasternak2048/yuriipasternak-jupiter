@@ -165,7 +165,7 @@ internal fun GroupRow(group: Group, category: Category, folderTools: FolderTools
 }
 
 @Composable
-internal fun SearchField(model: MobileModel) {
+internal fun SearchField(model: MobileModel, history: SearchHistory) {
     val colors = MaterialTheme.colorScheme
     val query by model.query.collectAsStateWithLifecycle()
     val hint = stringResource(R.string.search_hint)
@@ -182,7 +182,7 @@ internal fun SearchField(model: MobileModel) {
             onValueChange = { model.query.value = it },
             singleLine = true,
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-            keyboardActions = KeyboardActions(onSearch = { focus.clearFocus() }),
+            keyboardActions = KeyboardActions(onSearch = { history.record(query); focus.clearFocus() }),
             modifier = Modifier.weight(1f).padding(12.dp).semantics { contentDescription = hint },
             textStyle = MaterialTheme.typography.bodyLarge.copy(color = colors.onSurface),
             cursorBrush = SolidColor(colors.primary),
@@ -200,12 +200,16 @@ internal fun SearchField(model: MobileModel) {
 }
 
 @Composable
-internal fun SearchScreen(model: MobileModel) {
+internal fun SearchScreen(model: MobileModel, history: SearchHistory, open: (Category, String) -> Unit) {
     val results by model.results.collectAsStateWithLifecycle()
     // Keep keyed rows mounted until the next search completes.
     val query = results.query
     val list = androidx.compose.foundation.lazy.rememberLazyListState()
-    LaunchedEffect(query) { list.requestScrollToItem(0) }
+    var previous by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(query) }
+    LaunchedEffect(query) {
+        if (previous != query) list.requestScrollToItem(0)
+        previous = query
+    }
     val colors = MaterialTheme.colorScheme
     Column {
         if (results.isEmptyFor(query)) {
@@ -220,6 +224,6 @@ internal fun SearchScreen(model: MobileModel) {
                     Text(stringResource(R.string.clear_search))
                 }
             }
-        } else TrackList(model, results.forQuery(query), listState = list)
+        } else SearchList(model, results, history, list, open)
     }
 }

@@ -1,6 +1,6 @@
 <resources>
     <string name="search_empty">Нічого не знайдено</string>
-    <string name="search_tip">Спробуйте частину назви або імені виконавця.</string>
+    <string name="search_tip">Спробуйте іншу назву треку, виконавця, альбому, папки або жанру.</string>
     <string name="clear_search">Очистити пошук</string>
     <string name="replay_planet_animation">Повторити анімацію планети</string>
     <string name="about">Про Jupiter</string>
@@ -85,7 +85,7 @@
     <string name="playlists">Плейлисти</string>
     <string name="empty_playlist">Поки порожньо</string>
     <string name="add_from_menu">Додай композиції через меню треку.</string>
-    <string name="search_hint">Трек або виконавець</string>
+    <string name="search_hint">Пошук у бібліотеці</string>
     <string name="artist">Артист</string>
     <string name="album">Альбом</string>
     <string name="album_artist">Артист альбому</string>
@@ -150,4 +150,9 @@
     <string name="copy_name">%1$s (копія)</string>
     <string name="playlist_removed">Вилучено з плейлиста</string>
     <string name="playlist_grip">Змінити позицію %1$s</string>
+    <string name="recent_searches">Останні пошуки</string>
+    <string name="search_clear_all">Очистити все</string>
+    <string name="search_remove">Вилучити %1$s з останніх пошуків</string>
+    <string name="search_all">Показати всі (%1$d)</string>
+    <string name="search_less">Згорнути</string>
 </resources>
