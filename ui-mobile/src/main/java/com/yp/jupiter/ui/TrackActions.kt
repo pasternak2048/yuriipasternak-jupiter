@@ -53,9 +53,30 @@ internal fun validName(name: String, playlists: List<Playlist>): Boolean {
 }
 
 @Composable
-internal fun NewPlaylist(model: MobileModel, playlists: List<Playlist>, onDismiss: () -> Unit) {
-    var name by rememberSaveable { mutableStateOf("") }
-    val valid = validName(name, playlists)
+internal fun PlaylistMenu(model: MobileModel, id: Long) {
+    val playlists by model.playlists.collectAsStateWithLifecycle()
+    val playlist = playlists.firstOrNull { it.id.value == id } ?: return
+    var expanded by remember(id) { mutableStateOf(false) }
+    var editing by rememberSaveable(id) { mutableStateOf(false) }
+    Box {
+        ActionIcon(JupiterIcons.EllipsisVertical, stringResource(R.string.playlist_actions)) { expanded = true }
+        DropdownMenu(expanded, onDismissRequest = { expanded = false }) {
+            DropdownMenuItem(text = { Text(stringResource(R.string.rename)) }, onClick = {
+                expanded = false
+                editing = true
+            })
+        }
+    }
+    if (editing) PlaylistNameDialog(model, playlists, playlist) { editing = false }
+}
+
+@Composable
+internal fun PlaylistNameDialog(
+    model: MobileModel, playlists: List<Playlist>, existing: Playlist? = null, onDismiss: () -> Unit,
+) {
+    var name by rememberSaveable(existing?.id?.value) { mutableStateOf(existing?.name.orEmpty()) }
+    val others = remember(playlists, existing) { playlists.filterNot { it.id == existing?.id } }
+    val valid = validName(name, others)
     val colors = MaterialTheme.colorScheme
     Dialog(onDismissRequest = onDismiss) {
         Surface(shape = MaterialTheme.shapes.large, color = colors.surfaceContainer) {
@@ -63,7 +84,7 @@ internal fun NewPlaylist(model: MobileModel, playlists: List<Playlist>, onDismis
                 verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Icon(JupiterIcons.ListIcon, null, tint = colors.onSurfaceVariant)
-                    Text(stringResource(R.string.new_playlist), Modifier.semantics { heading() },
+                    Text(stringResource(if (existing == null) R.string.new_playlist else R.string.rename_playlist), Modifier.semantics { heading() },
                         style = MaterialTheme.typography.titleMedium)
                 }
                 OutlinedTextField(
@@ -75,10 +96,11 @@ internal fun NewPlaylist(model: MobileModel, playlists: List<Playlist>, onDismis
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
                     verticalAlignment = Alignment.CenterVertically) {
                     CancelButton(onDismiss)
-                    Button(enabled = valid, onClick = {
-                        model.createPlaylist(name.trim())
+                    Button(enabled = valid && name.trim() != existing?.name, onClick = {
+                        if (existing == null) model.createPlaylist(name.trim())
+                        else model.renamePlaylist(existing.id, name.trim())
                         onDismiss()
-                    }) { Text(stringResource(R.string.create)) }
+                    }) { Text(stringResource(if (existing == null) R.string.create else R.string.rename)) }
                 }
             }
         }
@@ -167,7 +189,7 @@ internal fun TrackActions(model: MobileModel, track: Track, onDismiss: () -> Uni
                 }
             }
         }
-        Prompt.Create -> NewPlaylist(model, playlists) { prompt = Prompt.Add }
+        Prompt.Create -> PlaylistNameDialog(model, playlists) { prompt = Prompt.Add }
         Prompt.Info -> TrackInfo(model, track, onDismiss)
     }
 }

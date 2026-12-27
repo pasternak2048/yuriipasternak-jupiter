@@ -53,6 +53,12 @@ internal class MobileFixture : Catalog, Collections, Preferences, Indexer {
         favorites.value = if (id in favorites.value) favorites.value - id else favorites.value + id
     }
 
+    override suspend fun renamePlaylist(playlist: PlaylistId, name: String): Boolean {
+        if (playlists.value.none { it.id == playlist }) return false
+        playlists.value = playlists.value.map { if (it.id == playlist) it.copy(name = name.trim()) else it }
+        return true
+    }
+
     override suspend fun createPlaylist(name: String): Boolean {
         if (!validName(name, playlists.value)) return false
         playlists.value += Playlist(PlaylistId(playlists.value.size + 1L), name.trim(), emptyList())

@@ -133,4 +133,7 @@
         <item quantity="one">%1$d folder</item>
         <item quantity="other">%1$d folders</item>
     </plurals>
+    <string name="playlist_actions">Playlist actions</string>
+    <string name="rename">Rename</string>
+    <string name="rename_playlist">Rename playlist</string>
 </resources>

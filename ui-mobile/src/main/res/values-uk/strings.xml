@@ -137,4 +137,7 @@
         <item quantity="many">%1$d папок</item>
         <item quantity="other">%1$d папки</item>
     </plurals>
+    <string name="playlist_actions">Дії з плейлистом</string>
+    <string name="rename">Перейменувати</string>
+    <string name="rename_playlist">Перейменувати плейлист</string>
 </resources>

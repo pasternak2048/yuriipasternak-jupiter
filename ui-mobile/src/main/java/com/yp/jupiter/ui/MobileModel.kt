@@ -151,6 +151,9 @@ class MobileModel(
     internal fun favorite(id: TrackId) = write { collections.toggleFavorite(id) }
     internal fun addToList(playlist: PlaylistId, id: TrackId) =
         write { collections.addToPlaylist(playlist, id) }
+    internal fun renamePlaylist(id: PlaylistId, name: String) = write {
+        if (!collections.renamePlaylist(id, name)) writeFailed.value = true
+    }
     internal fun createPlaylist(name: String) = write { collections.createPlaylist(name) }
     internal fun addFolder(uri: String) = write {
         folderRejected.value = !indexer.addFolder(uri)

@@ -62,7 +62,7 @@ internal fun CollectionScreen(model: MobileModel, open: (Long?) -> Unit) {
             }
         }
     }
-    if (creating) NewPlaylist(model, playlists, onDismiss = { creating = false })
+    if (creating) PlaylistNameDialog(model, playlists, onDismiss = { creating = false })
 }
 
 @Composable

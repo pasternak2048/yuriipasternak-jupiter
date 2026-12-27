@@ -68,6 +68,7 @@ interface Collections {
     val favorites: Flow<List<TrackId>>
     val playlists: Flow<List<Playlist>>
     suspend fun toggleFavorite(id: TrackId)
+    suspend fun renamePlaylist(playlist: PlaylistId, name: String): Boolean
     suspend fun createPlaylist(name: String): Boolean
     suspend fun addToPlaylist(playlist: PlaylistId, track: TrackId): Boolean
 }

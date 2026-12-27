@@ -90,6 +90,9 @@ internal interface LibraryDao {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertPlaylist(row: PlaylistRow): Long
 
+    @Query("UPDATE OR IGNORE playlists SET name = :name, nameKey = :key WHERE playlistId = :id")
+    suspend fun renamePlaylist(id: Long, name: String, key: String): Int
+
     @Query("""
         INSERT OR IGNORE INTO playlist_items(playlistId, trackId, ordinal)
         SELECT p.playlistId, t.trackId, (
@@ -137,6 +140,11 @@ internal class RoomCollections(private val database: JupiterDatabase) : Collecti
         database.withTransaction {
             if (dao.removeFavorite(id.value) == 0) dao.addFavorite(id.value, System.currentTimeMillis())
         }
+    }
+
+    override suspend fun renamePlaylist(playlist: PlaylistId, name: String): Boolean {
+        val key = playlistNameKey(name) ?: return false
+        return dao.renamePlaylist(playlist.value, name.trim(), key) == 1
     }
 
     override suspend fun createPlaylist(name: String): Boolean {
