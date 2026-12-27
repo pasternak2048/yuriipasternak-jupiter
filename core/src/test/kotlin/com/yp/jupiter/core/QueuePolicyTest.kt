@@ -25,6 +25,23 @@ class QueuePolicyTest {
         assertNull(moved.apply(Clear).current)
     }
 
+    @Test fun undoRestoresDuplicateInBothOrdersWithoutRewindingSelection() {
+        val entries = List(3) { QueueEntry(EntryId("item-$it"), TrackId(1)) }
+        val initial = QueueState(entries, entries.reversed().map { it.id }, shuffle = true)
+        val removed = initial.apply(Remove(entries.last().id, initial.revision))
+        val switched = removed.apply(Select(entries.first().id))
+        val undo = RestoreRemoved(entries.last(), 0, removed.revision, baseIndex = 2)
+        val restored = switched.apply(undo)
+        assertEquals(initial.order, restored.order)
+        assertEquals(initial.entries, restored.entries)
+        assertEquals(switched.current, restored.current)
+        assertEquals(entries.map { it.id }, restored.apply(ToggleShuffle).order)
+        assertNull(policy.edit(removed.apply(Clear), undo))
+        assertNull(policy.edit(restored, undo.copy(revision = restored.revision)))
+        assertNull(policy.edit(removed, undo.copy(index = -1)))
+        assertNull(policy.edit(removed, undo.copy(baseIndex = 3)))
+    }
+
     @Test fun shuffledPlaylistPicksFirstOnceAndRetainsCanonicalOrder() {
         val ids = List(8001) { TrackId(it.toLong()) }
         val shuffled = QueueState().apply(Start(ids, shuffled = true))

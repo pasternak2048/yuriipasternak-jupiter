@@ -112,6 +112,33 @@ class PlaybackCoordinatorTest {
         }
     }
 
+    @Test fun undoReplansNextWithoutRestartingCurrentPlayback() = runTest {
+        val f = Fixture(this)
+        f.send(Start(listOf(f.a, f.b, f.a)))
+        val initial = f.state.queue
+        val entry = initial.entries[1]
+        f.send(Remove(entry.id, initial.revision))
+        f.deck.positionMs = 3400
+        f.send(RestoreRemoved(entry, 1, f.state.queue.revision))
+        assertEquals(initial.order, f.store.saved.queue.order)
+        assertEquals(entry.id, f.deck.next?.entry)
+        assertEquals(1, f.deck.loaded)
+        assertEquals(3400L, f.deck.positionMs)
+        assertTrue(f.deck.playing)
+    }
+
+    @Test fun undoLastRemovalRestoresPaused() = runTest {
+        val f = Fixture(this)
+        f.send(Start(listOf(f.a)))
+        val entry = f.state.queue.entries.single()
+        f.send(Remove(entry.id, f.state.queue.revision))
+        assertNull(f.state.queue.current)
+        f.send(RestoreRemoved(entry, 0, f.state.queue.revision))
+        assertEquals(entry.id, f.store.saved.queue.current)
+        assertFalse(f.state.playing)
+        assertFalse(f.deck.playWhenReady)
+    }
+
     @Test fun savesEveryFiveSecondsAndRestoresWithoutStartingTheEngine() = runTest {
         val f = Fixture(this)
         f.send(Start(listOf(f.a, f.b)))

@@ -47,6 +47,15 @@ class QueuePolicy(
                 q.copy(entries = q.entries.filterNot { it.id == command.entry }, order = order,
                     current = current, revision = revision)
             }
+            is PlaybackCommand.RestoreRemoved -> {
+                if (command.revision != q.revision || command.entry.id in q.order ||
+                    command.index !in 0..q.order.size || command.baseIndex !in 0..q.entries.size ||
+                    (!q.shuffle && command.baseIndex != command.index)) return null
+                val base = q.entries.toMutableList().apply { add(command.baseIndex, command.entry) }
+                val order = q.order.toMutableList().apply { add(command.index, command.entry.id) }
+                // Playback may have moved on since removal. Do not rewind the current occurrence.
+                q.copy(entries = base, order = order, current = q.current ?: command.entry.id, revision = revision)
+            }
             is PlaybackCommand.Move -> {
                 if (command.revision != q.revision || command.entry !in q.order ||
                     command.toIndex !in q.order.indices) return null
