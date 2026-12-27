@@ -18,8 +18,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.viewinterop.AndroidView
-import androidx.mediarouter.app.MediaRouteButton
 import com.google.android.gms.cast.CastMediaControlIntent
 import com.google.android.gms.cast.framework.*
 import com.google.android.gms.cast.framework.media.CastMediaOptions
@@ -46,7 +44,7 @@ class JupiterCastOptions : OptionsProvider {
 private const val LAN = "android.permission.ACCESS_LOCAL_NETWORK"
 
 @Composable
-internal fun OutputButton() {
+internal fun MainActivity.OutputButton() {
     val context = LocalContext.current
     val sdk by CastOutput.context.collectAsState()
     var explain by remember { mutableStateOf(false) }
@@ -69,22 +67,28 @@ internal fun OutputButton() {
         if (it) initialize() else error = R.string.cast_permission
     }
     val label = stringResource(R.string.cast_title)
-    if (sdk != null) {
-        AndroidView(factory = { host ->
-            MediaRouteButton(host).apply {
-                CastButtonFactory.setUpMediaRouteButton(host, this)
-                if (open) post { if (isAttachedToWindow) { open = false; showDialog() } }
-            }
-        }, modifier = Modifier.size(48.dp))
-    } else IconButton(onClick = { explain = true }, enabled = !loading) {
-        val tint = LocalContentColor.current
-        Canvas(Modifier.size(24.dp).semantics { contentDescription = label }) {
+    val cast = sdk
+    var state by remember(cast) { mutableIntStateOf(cast?.castState ?: CastState.NO_DEVICES_AVAILABLE) }
+    DisposableEffect(cast) {
+        val listener = CastStateListener { state = it }
+        cast?.addCastStateListener(listener)
+        onDispose { cast?.removeCastStateListener(listener) }
+    }
+    if (open && cast != null) CastDialog(cast, state) { open = false }
+    val connected = state == CastState.CONNECTED
+    val description = if (connected) stringResource(R.string.cast_connected) else label
+    IconButton(onClick = { if (cast == null) explain = true else open = true }, enabled = !loading) {
+        val tint = if (connected) MaterialTheme.colorScheme.primary else LocalContentColor.current
+        if (loading || state == CastState.CONNECTING) {
+            CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp)
+        } else Canvas(Modifier.size(24.dp).semantics { contentDescription = description }) {
             val stroke = Stroke(2.dp.toPx())
             val origin = Offset(2.dp.toPx(), 21.dp.toPx())
             drawCircle(tint, 1.5.dp.toPx(), origin)
             for (r in listOf(5.dp.toPx(), 9.dp.toPx())) {
                 drawArc(tint, 270f, 90f, false, origin - Offset(r, r), Size(r*2, r*2), style = stroke)
             }
+            if (connected) drawCircle(tint, 3.dp.toPx(), Offset(15.dp.toPx(), 10.dp.toPx()))
             val corner = Offset(22.dp.toPx(), 4.dp.toPx())
             drawLine(tint, Offset(origin.x, 10.dp.toPx()), Offset(origin.x, corner.y), stroke.width)
             drawLine(tint, Offset(origin.x, corner.y), corner, stroke.width)

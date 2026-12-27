@@ -8,4 +8,11 @@
     <string name="about_privacy">Your music and playlists stay on this device. When casting, the TV receives audio, track details and artwork. Google Cast sends usage diagnostics to Google.</string>
     <string name="about_edition">Google Cast</string>
     <string name="about_description">Play your library on this device or a Google Cast receiver.</string>
+    <string name="cast_connected">Connected to Google Cast</string>
+    <string name="cast_searching">Looking for devices…</string>
+    <string name="cast_empty">No devices found. Check that your TV is on the same Wi-Fi network.</string>
+    <string name="cast_connecting">Connecting…</string>
+    <string name="cast_volume">Volume</string>
+    <string name="cast_stop">Stop casting</string>
+    <string name="cast_failed">Connection failed. Select a device to try again.</string>
 </resources>

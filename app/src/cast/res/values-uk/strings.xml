@@ -8,4 +8,11 @@
     <string name="about_privacy">Музика й плейлисти зберігаються на пристрої. Телевізор отримує аудіо, дані треку й обкладинку. Google Cast надсилає діагностичні дані в Google.</string>
     <string name="about_edition">Google Cast</string>
     <string name="about_description">Слухайте музику на цьому пристрої або через Google Cast.</string>
+    <string name="cast_connected">Підключено до Google Cast</string>
+    <string name="cast_searching">Пошук пристроїв…</string>
+    <string name="cast_empty">Пристроїв не знайдено. Перевірте, чи телевізор у тій самій мережі Wi-Fi.</string>
+    <string name="cast_connecting">Підключення…</string>
+    <string name="cast_volume">Гучність</string>
+    <string name="cast_stop">Припинити трансляцію</string>
+    <string name="cast_failed">Не вдалося підключитися. Оберіть пристрій, щоб повторити спробу.</string>
 </resources>
