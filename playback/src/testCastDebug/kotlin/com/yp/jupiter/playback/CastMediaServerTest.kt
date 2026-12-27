@@ -2,6 +2,7 @@ package com.yp.jupiter.playback
 
 import java.io.ByteArrayInputStream
 import java.io.IOException
+import java.net.ConnectException
 import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.Socket
@@ -67,9 +68,18 @@ class CastMediaServerTest {
             assertTrue(head.endsWith("\r\n\r\n"))
             assertTrue(fetch(current).endsWith("\r\n\r\naudio"))
             assertThrows(IllegalArgumentException::class.java) { it.publish("file:///etc/passwd", "audio/mpeg") }
-            current
+            it.publish(uri, "audio/mpeg", "cover".toByteArray()).also { requireNotNull(server.artworkUrl()) }
         }
-        assertThrows(IOException::class.java) { fetch(url) }
+        assertNull(server.artworkUrl())
+        assertThrows(IllegalStateException::class.java) { server.publish(uri, "audio/mpeg") }
+        assertTrue("Cast listener or workers did not exit", server.awaitShutdown(2500))
+        // A blocked accept can keep the native listener alive briefly after close on Linux.
+        // Check connection refusal specifically. A read timeout must not count as shutdown.
+        Socket().use { socket ->
+            assertThrows(ConnectException::class.java) {
+                socket.connect(InetSocketAddress(local, URI(url).port), 2500)
+            }
+        }
     }
 
     @Test fun unrelatedHostCannotOpenMedia() {

@@ -146,6 +146,8 @@ Use Android Studio’s bundled JDK, the Android SDK with platform 37 and the che
 .\gradlew.bat -PjupiterIsolatedTest "-Pandroid.testInstrumentationRunnerArguments.jupiterLibrary=8001" :app:connectedDebugAndroidTest
 ```
 
+Run the Cast server tests on Linux or macOS with `./gradlew :playback:testCastDebugUnitTest --tests "*CastMediaServerTest"`. They use loopback sockets to check seeking, receiver access, URL expiry and shutdown. No phone or TV is required.
+
 The connected tests need an unlocked Android device. The app test uses the same app with an isolated debug application ID so Gradle can remove it without disturbing an installed Jupiter library. Always include `-PjupiterIsolatedTest` for this test. Its document provider serves two silent WAV files. Default playback tests mute their own outputs. [Audio validation](docs/audio-validation.md) distinguishes decoded signal checks from calibrated route measurements.
 
 Run `.\gradlew.bat :app:installDebug` to install the regular debug build. Debug and release builds use different signing keys.

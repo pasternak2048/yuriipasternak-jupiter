@@ -36,8 +36,10 @@ internal class CastMediaServer(
     private val base = "http://" + (if (local.address.size == 16) "[${local.hostAddress}]" else local.hostAddress) +
         ":${server.localPort}"
 
+    private val listener: Thread
+
     init {
-        thread(name = "JupiterCast", isDaemon = true) {
+        listener = thread(name = "JupiterCast", isDaemon = true) {
             try {
                 while (!server.isClosed) {
                     val socket = server.accept()
@@ -67,6 +69,15 @@ internal class CastMediaServer(
                 close()
             }
         }
+    }
+
+    // close() runs on the playback thread. Only tests wait for accept() and workers to exit.
+    internal fun awaitShutdown(timeoutMs: Long): Boolean {
+        require(timeoutMs > 0)
+        val deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(timeoutMs)
+        listener.join(timeoutMs)
+        return server.isClosed && !listener.isAlive &&
+            workers.awaitTermination(deadline - System.nanoTime(), TimeUnit.NANOSECONDS)
     }
 
     @Synchronized
