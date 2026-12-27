@@ -58,6 +58,7 @@ internal fun PlaylistMenu(model: MobileModel, id: Long, onDelete: () -> Unit) {
     val playlist = playlists.firstOrNull { it.id.value == id } ?: return
     var expanded by remember(id) { mutableStateOf(false) }
     var confirming by rememberSaveable(id) { mutableStateOf(false) }
+    var copying by rememberSaveable(id) { mutableStateOf(false) }
     var editing by rememberSaveable(id) { mutableStateOf(false) }
     Box {
         ActionIcon(JupiterIcons.EllipsisVertical, stringResource(R.string.playlist_actions)) { expanded = true }
@@ -65,6 +66,10 @@ internal fun PlaylistMenu(model: MobileModel, id: Long, onDelete: () -> Unit) {
             DropdownMenuItem(text = { Text(stringResource(R.string.rename)) }, onClick = {
                 expanded = false
                 editing = true
+            })
+            DropdownMenuItem(text = { Text(stringResource(R.string.duplicate_playlist)) }, onClick = {
+                expanded = false
+                copying = true
             })
             DropdownMenuItem(text = {
                 Text(stringResource(R.string.delete_playlist), color = MaterialTheme.colorScheme.error)
@@ -97,14 +102,17 @@ internal fun PlaylistMenu(model: MobileModel, id: Long, onDelete: () -> Unit) {
             }
         }
     }
+    if (copying) PlaylistNameDialog(model, playlists, initial = playlist.tracks, copyName = playlist.name) { copying = false }
     if (editing) PlaylistNameDialog(model, playlists, playlist) { editing = false }
 }
 
 @Composable
 internal fun PlaylistNameDialog(
-    model: MobileModel, playlists: List<Playlist>, existing: Playlist? = null, onDismiss: () -> Unit,
+    model: MobileModel, playlists: List<Playlist>, existing: Playlist? = null,
+    initial: List<com.yp.jupiter.core.TrackId> = emptyList(), copyName: String? = null, onCreated: (() -> Unit)? = null, onDismiss: () -> Unit,
 ) {
-    var name by rememberSaveable(existing?.id?.value) { mutableStateOf(existing?.name.orEmpty()) }
+    val suggestion = copyName?.let { stringResource(R.string.copy_name, it) }
+    var name by rememberSaveable(existing?.id?.value) { mutableStateOf(existing?.name ?: suggestion.orEmpty()) }
     val others = remember(playlists, existing) { playlists.filterNot { it.id == existing?.id } }
     val valid = validName(name, others)
     val colors = MaterialTheme.colorScheme
@@ -114,7 +122,7 @@ internal fun PlaylistNameDialog(
                 verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Icon(JupiterIcons.ListIcon, null, tint = colors.onSurfaceVariant)
-                    Text(stringResource(if (existing == null) R.string.new_playlist else R.string.rename_playlist), Modifier.semantics { heading() },
+                    Text(stringResource(if (copyName != null) R.string.duplicate_playlist else if (existing == null) R.string.new_playlist else R.string.rename_playlist), Modifier.semantics { heading() },
                         style = MaterialTheme.typography.titleMedium)
                 }
                 OutlinedTextField(
@@ -127,9 +135,9 @@ internal fun PlaylistNameDialog(
                     verticalAlignment = Alignment.CenterVertically) {
                     CancelButton(onDismiss)
                     Button(enabled = valid && name.trim() != existing?.name, onClick = {
-                        if (existing == null) model.createPlaylist(name.trim())
+                        if (existing == null) model.createPlaylist(name.trim(), initial)
                         else model.renamePlaylist(existing.id, name.trim())
-                        onDismiss()
+                        (onCreated ?: onDismiss)()
                     }) { Text(stringResource(if (existing == null) R.string.create else R.string.rename)) }
                 }
             }
@@ -142,13 +150,14 @@ private fun CancelButton(onDismiss: () -> Unit) {
     TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
 }
 
-private enum class Prompt { Actions, Add, Info, Create }
+private enum class Prompt { Actions, Add, Info }
 
 @Composable
-internal fun TrackActions(model: MobileModel, track: Track, onDismiss: () -> Unit) {
+internal fun TrackActions(
+    model: MobileModel, track: Track, onRemove: (() -> Unit)? = null, onDismiss: () -> Unit,
+) {
     var prompt by rememberSaveable(track.id.value) { mutableStateOf(Prompt.Actions) }
     val favorites by model.favorites.collectAsStateWithLifecycle()
-    val playlists by model.playlists.collectAsStateWithLifecycle()
     fun enqueue(next: Boolean) {
         model.playback.send(PlaybackCommand.Enqueue(track.id, next))
         onDismiss()
@@ -179,47 +188,19 @@ internal fun TrackActions(model: MobileModel, track: Track, onDismiss: () -> Uni
                     DialogAction(stringResource(R.string.append), enabled = track.available,
                         icon = JupiterIcons.ListIcon) { enqueue(next = false) }
                     DialogAction(stringResource(R.string.add_to_playlist), icon = JupiterIcons.Plus) { prompt = Prompt.Add }
+                    if (onRemove != null) {
+                        DialogAction(stringResource(R.string.remove_from_playlist), icon = JupiterIcons.X) {
+                            onRemove()
+                            onDismiss()
+                        }
+                    }
                     HorizontalDivider(Modifier.padding(8.dp), color = colors.outlineVariant)
                     DialogAction(stringResource(R.string.track_info), icon = JupiterIcons.Info) { prompt = Prompt.Info }
                     Box(Modifier.align(Alignment.End)) { CancelButton(onDismiss) }
                 }
             }
         }
-        Prompt.Add -> Dialog(onDismissRequest = onDismiss) {
-            val colors = MaterialTheme.colorScheme
-            Surface(shape = MaterialTheme.shapes.large, color = colors.surfaceContainer) {
-                Column(Modifier.fillMaxWidth().padding(12.dp)) {
-                    LazyColumn(Modifier.weight(1f, fill = false)) {
-                        item {
-                            Text(stringResource(R.string.add_to_playlist),
-                                Modifier.padding(8.dp).semantics { heading() },
-                                style = MaterialTheme.typography.titleMedium)
-                        Row(
-                            Modifier.padding(8.dp), verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        ) {
-                            Artwork(model.artwork, track, Modifier.size(48.dp), thumbnail = true)
-                            TrackText(track.title, track.artistLabel(), Modifier.weight(1f).semantics { heading() })
-                        }
-                        HorizontalDivider(Modifier.padding(8.dp), color = colors.outlineVariant)
-                            DialogAction(stringResource(R.string.new_playlist), icon = JupiterIcons.Plus) {
-                                prompt = Prompt.Create
-                            }
-                        }
-                        items(playlists, key = { it.id.value }) { list ->
-                            val included = track.id in list.tracks
-                            DialogAction(list.name, checked = included, enabled = !included,
-                                icon = if (included) JupiterIcons.Check else JupiterIcons.ListIcon) {
-                                model.addToList(list.id, track.id)
-                                onDismiss()
-                            }
-                        }
-                    }
-                    Box(Modifier.align(Alignment.End)) { CancelButton(onDismiss) }
-                }
-            }
-        }
-        Prompt.Create -> PlaylistNameDialog(model, playlists) { prompt = Prompt.Add }
+        Prompt.Add -> PlaylistPicker(model, listOf(track), onDismiss, onDismiss)
         Prompt.Info -> TrackInfo(model, track, onDismiss)
     }
 }
@@ -289,4 +270,51 @@ private fun InfoLine(label: Int, text: String) {
         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
     Text(text)
+}
+
+
+@Composable
+internal fun PlaylistPicker(model: MobileModel, tracks: List<Track>, onDismiss: () -> Unit, onAdded: () -> Unit) {
+    val playlists by model.playlists.collectAsStateWithLifecycle()
+    val ids = remember(tracks) { tracks.map { it.id } }
+    var creating by rememberSaveable { mutableStateOf(false) }
+    if (creating) {
+        PlaylistNameDialog(model, playlists, initial = ids, onCreated = onAdded) { creating = false }
+        return
+    }
+    Dialog(onDismissRequest = onDismiss) {
+        val colors = MaterialTheme.colorScheme
+        Surface(shape = MaterialTheme.shapes.large, color = colors.surfaceContainer) {
+            Column(Modifier.fillMaxWidth().padding(12.dp)) {
+                LazyColumn(Modifier.weight(1f, fill = false)) {
+                    item {
+                        Text(stringResource(R.string.add_to_playlist),
+                            Modifier.padding(8.dp).semantics { heading() },
+                            style = MaterialTheme.typography.titleMedium)
+                        if (tracks.size == 1) Row(
+                            Modifier.padding(8.dp), verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            Artwork(model.artwork, tracks.first(), Modifier.size(48.dp), thumbnail = true)
+                            TrackText(tracks.first().title, tracks.first().artistLabel(), Modifier.weight(1f).semantics { heading() })
+                        }
+                        HorizontalDivider(Modifier.padding(8.dp), color = colors.outlineVariant)
+                        DialogAction(stringResource(R.string.new_playlist), icon = JupiterIcons.Plus) {
+                            creating = true
+                        }
+                    }
+                    items(playlists, key = { it.id.value }) { list ->
+                        val included = remember(ids, list.tracks) { list.tracks.toHashSet().containsAll(ids) }
+                        DialogAction(list.name, checked = included, enabled = !included,
+                            icon = if (included) JupiterIcons.Check else JupiterIcons.ListIcon) {
+                            if (ids.size == 1) model.addToList(list.id, ids.first())
+                            else model.replaceTracks(list, (list.tracks + ids).distinct())
+                            onAdded()
+                        }
+                    }
+                }
+                Box(Modifier.align(Alignment.End)) { CancelButton(onDismiss) }
+            }
+        }
+    }
 }

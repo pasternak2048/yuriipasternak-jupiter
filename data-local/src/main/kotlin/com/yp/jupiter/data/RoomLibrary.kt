@@ -90,6 +90,18 @@ internal interface LibraryDao {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertPlaylist(row: PlaylistRow): Long
 
+    @Query("SELECT EXISTS(SELECT 1 FROM playlists WHERE playlistId = :id)")
+    suspend fun exists(id: Long): Boolean
+
+    @Query("SELECT trackId FROM playlist_items WHERE playlistId = :id ORDER BY ordinal")
+    suspend fun members(id: Long): List<Long>
+
+    @Query("DELETE FROM playlist_items WHERE playlistId = :id")
+    suspend fun clearMembers(id: Long)
+
+    @Insert
+    suspend fun insertMembers(rows: List<PlaylistItemRow>)
+
     @Query("DELETE FROM playlists WHERE playlistId = :id")
     suspend fun deletePlaylist(id: Long): Int
 
@@ -153,11 +165,24 @@ internal class RoomCollections(private val database: JupiterDatabase) : Collecti
         return dao.renamePlaylist(playlist.value, name.trim(), key) == 1
     }
 
-    override suspend fun createPlaylist(name: String): Boolean {
+    override suspend fun createPlaylist(name: String, tracks: List<TrackId>): Boolean {
         val key = playlistNameKey(name) ?: return false
         val playlist = PlaylistRow(name = name.trim(), nameKey = key, createdAtMs = System.currentTimeMillis())
-        return dao.insertPlaylist(playlist) != -1L
+        return database.withTransaction {
+            val id = dao.insertPlaylist(playlist)
+            if (id == -1L) return@withTransaction false
+            dao.insertMembers(tracks.distinct().mapIndexed { i, track -> PlaylistItemRow(id, track.value, i) })
+            true
+        }
     }
+
+    override suspend fun replaceTracks(id: PlaylistId, expected: List<TrackId>, tracks: List<TrackId>) =
+        database.withTransaction {
+            if (!dao.exists(id.value) || dao.members(id.value) != expected.map { it.value }) return@withTransaction false
+            dao.clearMembers(id.value)
+            dao.insertMembers(tracks.mapIndexed { i, track -> PlaylistItemRow(id.value, track.value, i) })
+            true
+        }
 
     override suspend fun addToPlaylist(playlist: PlaylistId, track: TrackId): Boolean =
         dao.addMember(playlist.value, track.value) != -1L

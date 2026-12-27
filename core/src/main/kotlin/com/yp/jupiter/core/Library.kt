@@ -70,7 +70,8 @@ interface Collections {
     suspend fun toggleFavorite(id: TrackId)
     suspend fun deletePlaylist(playlist: PlaylistId): Boolean
     suspend fun renamePlaylist(playlist: PlaylistId, name: String): Boolean
-    suspend fun createPlaylist(name: String): Boolean
+    suspend fun createPlaylist(name: String, tracks: List<TrackId> = emptyList()): Boolean
+    suspend fun replaceTracks(id: PlaylistId, expected: List<TrackId>, tracks: List<TrackId>): Boolean
     suspend fun addToPlaylist(playlist: PlaylistId, track: TrackId): Boolean
 }
 

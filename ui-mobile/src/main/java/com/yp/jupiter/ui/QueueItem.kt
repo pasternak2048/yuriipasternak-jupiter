@@ -99,10 +99,10 @@ internal fun QueueItem(
 }
 
 @Composable
-private fun QueueGrip(title: String, up: (() -> Unit)?, down: (() -> Unit)?, remove: () -> Unit) {
+internal fun QueueGrip(title: String, up: (() -> Unit)?, down: (() -> Unit)?, remove: (() -> Unit)? = null) {
     var expanded by remember { mutableStateOf(false) }
     val tint = MaterialTheme.colorScheme.onSurfaceVariant
-    val label = stringResource(R.string.queue_handle, title)
+    val label = stringResource(if (remove == null) R.string.playlist_grip else R.string.queue_handle, title)
     Box {
         Canvas(
             Modifier.size(48.dp).focusOutline().clip(MaterialTheme.shapes.medium)
@@ -126,7 +126,7 @@ private fun QueueGrip(title: String, up: (() -> Unit)?, down: (() -> Unit)?, rem
             }
             if (up != null) Option(R.string.queue_up_label, R.string.move_up, up)
             if (down != null) Option(R.string.queue_down_label, R.string.queue_move_down, down)
-            Option(R.string.queue_remove_label, R.string.remove_from_queue, remove)
+            if (remove != null) Option(R.string.queue_remove_label, R.string.remove_from_queue, remove)
         }
     }
 }

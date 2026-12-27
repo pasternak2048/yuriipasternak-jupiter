@@ -9,6 +9,7 @@ import com.yp.jupiter.core.Collections
 import com.yp.jupiter.core.Indexer
 import com.yp.jupiter.core.Playback
 import com.yp.jupiter.core.PlaybackCommand
+import com.yp.jupiter.core.Playlist
 import com.yp.jupiter.core.PlaylistId
 import com.yp.jupiter.core.Preferences
 import com.yp.jupiter.core.ScanRootId
@@ -149,6 +150,9 @@ class MobileModel(
     }
 
     internal fun favorite(id: TrackId) = write { collections.toggleFavorite(id) }
+    internal fun replaceTracks(list: Playlist, tracks: List<TrackId>, done: () -> Unit = {}) = write {
+        if (collections.replaceTracks(list.id, list.tracks, tracks)) done() else writeFailed.value = true
+    }
     internal fun addToList(playlist: PlaylistId, id: TrackId) =
         write { collections.addToPlaylist(playlist, id) }
     internal fun deletePlaylist(id: PlaylistId) = write {
@@ -157,7 +161,9 @@ class MobileModel(
     internal fun renamePlaylist(id: PlaylistId, name: String) = write {
         if (!collections.renamePlaylist(id, name)) writeFailed.value = true
     }
-    internal fun createPlaylist(name: String) = write { collections.createPlaylist(name) }
+    internal fun createPlaylist(name: String, tracks: List<TrackId> = emptyList()) = write {
+        if (!collections.createPlaylist(name, tracks)) writeFailed.value = true
+    }
     internal fun addFolder(uri: String) = write {
         folderRejected.value = !indexer.addFolder(uri)
         scanAcknowledged.value = true

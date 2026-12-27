@@ -52,9 +52,14 @@ internal fun LibraryTracks(
         if (ids.isEmpty()) emptyList() else tracks.filter { it.id.value in ids && it.available }
     }
     val selecting = selection.isNotEmpty()
+    var picking by rememberSaveable { mutableStateOf(false) }
     fun clear() { selectedIds = longArrayOf() }
     fun toggle(id: Long) {
         selectedIds = (if (id in ids) ids - id else ids + id).toLongArray()
+    }
+    if (picking && selecting) PlaylistPicker(model, selection, { picking = false }) {
+        picking = false
+        clear()
     }
     BackHandler(selecting) { clear() }
     val playback = model.playback.state.collectAsStateWithLifecycle()
@@ -75,6 +80,7 @@ internal fun LibraryTracks(
                     model.play(selection)
                     clear()
                 }
+                ActionIcon(JupiterIcons.ListIcon, stringResource(R.string.add_to_playlist)) { picking = true }
                 ActionIcon(JupiterIcons.Plus, stringResource(R.string.append_selected)) {
                     model.playback.send(PlaybackCommand.AppendAll(selection.map { it.id }))
                     clear()

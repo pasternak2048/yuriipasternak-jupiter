@@ -65,9 +65,15 @@ internal class MobileFixture : Catalog, Collections, Preferences, Indexer {
         return true
     }
 
-    override suspend fun createPlaylist(name: String): Boolean {
+    override suspend fun createPlaylist(name: String, tracks: List<TrackId>): Boolean {
         if (!validName(name, playlists.value)) return false
-        playlists.value += Playlist(PlaylistId((playlists.value.maxOfOrNull { it.id.value } ?: 0L) + 1L), name.trim(), emptyList())
+        playlists.value += Playlist(PlaylistId((playlists.value.maxOfOrNull { it.id.value } ?: 0L) + 1L), name.trim(), tracks.distinct())
+        return true
+    }
+
+    override suspend fun replaceTracks(id: PlaylistId, expected: List<TrackId>, tracks: List<TrackId>): Boolean {
+        if (playlists.value.none { it.id == id && it.tracks == expected }) return false
+        playlists.value = playlists.value.map { if (it.id == id) it.copy(tracks = tracks) else it }
         return true
     }
 

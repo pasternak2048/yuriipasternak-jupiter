@@ -19,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -138,7 +139,8 @@ private fun HomePlayerOverlay(
     )
     // Keep the feed viewport fixed. Only place the player during the slide, with no
     // hidden touch or accessibility target once it leaves the screen.
-    Box(modifier.layout { measurable, constraints ->
+    val playerModifier = if (visible) modifier else modifier.clearAndSetSemantics {}
+    Box(playerModifier.layout { measurable, constraints ->
         val player = measurable.measure(constraints)
         layout(player.width, player.height) {
             val shown = (player.height * reveal).roundToInt()

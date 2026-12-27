@@ -54,6 +54,58 @@ class MobileFlowTest {
         if (tracks.isNotEmpty()) awaitText(label(R.string.recently_added))
     }
 
+    @Test fun playlistBulkAddDragDuplicateAndRemove() {
+        fixture.playlists.value = listOf(Playlist(PlaylistId(11), "Road", listOf(first.id)))
+        start()
+        tab(R.string.tab_library).performClick()
+        text(R.string.tracks).performClick()
+        awaitText(first.title)
+        compose.onNodeWithText(first.title).performTouchInput { longClick() }
+        compose.onNodeWithText(second.title).performClick()
+        action(R.string.add_to_playlist).performClick()
+        compose.onNodeWithText("Road").performClick()
+        compose.waitUntil(6000) { fixture.playlists.value.single().tracks == music.map { it.id } }
+        tab(R.string.tab_collection).performClick()
+        compose.onNodeWithText("Road").performClick()
+        awaitText(first.title)
+        action(R.string.playlist_grip, first.title).performScrollTo().performTouchInput {
+            down(center)
+            repeat(8) { moveBy(center.copy(x = 0f, y = 10.dp.toPx())) }
+            up()
+        }
+        val order = listOf(second.id, first.id)
+        compose.waitUntil(6000) { fixture.playlists.value.single().tracks == order }
+        action(R.string.playlist_actions).performClick()
+        text(R.string.duplicate_playlist).performClick()
+        text(R.string.create).performClick()
+        compose.waitUntil(6000) { fixture.playlists.value.size == 2 }
+        compose.onNodeWithText(second.title).performScrollTo().performTouchInput { longClick() }
+        compose.onNodeWithText(first.title).performScrollTo().performClick()
+        text(R.string.remove_from_playlist).performClick()
+        compose.waitUntil(6000) { fixture.playlists.value.first().tracks.isEmpty() }
+        assertEquals(order, fixture.playlists.value.last().tracks)
+    }
+
+    @Test fun playlistMoveRemoveAndUndoPreserveOrder() {
+        val playlist = Playlist(PlaylistId(11), "Road", music.map { it.id })
+        fixture.playlists.value = listOf(playlist)
+        start()
+        tab(R.string.tab_collection).performClick()
+        awaitText(playlist.name)
+        compose.onNodeWithText(playlist.name).performClick()
+        awaitText(first.title)
+        action(R.string.playlist_grip, first.title).performScrollTo().performClick()
+        text(R.string.queue_down_label).performClick()
+        val reversed = playlist.tracks.reversed()
+        compose.waitUntil(6000) { fixture.playlists.value.single().tracks == reversed }
+        action(R.string.track_actions, second.title).performScrollTo().performClick()
+        text(R.string.remove_from_playlist).performScrollTo().performClick()
+        awaitText(label(R.string.queue_undo))
+        assertEquals(listOf(first.id), fixture.playlists.value.single().tracks)
+        text(R.string.queue_undo).performClick()
+        compose.waitUntil(6000) { fixture.playlists.value.single().tracks == reversed }
+    }
+
     @Test fun homeKeepsOnePlayerWhenScrollingToRankedTracks() {
         val songs = (1..8).map { first.copy(id = TrackId(it.toLong()), title = "Track $it", album = "") }
         start(songs)

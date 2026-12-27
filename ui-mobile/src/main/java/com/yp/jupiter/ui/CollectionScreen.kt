@@ -147,7 +147,7 @@ internal fun PlaylistScreen(model: MobileModel, library: LibraryView, id: Long?)
         }
     }
     val songs: @Composable () -> Unit = {
-        TrackList(model, tracks) {
+        TrackList(model, tracks, playlist = list) {
             if (!wide) header()
             if (members.isEmpty()) {
                 MusicPrompt(
