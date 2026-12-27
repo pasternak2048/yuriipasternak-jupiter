@@ -2,17 +2,24 @@
 <h1 align="center">Jupiter</h1>
 <p align="center">An offline Android music player for the files you own.</p>
 <p align="center">
-  <a href="https://github.com/pasternak2048/yuriipasternak-jupiter/releases/latest"><strong>Download the latest APK</strong></a> ·
+  <a href="https://github.com/pasternak2048/yuriipasternak-jupiter/releases/latest"><strong>Choose your APK</strong></a> ·
   <a href="#quick-start">Quick start</a> ·
   <a href="#screenshots">Screenshots</a> ·
   <a href="#development">Development</a>
 </p>
 
-**Android 10+** · English and Ukrainian · No account, ads or analytics
+**Android 10+** · English and Ukrainian · No Jupiter account or ads
 
 ## Quick start
 
-1. Download the signed `Jupiter-v<version>.apk` file from [Releases](https://github.com/pasternak2048/yuriipasternak-jupiter/releases/latest) and open it on your phone.
+| Edition | Signed APK | Playback and privacy |
+|---|---|---|
+| **Offline** | `Jupiter-v0.2.10.apk` | Updates existing installs. No network permission, Cast SDK or telemetry. |
+| **Google Cast** | `Jupiter-Cast-v0.2.10.apk` | Local playback plus streaming to a Cast receiver. Google Cast sends diagnostics to Google. |
+
+Both appear as **Jupiter** and can coexist. Check **Settings → About Jupiter** for the edition and version. Each edition has its own library, playlists and settings.
+
+1. Download your preferred APK from [Releases](https://github.com/pasternak2048/yuriipasternak-jupiter/releases/latest) and open it on your phone.
 2. Open **Settings → Scan library**. Grant audio access to scan `Music/` and its subfolders, or choose **Add folder** for other locations.
 3. Tap **Scan library**. When the scan finishes, open **Library → Tracks** or browse **Folders** to play songs in filename order.
 
@@ -64,7 +71,11 @@ Scans run only when you start them. Pull down in **Library** to rescan after add
 
 ## Listening with Jupiter
 
-### New in v0.2.3
+### New in v0.2.10
+
+The optional [Google Cast edition](#optional-jupiter-cast-build) streams music and artwork from your phone to a compatible TV. The player retries a stalled load once after 12 seconds. Disconnecting returns playback to the phone paused.
+
+### Track menu
 
 Tap **⋮** beside a track to see its artwork, title and artist. A filled heart marks a favorite. Choose **Play next** to hear the track after the current song, or add it to the end of the queue. You can also add it to a playlist or view track details.
 
@@ -104,7 +115,21 @@ Tap **⋮** beside a track to see its artwork, title and artist. A filled heart 
 
 ## Privacy
 
-Jupiter plays local files without internet access. Your library, playlists, listening history and playback state stay on the device. Automatic cloud backup is disabled. The GitHub link in About opens externally.
+The standard Jupiter build plays local files without internet access. Your library, playlists, listening history and playback state stay on the device. Automatic cloud backup is disabled. The GitHub link in About opens externally.
+
+### Optional Jupiter Cast build
+
+To build locally, run `./gradlew :app:installCastDebug` or `./gradlew :app:assembleCastRelease`.
+
+1. Connect the phone and a Google Cast receiver such as Google TV Streamer to the same trusted home network. Scan Music in Jupiter Cast.
+2. Open the player, tap **Cast**, accept the disclosure and allow local network access on Android 17+. Select the TV.
+3. Keep the phone on the network. Use Jupiter to manage the queue, seek or pause. Disconnect through the Cast dialog. Playback returns to the phone paused.
+
+The receiver fetches audio and artwork over **unencrypted local HTTP**. Access is limited to the selected receiver address and temporary per-track URLs. Google Play services and internet connectivity may be required. The [Cast SDK sends diagnostics to Google](https://developers.google.com/cast/docs/android_sender/data_disclosure). Use the standard app if you need fully offline playback.
+
+To use Jupiter branding, register a [Styled Media Receiver](https://developers.google.com/cast/docs/registration) named Jupiter. Set its application ID in the GitHub Actions repository variable `JUPITER_CAST_RECEIVER_ID` or use `-PjupiterCastReceiverId=YOUR_ID` locally. Test on a registered device before publishing the receiver. An empty ID uses Google’s Default Media Receiver.
+
+The TV decodes the original file. Format and seek support depend on the receiver and file provider. Gapless playback, crossfade and the spectrum display are local-only. Miracast is not included.
 
 ## Development
 
@@ -128,9 +153,9 @@ Run `.\gradlew.bat :app:installDebug` to install the regular debug build. Debug 
 <details>
 <summary>Continuous integration and release signing</summary>
 
-[Android CI](.github/workflows/android.yml) builds a debug APK with a temporary key, runs JVM tests and checks lint on pushes and pull requests to `main` and on manual runs.
+[Android CI](.github/workflows/android.yml) builds both debug APKs with a temporary key, runs JVM tests and checks lint on pushes and pull requests to `main` and on manual runs.
 
-After a successful main build, push a version tag such as `v0.1.0`. The [release workflow](.github/workflows/release.yml) takes the version name from the tag and the version code from the workflow run number. It publishes the signed APK, generated notes and `jupiter-update.json` with the APK SHA-256 checksum. Tags like `v0.1.1.qa.1` and `v0.1.1.dev.1` create prereleases.
+After a successful main build, push a version tag such as `v0.1.0`. The [release workflow](.github/workflows/release.yml) takes the version name from the tag and the version code from the workflow run number. Each tag publishes both signed APKs, generated notes and separate SHA-256 manifests (`jupiter-update.json` and `jupiter-cast-update.json`). Tags like `v0.1.1.qa.1` and `v0.1.1.dev.1` create prereleases.
 
 Signing uses repository secrets `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS` and `KEY_PASSWORD`. Keep the original release key for future updates.
 

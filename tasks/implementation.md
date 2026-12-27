@@ -1,5 +1,9 @@
 # Implementation
 
+**v0.2.10 — Offline and Google Cast Editions** — Both APKs retain the Jupiter launcher name. About and copied version details identify each edition in English and Ukrainian. One tag builds both APKs with separate checksums.
+
+**Optional Google Cast** — Standard and Cast debug/release APKs built locally with the Jupiter label. Inspected all four permission sets. Cast uses a separate package, a receiver-restricted temporary LAN server and the existing playback coordinator. JVM tests (including range, token, receiver and shutdown checks), lint and workflow syntax checks passed. On Pixel 9a / Android 17, fixed a picker crash with an opaque AppCompat theme, discovered Google TV Streamer and observed connected playback progress. Pixel 9a and Google TV Streamer passed pause/resume, seeking, previous/next, rapid skips, automatic advance (including screen off), volume adjustment/restoration and reconnect. Owner confirmed TV audio and metadata. A temporary test build delayed the first audio request for up to 18 seconds. The sender retried after 11.98 seconds and resumed from the saved position. Restored the original Cast APK. Long sessions, Galaxy S25 and signed two-APK publication remain unverified.
+
 **v0.2.3 — Redesigned Track Menu** — Added cover art, artist, labeled action icons and a filled favorite heart to the shared track dialog. Local build code 14.
 
 **v0.2.2 — Artwork Caching, Bulk Queues and Mini-Player Transitions** — Local build code 13. Pixel real-library tests confirmed search and reversible queue edits. First queue opening still spiked to 113 ms. The final For You overlay keeps the viewport fixed. Warm scroll p95 was 11 ms both before and after. No consistent frame-time improvement established.

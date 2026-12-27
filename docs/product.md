@@ -22,6 +22,6 @@ Browse indexed folders one level at a time, showing child folders before direct 
 
 ## Deferred
 
-Android/Google TV UI, Artist Graph, equalizer. Preserve architectural extensibility for TV and Artist Graph. Chromecast and local network phone-to-TV playback remain unapproved proposals outside the mandatory mobile MVP.
+Android/Google TV UI, Artist Graph, equalizer. Preserve architectural extensibility for TV and Artist Graph. Google Cast is approved only for the optional Jupiter Cast build. The standard build remains offline and telemetry-free. Cast uses Google Play services, Google SDK diagnostics and the local network to serve the current track to the selected receiver. Miracast is outside this feature.
 
 Implementation is underway. [Audio compatibility](audio-validation.md) needs measured device results before final engine approval. See the [execution record](../tasks/implementation.md).
