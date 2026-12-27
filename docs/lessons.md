@@ -1,6 +1,12 @@
 # Verified lessons
 Record reusable lessons with task ID and evidence.
 
+## 2026-12-27 · [implementation](../tasks/implementation.md)
+
+- A median can conceal a one-cycle crossfade miss. Retain per-route distributions and maxima. The [Pixel retest](audio-validation.md) reduced the worst speaker estimate from 40.00 to 0.13 ms across comparable 30-run batches.
+- Timing markers sound like volume dips. Use the steady fixture for listening and the marked fixture for synchronized measurements. Neither zero underruns nor matching frame totals alone proves audible continuity.
+- Serialize isolated and regular app builds during screenshot export. Both write the debug APK path. Check the application ID in output metadata before installing, and verify PNG headers before replacing tracked assets.
+
 ## 2026-12-21 · [implementation](../tasks/implementation.md)
 
 - **Separate observations from acceptance.** A decoded frame count can match the reference while a missing intro is replaced by trailing padding. The nonzero Opus diagnostic exposed this on the Pixel. Inspect the actual join as well as total duration.

@@ -27,3 +27,12 @@ Record ID, date, status, context, decision, consequences and evidence.
 - **Decision** — Scan MediaStore and manually selected folders incrementally. Persist queue order, shuffle, repeat, current item and position at key events and every 5 seconds. Restore paused after restart. Record starts and actual listening time separately. Qualify once at the earlier of 30 seconds and half the duration.
 - **Consequences** — Reconcile overlapping sources before treating a track as unavailable. Exclude paused, buffering, seeking and preloading intervals from listening time. Disable platform diagnostics, analytics and cloud backup.
 - **Evidence** — [Product baseline](product.md) and [core contracts](../core/src/main/kotlin/com/yp/jupiter/core/).
+
+## ADR-004 — Isolate Google Cast
+
+**2026-12-27 · Shipped in v0.2.10** · [Implementation](../tasks/implementation.md)
+
+- **Context** — The optional sender requires network access and Google Play services. The standard edition must remain usable without either.
+- **Decision** — Keep Cast dependencies, permissions and integration in Cast builds of `:app` and `:playback`. Use `com.yp.jupiter` for Offline and `com.yp.jupiter.cast` for Google Cast. One [release workflow](../.github/workflows/release.yml) builds both signed APKs from a tag, with a separate update manifest for each.
+- **Consequences** — Both apps can coexist. They cannot update one another or share private storage. The Cast edition discloses Google SDK diagnostics and uses unencrypted local HTTP on a trusted network. Keep network permissions and the Cast SDK out of the offline APK.
+- **Evidence** — See the [implementation record](../tasks/implementation.md) for permission checks, Pixel and Google TV Streamer tests, and remaining device coverage.

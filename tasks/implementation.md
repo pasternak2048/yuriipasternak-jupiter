@@ -1,5 +1,17 @@
 # Implementation
 
+## Current status through v0.2.14
+
+Juno · Main at `94b631e` when tagged. The five modules and both editions are in use. Phase 3 validation continues alongside mobile feature work. Final MVP and engine acceptance remain open. See [coverage](../docs/mvp-coverage.md) and [audio measurements](../docs/audio-validation.md).
+
+- **v0.2.14** — A single tap on the About planet replays its entrance animation. Added English and Ukrainian accessibility labels. UI unit tests and debug build passed. Both editions were installed on Pixel 9a before the version bump. The tagged build was not separately device-tested.
+- **v0.2.13** — Adopted white as the default, kept saved accents and added Rose Quartz and Solar Amber presets. Updated the launcher, About and monochrome Orbit fallbacks. Refreshed the general README and English portrait and landscape captures using isolated sample data. Both debug builds, JVM checks and lint passed. Both editions installed on Pixel 9a.
+- **v0.2.13 audio** — Adjusted prefilled crossfade scheduling, prevented duplicate AAC trim and limited early drain during short playlist handoffs. Pixel 9a with KOSS Porta Pro Wireless passed 17 playback cases, including 60 consecutive joins. The owner confirmed clear steady-tone gapless playback and smooth crossfades. External signal capture, broader device coverage and endurance remain open.
+- **v0.2.11–v0.2.12** — Updated Cast dialogs, pinned the Library header and clarified artist, genre and folder selection in landscape. The Cast server shutdown test now waits for termination before checking connection refusal.
+- **v0.2.4–v0.2.9** — Updated the playlist picker, track details and playlist naming dialogs. Added rename, confirmed deletion, track removal with undo, drag reordering, multi-select removal, bulk additions and playlist duplication.
+
+## Earlier milestones
+
 **v0.2.10 — Offline and Google Cast Editions** — Both APKs retain the Jupiter launcher name. About and copied version details identify each edition in English and Ukrainian. One tag builds both APKs with separate checksums.
 
 **Optional Google Cast** — Standard and Cast debug/release APKs built locally with the Jupiter label. Inspected all four permission sets. Cast uses a separate package, a receiver-restricted temporary LAN server and the existing playback coordinator. JVM tests (including range, token, receiver and shutdown checks), lint and workflow syntax checks passed. On Pixel 9a / Android 17, fixed a picker crash with an opaque AppCompat theme, discovered Google TV Streamer and observed connected playback progress. Pixel 9a and Google TV Streamer passed pause/resume, seeking, previous/next, rapid skips, automatic advance (including screen off), volume adjustment/restoration and reconnect. Owner confirmed TV audio and metadata. A temporary test build delayed the first audio request for up to 18 seconds. The sender retried after 11.98 seconds and resumed from the saved position. Restored the original Cast APK. Long sessions, Galaxy S25 and signed two-APK publication remain unverified.
@@ -108,7 +120,7 @@ Pixel 9a verification used isolated sample data with 12 previews and 18 passing 
 
 **Latest validation · 2026-12-22** — Both isolated app tests passed on Pixel 9a after extending background MediaController coverage. With the Activity stopped, progress continued, pause settled and held for 600 ms, metadata stayed on Beta and resume advanced at least 500 ms. The initial exact pause assertion observed a 65 ms final correction. The revised test allows up to 250 ms correction over 350 ms before checking stability. The regular debug APK rebuilt. Longer muted fades reproduced a 40 ms early start. Bluetooth and physical lock-screen controls remain open.
 
-**Owner** Juno · **Status** Phase 3 in progress, MVP acceptance open · **Started** 2026-12-20 at `74021a4`
+**Started** 2026-12-20 at `74021a4`
 
 Deliver [the complete mobile MVP](../docs/product.md) in the approved [five modules](../docs/architecture.md). [Prototype](../docs/design/Jupiter-prototype-v0.0.1.html), [design](../docs/design/DESIGN.md), [tokens](../docs/design/tokens.json) and [acceptance cases](../docs/mvp-coverage.md) remain authoritative. No separate experimental app, telemetry, cloud backup, commits or pushes.
 

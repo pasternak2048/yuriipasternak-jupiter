@@ -30,7 +30,7 @@ At 0965cdc on Android 17, all 16 playback instrumentation cases passed. The isol
 
 Muted speaker route (type 2), gapless enabled. All 37 trace runs reported zero observed underruns. Two gapless runs had at most 34.36 ms handoff skew. The 1/5/12 s fade checks (3/1/1 runs) had maximum estimated absolute overlap errors of 0.02/0.00/0.05 ms respectively.
 
-A separate 30-run 1 s batch measured absolute overlap error p50/p95/max of 0.02/0.13/40.00 ms. Trial 20 estimated 1,040 ms of overlap, with outgoing/incoming startup times 235.67/154.05 ms. This repeats the earlier 40 ms outlier within the proposed 50 ms limit. Maximum handoff skew was 21.97 ms, position error 1.53 ms and anchor spread 2.94 ms. Local evidence is in `playback/build/route-1-20261227-145404351`. These timestamp estimates do not establish audible continuity or gain accuracy. Bluetooth, calibrated captures and long uninterrupted playback remain open.
+A separate 30-run 1 s batch measured absolute overlap error p50/p95/max of 0.02/0.13/40.00 ms. Trial 20 estimated 1,040 ms of overlap, with outgoing/incoming startup times 235.67/154.05 ms. This repeats the earlier 40 ms outlier within the proposed 50 ms limit. Maximum handoff skew was 21.97 ms, position error 1.53 ms and anchor spread 2.94 ms. Local evidence is in `playback/build/route-1-20261227-145404351`. These timestamp estimates do not establish audible continuity or gain accuracy. This baseline predates the Bluetooth retests above. Calibrated captures and long uninterrupted playback remain open.
 
 ## Pixel 9a diagnostics
 
@@ -132,7 +132,7 @@ Use `-Runs 30` per setting and repeat with `-DisableGapless`. [Test-EngineRoute.
 
 The script uses the median of timestamp minus presented frames divided by sample rate for each deck. Subtracting the two inferred frame-zero times from the first file's duration estimates overlap. Anchor spread describes variation within a run, not absolute timing accuracy. For a gapless join the single output has no independent second anchor. Its handoff is compared to the known first-file length.
 
-Use `jupiterOutput calibrated` **only with a prepared external recording rig**. This enables audible output at 15% player gain, writes the reference PCM and logs timestamps. The user controls system volume and route. `jupiterFadeSeconds 0` selects the playlist path and `jupiterGapless false` disables the gapless setting. Repeat for speaker, wired and Bluetooth routes, retaining the raw files before uninstalling the test package.
+Use `jupiterOutput calibrated` only when the listener is ready or an external recording rig is prepared. For a subjective gapless comparison add `-e jupiterFadeSeconds 0 -e jupiterSteady true`. Compare the continuous reference with the split pair after the intentional one-second pause. Listen at the midpoint of the second tone. For quantitative capture, omit `jupiterSteady` to retain the correlation marks and use synchronized external recording. The calibrated mode enables audible output at 15% player gain, writes the reference PCM and logs timestamps. The user controls system volume and route. `jupiterFadeSeconds 0` selects the playlist path and `jupiterGapless false` disables the gapless setting. Repeat for speaker, wired and Bluetooth routes, retaining the raw files before uninstalling the test package.
 
 **Execution.** Exercise the actual engine in `:playback` using JVM policy tests and Android instrumentation. Verify service, controller, Room recovery and real scan load through the main app. Do not create a separate experimental application.
 

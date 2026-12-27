@@ -15,3 +15,7 @@ Terms used in [architecture discovery](../tasks/architecture-discovery.md).
 | Crossfade | A timed overlap in which the outgoing audio fades down as the incoming audio fades up. |
 | PCM frame | One sample per channel at one instant in a decoded audio stream. |
 | Scan watermark | The last MediaStore generation covered by a committed scan for one volume and provider version. |
+| Orbit | Album-specific planet artwork generated locally when a track has no embedded cover. |
+| Cast receiver | A device that retrieves and decodes the original file served by the optional Cast edition. |
+| Handoff skew | Time difference between the application handoff callback and estimated incoming audio onset. It does not directly measure a gap. |
+| Underrun | The audio output runs out of buffered data before more frames are available. |
