@@ -5,12 +5,16 @@ import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -107,6 +111,7 @@ internal fun SettingsScreen(
                 Separator()
                 VisualizationSwitch(model)
             }
+            if (settings.visualizationEnabled) BluetoothTiming(model)
         }
         SettingsGroup {
             SettingsLink(stringResource(R.string.appearance), theme.takeUnless { wide }, JupiterIcons.Palette,
@@ -141,6 +146,73 @@ internal fun VisualizationSwitch(model: MobileModel) {
         stringResource(R.string.visualization), stringResource(R.string.visualization_hint).takeUnless { LocalWideLayout.current },
         settings.visualizationEnabled, JupiterIcons.Spectrum,
     ) { enabled -> model.update { it.copy(visualizationEnabled = enabled) } }
+}
+
+@Composable
+private fun BluetoothTiming(model: MobileModel) {
+    val route by model.playback.bluetoothSync.collectAsStateWithLifecycle(null)
+    val device = route ?: return
+    var editing by remember(device.deviceKey) { mutableStateOf(false) }
+    val title = stringResource(R.string.bluetooth_sync)
+    val automatic = stringResource(R.string.sync_auto)
+    val current = if (device.offsetMs == 0) automatic else stringResource(R.string.sync_ms, device.offsetMs)
+    if (!LocalWideLayout.current) Separator()
+    SettingsLink(title, "${device.name} · $current", JupiterIcons.Bluetooth, { editing = true })
+    if (!editing) return
+    val playback = model.playback
+    val state by playback.state.collectAsStateWithLifecycle()
+    var offset by remember(device.deviceKey) { mutableIntStateOf(device.offsetMs) }
+    fun adjust(ms: Int) {
+        offset = ms.coerceIn(-100, 500)
+        playback.previewBluetoothOffset(device.deviceKey, offset)
+    }
+    DisposableEffect(playback, device.deviceKey) {
+        onDispose { playback.previewBluetoothOffset(device.deviceKey, null) }
+    }
+    val colors = MaterialTheme.colorScheme
+    Dialog(onDismissRequest = { editing = false }) {
+        Surface(shape = MaterialTheme.shapes.large, color = colors.surfaceContainer) {
+            Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(20.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Icon(JupiterIcons.Bluetooth, null, tint = colors.onSurfaceVariant)
+                    Column {
+                        Text(title, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
+                        Caption(device.name)
+                    }
+                }
+                HorizontalDivider(Modifier.padding(top = 16.dp), color = colors.outlineVariant)
+                PlayerVisualization(playback, state, if (LocalWideLayout.current) 42.dp else 64.dp, null)
+                Caption(stringResource(R.string.sync_hint))
+                val value = if (offset == 0) automatic else stringResource(R.string.sync_ms, offset)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically) {
+                    TextButton(onClick = { adjust(offset - 1) }, enabled = offset > -100) {
+                        Text(stringResource(R.string.sync_ms, -1))
+                    }
+                    Text(value, fontWeight = FontWeight.Bold)
+                    TextButton(onClick = { adjust(offset + 1) }, enabled = offset < 500) {
+                        Text(stringResource(R.string.sync_ms, 1))
+                    }
+                }
+                JupiterSlider(offset.toFloat(), -100f..500f, true, title, value, steps = 599,
+                    onChange = { adjust(it.roundToInt()) }, onFinish = {})
+                HorizontalDivider(color = colors.outlineVariant)
+                Button(onClick = {
+                    playback.setBluetoothOffset(device.deviceKey, offset)
+                    editing = false
+                }, modifier = Modifier.fillMaxWidth().padding(top = 12.dp)) {
+                    Text(stringResource(R.string.apply))
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    TextButton(onClick = {
+                        playback.setBluetoothOffset(device.deviceKey, 0)
+                        editing = false
+                    }) { Text(stringResource(R.string.sync_reset)) }
+                    TextButton(onClick = { editing = false }) { Text(stringResource(R.string.cancel)) }
+                }
+            }
+        }
+    }
 }
 
 @Composable

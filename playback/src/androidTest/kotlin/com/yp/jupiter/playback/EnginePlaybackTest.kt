@@ -31,13 +31,63 @@ class EnginePlaybackTest {
 
     @After fun cleanUp() = files.close()
 
+    @Test fun stereoHandoffKeepsOutputFed() = runBlocking {
+        // A warm Bluetooth route can request a much larger minimum AudioTrack buffer.
+        val warm = files.wav(files.tone(4000, 440))
+        val pcm = files.tone(5000, 440, rate = 44100, channels = 2)
+        val first = files.wav(pcm, rate = 44100, channels = 2)
+        val second = files.wav(pcm, rate = 44100, channels = 2)
+        EngineRun.run {
+            engine.load(warm, 0, play = true)
+            await("warm output") { engine.positionMs > 500 }
+            engine.load(first, 0, play = true)
+            engine.plan(second, gapless)
+            await("stereo join", 14000) { handoffs.size == 1 }
+            engine.plan(first, gapless)
+            await("next join", 14000) { handoffs.size == 2 }
+            await("stereo end", 12000) { ends == 1 }
+            val output = decks.flatten().last()
+            assertArrayEquals(files.withStartupRamp(pcm + pcm + pcm, 2, 44100), output.captured())
+            assertEquals(0, output.observedUnderruns)
+        }
+    }
+
     @Test fun spectrumFollowsDecodedToneAndDoesNotChangeOutput() = runBlocking {
-        val pcm = files.tone(2400, 440, channels = 2)
+        val bluetooth = androidx.test.platform.app.InstrumentationRegistry.getArguments().getString("requireBluetooth") == "true"
+        val pcm = files.tone(if (bluetooth) 6500 else 2400, 440, channels = 2)
         val item = files.wav(pcm, channels = 2)
         EngineRun.run {
             engine.setGain(1f) // EngineOutput still mutes the physical track.
             engine.load(item, 0, play = true)
             await("active bands") { mixBands(engine.spectrumInputs()).any { it > .2f } }
+            if (bluetooth) {
+                val context = androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext
+                await("Bluetooth route") { engine.spectrumInputs().firstOrNull()?.first?.bluetoothDevice() != null }
+                val (key, name) = checkNotNull(engine.spectrumInputs().first().first.bluetoothDevice())
+                val client = PlaybackClient(context)
+                client.route.value = com.yp.jupiter.core.BluetoothSync(key, name, 0)
+                client.previewBluetoothOffset(key, 137)
+                assertEquals(137, client.spectrumRoute()?.offsetMs)
+                assertEquals(0, client.readOffset(key))
+                client.previewBluetoothOffset(key, null)
+                assertEquals(0, client.spectrumRoute()?.offsetMs)
+                client.setBluetoothOffset(key, 137)
+                val fresh = PlaybackClient(context)
+                assertEquals(137, fresh.readOffset(key))
+                assertEquals(0, fresh.readOffset("other"))
+                val samples = mutableListOf<Double>()
+                repeat(32) {
+                    delay(75)
+                    decks.single().single().presentationLagMs()?.let { samples.add(it) }
+                    mixBands(engine.spectrumInputs(), client.route.value)
+                }
+                if (samples.isNotEmpty()) {
+                    android.util.Log.i("JupiterSyncTest", "Median head lead (ms): ${samples.sorted()[samples.size / 2]}")
+                }
+                await("delayed spectrum") { mixBands(engine.spectrumInputs(), client.route.value).any { it > .2f } }
+                client.setBluetoothOffset(key, 0)
+                assertEquals(0, fresh.readOffset(key))
+            }
             engine.pause()
             assertTrue(engine.spectrumInputs().isEmpty())
             engine.play()

@@ -147,6 +147,16 @@ internal class TrimRenderers(context: Context) : DefaultRenderersFactory(context
         out += object : MediaCodecAudioRenderer(
             context, codecAdapterFactory, mediaCodecSelector, enableDecoderFallback, eventHandler, eventListener, sink,
         ) {
+            // A large Bluetooth buffer can otherwise put the renderer to sleep
+            // for most of a fade, delaying both position updates and gain changes.
+            override fun getDurationToProgressUs(
+                positionUs: Long, elapsedRealtimeUs: Long, isOnBufferAvailableListenerRegistered: Boolean,
+            ): Long {
+                val delay = super.getDurationToProgressUs(positionUs, elapsedRealtimeUs, isOnBufferAvailableListenerRegistered)
+                return if (state == Renderer.STATE_STARTED && sink.audioTrackBufferSizeUs > 500_000L)
+                    minOf(delay, 40_000L) else delay
+            }
+
             // A flushed Android Opus codec unconditionally drops its seek pre-roll even
             // when an in-buffer seek started at the target packet. Recreate it so a seek
             // and a cold start both apply the declared pre-skip exactly once.

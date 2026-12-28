@@ -16,7 +16,14 @@ internal class MobileFixture : Catalog, Collections, Preferences, Indexer {
     val commands = mutableListOf<PlaybackCommand>()
     var starts = 0
     private val policy = QueuePolicy()
+    var previewMs: Int? = null
+    val sync = MutableStateFlow<BluetoothSync?>(null)
     private val playback = object : Playback {
+        override val bluetoothSync = sync
+        override fun previewBluetoothOffset(deviceKey: String, offsetMs: Int?) { previewMs = offsetMs }
+        override fun setBluetoothOffset(deviceKey: String, offsetMs: Int) {
+            sync.value = sync.value?.copy(offsetMs = offsetMs)
+        }
         override val spectrum = MutableStateFlow(listOf(.69f, .51f, .81f, .42f, .6f, .28f, .44f, .26f))
         override val state = playbackState
         override fun connect() = Unit

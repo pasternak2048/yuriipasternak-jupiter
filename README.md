@@ -42,6 +42,7 @@ Both editions appear as **Jupiter** and can coexist. Each has its own library, p
 - **Resume listening.** Drag the seek bar to preview a timestamp. After a restart, Jupiter restores your queue, position, shuffle and repeat settings with playback paused.
 - **Choose transitions.** In **Settings → Playback**, enable gapless playback or set a 1–12 second crossfade. Crossfade takes priority when both are enabled.
 - **Personalize the player.** Choose a theme, preset or custom accent. The optional spectrum follows the music using colors from the cover. When album art is missing, the player and notifications use the same four-moon Orbit artwork with a subtle shade for each album.
+- **Sync Bluetooth visuals.** While music plays through Bluetooth with visualization enabled, open **Settings → Bluetooth sync**. Match the live preview to the beat with the slider or ±1 ms buttons. Increase the offset if the visualizer moves early. **Apply** saves it for that device, **Cancel** discards the preview and **Reset** restores automatic timing. Audio playback stays unchanged.
 
 ## Screenshots
 

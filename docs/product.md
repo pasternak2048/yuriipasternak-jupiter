@@ -28,7 +28,7 @@ Favorite folders are shortcuts at the top of Library → Folders. Folder playlis
 
 Google Cast is approved only for the optional Jupiter Cast build. The standard build remains offline and telemetry-free. Cast uses Google Play services, Google SDK diagnostics and the local network to serve the current track to the selected receiver. Miracast is outside this feature.
 
-Both editions use the Jupiter launcher name and have independent app storage. About identifies the edition and version. The launcher, About and album-specific fallback artwork share the four-moon Orbit design. Gapless, crossfade and visualization apply to local playback only.
+Both editions use the Jupiter launcher name and have independent app storage. About identifies the edition and version. The launcher, About and album-specific fallback artwork share the four-moon Orbit design. Gapless, crossfade and visualization apply to local playback only. Bluetooth visualization follows Android presentation timestamps with a 125 ms fallback for unavailable or implausible estimates. Settings offers a local per-output trim from −100 to +500 ms in 1 ms steps during Bluetooth playback. Calibration previews the current track without changing audio. Apply saves the correction, Cancel discards it and Reset restores automatic timing. Positive values delay visuals. If Android hides the device address, outputs with the same type and name share a trim.
 
 ## Deferred and outstanding
 

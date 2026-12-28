@@ -66,10 +66,47 @@ internal class DeckClock {
             private val cadence = OutputCadence()
             private val frameBytes = if (track.audioFormat == android.media.AudioFormat.ENCODING_PCM_16BIT)
                 track.channelCount * 2 else 0
-            private val capacity = track.bufferSizeInFrames
             private val rate = track.sampleRate
+            // Some Bluetooth routes allocate >1 s. Keep the effective queue close
+            // to the 200 ms deck target so short successors do not reach EOS early.
+            private val lagThresholdUs = if (track.bufferCapacityInFrames > rate) 120_000L else 500_000L
+            private val capacity = track.bufferSizeInFrames.let { frames ->
+                if (frames > rate / 2) track.setBufferSizeInFrames(rate / 5).takeIf { it > 0 } ?: frames
+                else frames
+            }
             private var writtenBytes = 0L
             private var drainOriginNs: Long? = null
+
+            private var useMixerHead = false
+            private var drainStartNs = 0L
+            private var drainStartUs = 0L
+
+            override fun stop() {
+                // AudioTrack resets its head at stop even while the last buffer drains.
+                val position = getPositionUs()
+                if (useMixerHead && drainStartNs == 0L) {
+                    drainStartUs = position
+                    drainStartNs = System.nanoTime()
+                }
+                super.stop()
+            }
+
+            override fun getPositionUs(): Long {
+                val reported = super.getPositionUs()
+                if (drainStartNs != 0L && frameBytes > 0) {
+                    val drained = drainStartUs + (System.nanoTime() - drainStartNs) / 1000L
+                    val end = writtenBytes / frameBytes * 1_000_000L / rate
+                    return maxOf(reported, minOf(drained, end))
+                }
+                if (track.playState != AudioTrack.PLAYSTATE_PLAYING || reported < 0) return reported
+                // Some A2DP routes report a presentation clock ~1.7 s behind the mixer.
+                // Media3 then holds successor PCM until the actual output has run dry.
+                val headUs = (track.playbackHeadPosition.toLong() and 0xffffffffL) * 1_000_000L / rate
+                if (!useMixerHead && headUs - reported > lagThresholdUs && input?.isBluetooth() == true) {
+                    useMixerHead = true
+                }
+                return if (useMixerHead) maxOf(reported, headUs - 100_000L) else reported
+            }
 
             override fun play() {
                 if (playNs == 0L) playNs = System.nanoTime()
@@ -80,8 +117,8 @@ internal class DeckClock {
                 val position = buffer.position()
                 val result = super.write(buffer, encodedAccessUnitCount, presentationTimeUs)
                 if (buffer.position() > position) input?.write(buffer, position, captureSpectrum)
-                if (owner !== token) return result
                 writtenBytes += buffer.position() - position
+                if (owner !== token) return result
                 if (playNs == 0L) {
                     if (firstWriteNs == 0L && buffer.position() > position) firstWriteNs = System.nanoTime()
                     return result
@@ -118,7 +155,14 @@ internal class DeckClock {
                 if (owner === token) invalidate()
             }
             override fun pause() { if (playNs != 0L) resetClock(); super.pause() }
-            override fun flush() { input?.reset(); resetClock(); super.flush() }
+            override fun flush() {
+                useMixerHead = false
+                drainStartNs = 0L
+                writtenBytes = 0L
+                input?.reset()
+                resetClock()
+                super.flush()
+            }
             override fun release() {
                 if (spectrum === input) spectrum = null
                 resetClock()

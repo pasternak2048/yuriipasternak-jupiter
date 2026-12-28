@@ -108,6 +108,11 @@
     <string name="gapless">Gapless playback</string>
     <string name="gapless_hint">Play tracks without pauses</string>
     <string name="gapless_crossfade_hint">Crossfade takes priority. Turn it off to use gapless playback.</string>
+    <string name="bluetooth_sync">Bluetooth sync</string>
+    <string name="sync_auto">Automatic</string>
+    <string name="sync_ms">%+d ms</string>
+    <string name="sync_hint">Match the pulse to the beat. Use + if it moves early, − if late.</string>
+    <string name="sync_reset">Reset</string>
     <string name="visualization">Visualization</string>
     <string name="appearance">Appearance</string>
     <string name="accent_color">Accent color</string>

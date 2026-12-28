@@ -8,6 +8,7 @@ import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
 import androidx.media3.session.SessionCommands
 import com.google.common.util.concurrent.Futures
+import com.yp.jupiter.core.BluetoothSync
 import com.yp.jupiter.core.Catalog
 import com.yp.jupiter.core.PlaybackStore
 import com.yp.jupiter.core.Preferences
@@ -19,6 +20,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -88,11 +90,31 @@ internal class JupiterService : MediaSessionService() {
             }
         }
         scope.launch {
+            // Settings needs the actual output even when the player canvas is off screen.
+            combine(client.route.subscriptionCount, client.frames.subscriptionCount, client.state) { ui, frames, state ->
+                (ui + frames > 0) && state.playing && !state.remote
+            }.distinctUntilChanged().collectLatest { active ->
+                client.route.value = null
+                if (active) while (true) {
+                    val input = renderer.spectrumInputs().maxByOrNull { it.second }?.first
+                    val device = withContext(Dispatchers.IO) { input?.bluetoothDevice() }
+                    if (device?.first != client.route.value?.deviceKey) {
+                        client.route.value = device?.let { (key, name) ->
+                            val offset = withContext(Dispatchers.IO) { client.readOffset(key) }
+                            BluetoothSync(key, name, offset)
+                        }
+                    }
+                    delay(500)
+                }
+            }
+        }
+        scope.launch {
             client.frames.subscriptionCount.collectLatest { count ->
                 if (count > 0) {
                     while (true) {
                         val inputs = renderer.spectrumInputs()
-                        val frame = withContext(Dispatchers.Default) { mixBands(inputs) }
+                        val route = client.spectrumRoute()
+                        val frame = withContext(Dispatchers.Default) { mixBands(inputs, route) }
                         client.frames.tryEmit(frame)
                         delay(32)
                     }
@@ -110,6 +132,7 @@ internal class JupiterService : MediaSessionService() {
     override fun onDestroy() {
         coordinator.close()
         scope.cancel()
+        client.route.value = null
         session.release()
         player.release()
         super.onDestroy()

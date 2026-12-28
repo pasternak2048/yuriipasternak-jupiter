@@ -110,7 +110,12 @@ sealed interface PlaybackCommand {
     data object ToggleRepeat : PlaybackCommand
 }
 
+data class BluetoothSync(val deviceKey: String, val name: String, val offsetMs: Int)
+
 interface Playback {
+    val bluetoothSync: Flow<BluetoothSync?> get() = kotlinx.coroutines.flow.flowOf(null)
+    fun previewBluetoothOffset(deviceKey: String, offsetMs: Int?) = Unit
+    fun setBluetoothOffset(deviceKey: String, offsetMs: Int) = Unit
     /** Eight normalized frequency bands from bass to treble, independent of queue updates. */
     val spectrum: Flow<List<Float>> get() = kotlinx.coroutines.flow.emptyFlow()
     val state: StateFlow<PlaybackState>

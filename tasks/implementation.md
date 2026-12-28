@@ -1,5 +1,15 @@
 # Implementation
 
+## v0.2.18 — Bluetooth Playback Stability and Visualizer Sync
+
+### Bluetooth handoff stability
+
+On Pixel 9a with KOSS Porta Pro Wireless a warm 44.1 kHz route allocated 68,952 frames. Two muted stereo joins reproduced two underruns with matching PCM. A short repeat could also fill the output before the next entry was appended. Request a 200 ms effective queue on oversized tracks, limit renderer sleeps on large sinks and bound implausible Bluetooth position lag using the mixer head, including final-buffer drain. The visualization slider never controls this playback correction. All five muted Pixel/KOSS tests passed, including 60 consecutive joins and two warm stereo joins with zero underruns, short repeat, crossfade and spectrum. Audible verification remains open.
+
+### Bluetooth visualization sync
+
+The visualizer samples PCM history using a smoothed presentation delay and per-device correction. The audio writer, playback clock and transition schedule are independent of this adjustment. Pixel 9a with KOSS reported a roughly 1.69 s head lead inconsistent with listening feedback. Reject measurements outside −100…500 ms and use a 125 ms fallback. Size PCM history for the actual output buffer plus correction and analysis time. Calibration previews the current track through the player renderer. Both Pixel orientations passed the 1 ms adjustment, cancel, apply and reset test. A muted KOSS test verified a 137 ms preview and device-specific persistence without changing PCM. Listening validation remains manual.
+
 ## v0.2.17 — Jupiter and the Four Moons
 
 The launcher, themed icon, About and Orbit fallback covers share the monochrome Crescent arrangement. The README icon was exported from the Pixel 9a launcher test. The public gallery excludes the playground.

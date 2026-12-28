@@ -1,5 +1,8 @@
 package com.yp.jupiter.playback
 
+import android.media.AudioDeviceInfo
+import android.media.AudioTimestamp
+import com.yp.jupiter.core.BluetoothSync
 import android.media.AudioFormat
 import android.media.AudioTrack
 import java.nio.ByteBuffer
@@ -18,30 +21,71 @@ internal class SpectrumInput private constructor(
         }
     }
 
-    private val pcm = PcmHistory(rate, channels, floating)
+    // Bluetooth may queue over a second ahead. Keep that prefill in addition to the sync window.
+    private val pcm = PcmHistory(rate, channels, floating, track.bufferCapacityInFrames + rate * 12 / 10)
     private val analyzer by lazy { BandAnalyzer(rate, channels) }
     fun write(buffer: ByteBuffer, start: Int, capture: Boolean) = pcm.write(buffer, start, capture)
-    fun reset() = pcm.reset()
-    fun levels(): List<Float>? {
-        // Use the head, not the newest queued buffer, so prefill does not animate early.
-        val frame = try { track.playbackHeadPosition.toLong() and 0xffffffffL }
-            catch (_: IllegalStateException) { return null }
-        val samples = pcm.read(frame) ?: return null
+    private val timestamp = AudioTimestamp()
+    private val sync = PresentationSync(rate)
+    @Volatile private var generation = 0
+    private var observed = 0
+
+    fun reset() {
+        pcm.reset()
+        generation++
+    }
+
+    fun isBluetooth() = bluetoothOutput() != null
+
+    fun bluetoothDevice(): Pair<String, String>? {
+        val device = bluetoothOutput() ?: return null
+        val name = device.productName.toString()
+        val address = try { device.address } catch (_: SecurityException) { "" }
+        val id = if (address.isBlank() || address == "02:00:00:00:00:00" || address == "00:00:00:00:00:00")
+            "${device.type}:$name" else address
+        return java.util.UUID.nameUUIDFromBytes(id.toByteArray()).toString() to name
+    }
+
+    private fun bluetoothOutput(): AudioDeviceInfo? {
+        val device = try { track.routedDevice } catch (_: IllegalStateException) { null } ?: return null
+        when (device.type) {
+            AudioDeviceInfo.TYPE_BLUETOOTH_A2DP, AudioDeviceInfo.TYPE_BLUETOOTH_SCO,
+            AudioDeviceInfo.TYPE_BLE_HEADSET, AudioDeviceInfo.TYPE_BLE_SPEAKER,
+            AudioDeviceInfo.TYPE_BLE_BROADCAST, AudioDeviceInfo.TYPE_HEARING_AID -> Unit
+            else -> return null
+        }
+        return device
+    }
+
+    fun levels(route: BluetoothSync?): List<Float>? {
+        val frame = try {
+            val head = track.playbackHeadPosition.toLong() and 0xffffffffL
+            if (observed != generation) {
+                observed = generation
+                sync.clear()
+            }
+            val now = System.nanoTime()
+            if (sync.shouldPoll(route?.deviceKey, now) && track.getTimestamp(timestamp)) {
+                sync.anchor(head, timestamp.framePosition, timestamp.nanoTime, now)
+            }
+            if (route == null) head else sync.frame(head, route.offsetMs, now)
+        } catch (_: IllegalStateException) { return null }
+        val samples = pcm.read(frame, allowAhead = route != null && route.offsetMs < 0) ?: return null
         return analyzer.analyze(samples, samples.size)
     }
 }
 
-internal fun mixBands(inputs: List<Pair<SpectrumInput, Float>>): List<Float> {
+internal fun mixBands(inputs: List<Pair<SpectrumInput, Float>>, route: BluetoothSync? = null): List<Float> {
     val bands = FloatArray(8)
     for ((input, gain) in inputs) {
-        val values = input.levels() ?: continue
+        val values = input.levels(route) ?: continue
         for (i in bands.indices) bands[i] += values[i] * gain
     }
     return List(8) { bands[it].coerceIn(0f, 1f) }
 }
 
-internal class PcmHistory(rate: Int, private val channels: Int, private val floating: Boolean) {
-    private val capacity = rate * channels / 2
+internal class PcmHistory(rate: Int, private val channels: Int, private val floating: Boolean, historyFrames: Int = rate / 2) {
+    private val capacity = historyFrames * channels
     private val bytes = if (floating) 4 else 2
     private val window by lazy { ShortArray(rate / 25 * channels) }
     private var ring: ShortArray? = null
@@ -88,12 +132,12 @@ internal class PcmHistory(rate: Int, private val channels: Int, private val floa
         revision++
     }
 
-    fun read(frame: Long): ShortArray? {
+    fun read(frame: Long, allowAhead: Boolean = false): ShortArray? {
         requestedUntil = System.nanoTime() + 150_000_000L
         val stamp = revision
         if (stamp % 2L != 0L) return null
         val data = ring ?: return null
-        val end = frame * channels
+        val end = if (allowAhead) minOf(frame * channels, written) else frame * channels
         val start = end - window.size
         if (start < maxOf(validFrom, written - capacity) || end > written) return null
         val index = (start % capacity).toInt()

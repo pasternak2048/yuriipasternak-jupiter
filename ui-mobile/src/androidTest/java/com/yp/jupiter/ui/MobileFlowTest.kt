@@ -975,6 +975,35 @@ class MobileFlowTest {
     }
 
     @Test
+    fun bluetoothTimingFollowsActiveRoute() {
+        start()
+        action(R.string.settings).performClick()
+        text(R.string.bluetooth_sync).assertDoesNotExist()
+        compose.runOnIdle { fixture.sync.value = com.yp.jupiter.core.BluetoothSync("a", "Test headphones", 0) }
+        text(R.string.bluetooth_sync).performScrollTo().performClick()
+        val plus = compose.onNodeWithText(compose.activity.getString(R.string.sync_ms, 1))
+        action(R.string.bluetooth_sync).performScrollTo().performSemanticsAction(SemanticsActions.SetProgress) { it(137f) }
+        plus.performScrollTo().performClick()
+        compose.runOnIdle {
+            assertEquals(138, fixture.previewMs)
+            assertEquals(0, fixture.sync.value?.offsetMs)
+        }
+        text(R.string.cancel).performScrollTo().performClick()
+        compose.runOnIdle { assertEquals(null, fixture.previewMs) }
+        text(R.string.bluetooth_sync).performClick()
+        action(R.string.bluetooth_sync).performScrollTo().performSemanticsAction(SemanticsActions.SetProgress) { it(137f) }
+        text(R.string.apply).performScrollTo().performClick()
+        compose.runOnIdle { assertEquals(137, fixture.sync.value?.offsetMs) }
+        text(R.string.bluetooth_sync).performClick()
+        text(R.string.sync_reset).performScrollTo().performClick()
+        compose.runOnIdle {
+            assertEquals(0, fixture.sync.value?.offsetMs)
+            fixture.sync.value = null
+        }
+        text(R.string.bluetooth_sync).assertDoesNotExist()
+    }
+
+    @Test
     fun visualizationSwitchSurvivesReopeningSettings() {
         start()
         action(R.string.settings).performClick()

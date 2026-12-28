@@ -108,6 +108,11 @@
     <string name="gapless">Без пауз між треками</string>
     <string name="gapless_hint">Безперервне відтворення</string>
     <string name="gapless_crossfade_hint">Кросфейд має пріоритет. Вимкніть його, щоб слухати без пауз.</string>
+    <string name="bluetooth_sync">Синхронізація Bluetooth</string>
+    <string name="sync_auto">Автоматично</string>
+    <string name="sync_ms">%+d мс</string>
+    <string name="sync_hint">Зіставте пульсацію з ритмом. Якщо вона випереджає звук, натисніть +, якщо запізнюється — −.</string>
+    <string name="sync_reset">Скинути</string>
     <string name="visualization">Візуалізація</string>
     <string name="appearance">Оформлення</string>
     <string name="accent_color">Акцентний колір</string>

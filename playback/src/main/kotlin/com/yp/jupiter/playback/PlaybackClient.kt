@@ -5,6 +5,7 @@ import android.content.Context
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.ListenableFuture
+import com.yp.jupiter.core.BluetoothSync
 import com.yp.jupiter.core.Playback
 import com.yp.jupiter.core.PlaybackCommand
 import com.yp.jupiter.core.PlaybackFailure
@@ -31,6 +32,35 @@ internal abstract class PlaybackModule {
 internal class PlaybackClient @Inject constructor(
     @param:ApplicationContext private val context: Context,
 ) : Playback {
+    internal val route = MutableStateFlow<BluetoothSync?>(null)
+    override val bluetoothSync = route.asStateFlow()
+    private val corrections by lazy { context.getSharedPreferences("visualizer_offsets", Context.MODE_PRIVATE) }
+
+    // Read and updated on Main. Only Apply or Reset writes preferences.
+    private var preview: BluetoothSync? = null
+    internal fun spectrumRoute(): BluetoothSync? = route.value?.let { active ->
+        preview?.takeIf { it.deviceKey == active.deviceKey } ?: active
+    }
+
+    override fun previewBluetoothOffset(deviceKey: String, offsetMs: Int?) {
+        if (offsetMs == null) {
+            if (preview?.deviceKey == deviceKey) preview = null
+        } else {
+            preview = route.value?.takeIf { it.deviceKey == deviceKey }?.copy(offsetMs = offsetMs.coerceIn(-100, 500))
+        }
+    }
+
+    internal fun readOffset(key: String) = corrections.getInt(key, 0).coerceIn(-100, 500)
+
+    override fun setBluetoothOffset(deviceKey: String, offsetMs: Int) {
+        val current = route.value?.takeIf { it.deviceKey == deviceKey } ?: return
+        val offset = offsetMs.coerceIn(-100, 500)
+        val editor = corrections.edit()
+        if (offset == 0) editor.remove(deviceKey) else editor.putInt(deviceKey, offset)
+        editor.apply()
+        route.value = current.copy(offsetMs = offset)
+    }
+
     private val latest = MutableStateFlow(PlaybackState())
     override val state = latest.asStateFlow()
     internal val frames = kotlinx.coroutines.flow.MutableSharedFlow<List<Float>>(

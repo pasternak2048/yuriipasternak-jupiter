@@ -75,6 +75,15 @@ internal class EngineOutput(
         return complete
     }
 
+    fun presentationLagMs(): Double? {
+        val sample = AudioTimestamp()
+        val track = sink.audioTrack
+        val head = track.playbackHeadPosition.toLong()
+        if (!track.getTimestamp(sample) || sample.framePosition <= 0) return null
+        return (head - sample.framePosition) * 1000.0 / track.sampleRate +
+            (sample.nanoTime - System.nanoTime()) / 1e6
+    }
+
     private fun sampleRoute() {
         val now = System.nanoTime()
         if (now - lastSampleNs < 20_000_000) return
