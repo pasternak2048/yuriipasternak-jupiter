@@ -824,6 +824,124 @@ class MobileFlowTest {
     }
 
     @Test
+    fun gravityPlaygroundOpensOnFifthTapAndCloses() {
+        start()
+        action(R.string.settings).performClick()
+        text(R.string.about).performScrollTo().performClick()
+        val planet = compose.onNodeWithContentDescription("Jupiter")
+        planet.performScrollTo().performClick()
+        compose.onNodeWithTag("gravity").assertDoesNotExist()
+        repeat(3) { planet.performClick() }
+        compose.onNodeWithTag("gravity").assertDoesNotExist()
+        compose.mainClock.autoAdvance = false
+        try {
+            planet.performClick()
+            compose.mainClock.advanceTimeBy(500)
+            val scene = compose.onNodeWithTag("gravity").assertIsDisplayed()
+            fun capture(name: String) {
+                if (InstrumentationRegistry.getArguments().getString("gravityCapture") != "true") return
+                val image = scene.captureToImage().asAndroidBitmap()
+                val dir = InstrumentationRegistry.getInstrumentation().targetContext.filesDir
+                java.io.File(dir, "$name.png").outputStream().use {
+                    check(image.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it))
+                }
+            }
+            compose.mainClock.advanceTimeBy(1100)
+            capture("orbit")
+            scene.performTouchInput { doubleClick(center) }
+            compose.mainClock.advanceTimeBy(32)
+            scene.performTouchInput {
+                val point = androidx.compose.ui.geometry.Offset(center.x + minOf(width, height) * .22f, center.y)
+                down(point)
+                moveBy(androidx.compose.ui.geometry.Offset(0f, 15.dp.toPx()))
+            }
+            compose.mainClock.advanceTimeBy(48)
+            text(R.string.moon_io).assertIsDisplayed()
+            scene.performTouchInput {
+                moveBy(androidx.compose.ui.geometry.Offset(0f, 30.dp.toPx()))
+                up()
+            }
+            compose.mainClock.advanceTimeBy(48)
+            text(R.string.gravity_drag).assertIsDisplayed()
+            compose.mainClock.advanceTimeBy(5600)
+            action(R.string.close).assertDoesNotExist()
+            scene.performTouchInput { click(center) }
+            compose.mainClock.advanceTimeBy(100)
+            text(R.string.gravity_drag).assertDoesNotExist()
+            text(R.string.fact_jupiter).assertIsDisplayed()
+            compose.mainClock.advanceTimeBy(400)
+            text(R.string.gravity_title).assertDoesNotExist()
+            Thread.sleep(350) // Let the platform double-tap window expire.
+            scene.performTouchInput { doubleClick(center) }
+            compose.mainClock.advanceTimeBy(32)
+            scene.performTouchInput {
+                click(androidx.compose.ui.geometry.Offset(center.x + minOf(width, height) * .22f, center.y))
+            }
+            compose.mainClock.advanceTimeBy(100)
+            text(R.string.fact_io).assertIsDisplayed()
+            capture("fact")
+            scene.performTouchInput { advanceEventTime(400); click(center) }
+            compose.mainClock.advanceTimeBy(100)
+            text(R.string.fact_jupiter).assertIsDisplayed()
+            compose.mainClock.advanceTimeBy(32000)
+            capture("sky")
+            for (foot in 0..1) {
+                scene.performTouchInput {
+                    val map = HiddenSky(androidx.compose.ui.geometry.Size(width.toFloat(), height.toFloat()))
+                    advanceEventTime(500)
+                    click(if (foot == 0) map.nu else map.tenTauri)
+                }
+                compose.mainClock.advanceTimeBy(400)
+                text(R.string.fact_taurus).assertIsDisplayed()
+            }
+            scene.performTouchInput {
+                val map = HiddenSky(androidx.compose.ui.geometry.Size(width.toFloat(), height.toFloat()))
+                advanceEventTime(500)
+                click(map.elnath)
+            }
+            compose.mainClock.advanceTimeBy(400)
+            text(R.string.fact_taurus).assertIsDisplayed()
+            scene.performTouchInput {
+                advanceEventTime(500)
+                click(HiddenSky(androidx.compose.ui.geometry.Size(width.toFloat(), height.toFloat())).aldebaran)
+            }
+            compose.mainClock.advanceTimeBy(400)
+            text(R.string.fact_aldebaran).assertIsDisplayed()
+            scene.performTouchInput {
+                advanceEventTime(500)
+                click(HiddenSky(androidx.compose.ui.geometry.Size(width.toFloat(), height.toFloat())).pleiades)
+            }
+            compose.mainClock.advanceTimeBy(400)
+            text(R.string.fact_pleiades).assertIsDisplayed()
+            scene.performTouchInput {
+                advanceEventTime(500)
+                down(HiddenSky(androidx.compose.ui.geometry.Size(width.toFloat(), height.toFloat())).pleiades)
+            }
+            compose.mainClock.advanceTimeBy(1200)
+            scene.performTouchInput { up() }
+            compose.mainClock.advanceTimeBy(100)
+            text(R.string.sky_dedication).assertIsDisplayed()
+            text(R.string.gravity_title).assertDoesNotExist()
+            scene.performTouchInput { advanceEventTime(500); click(center) }
+            compose.mainClock.advanceTimeBy(800)
+            text(R.string.fact_jupiter).assertIsDisplayed()
+            text(R.string.gravity_title).assertDoesNotExist()
+            scene.performTouchInput {
+                advanceEventTime(500)
+                click(androidx.compose.ui.geometry.Offset(width * .07f, height * .89f))
+            }
+            compose.mainClock.advanceTimeBy(400)
+            text(R.string.gravity_title).assertIsDisplayed()
+            action(R.string.close).performClick()
+            compose.mainClock.advanceTimeBy(300)
+        } finally {
+            compose.mainClock.autoAdvance = true
+        }
+        compose.onNodeWithTag("gravity").assertDoesNotExist()
+        planet.assertIsDisplayed()
+    }
+
+    @Test
     fun aboutShowsAuthorAndReturnsToSettings() {
         start()
         action(R.string.settings).performClick()

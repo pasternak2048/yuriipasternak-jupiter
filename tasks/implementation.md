@@ -1,5 +1,13 @@
 # Implementation
 
+## v0.2.17 — Jupiter and the Four Moons
+
+The launcher, themed icon, About and Orbit fallback covers share the monochrome Crescent arrangement. The README icon was exported from the Pixel 9a launcher test. The public gallery excludes the playground.
+
+### Gravity Playground
+
+Five rapid taps on the About planet open a starfield with four draggable moons and tilt controls. Double-tap resets the orbits. A fixed 120 Hz symplectic integrator models softened planetary and mutual gravity with tilt, velocity-based throws and assisted recovery near the planet and beyond the scene. Moons move without orbit lines or trails. The ring-free planet responds to local bass with visualization enabled. Shooting stars, moon facts, grab and release haptics and idle fade complete the scene. UI module unit tests passed, including glow decay and meteor timing. Both About and playground tests passed in portrait and landscape on Pixel 9a, including drag, reset, idle hide, tap to reveal and Io and Jupiter details. The Hidden Sky reveals the 14-star Taurus figure and separate magnified Pleiades after 30 idle seconds using a fixed projection of catalog coordinates. Pixel tests passed in both orientations for the reveal, three sky facts, long-press dedication and return to Jupiter. Physical tilt, haptics and live music response remain unverified.
+
 ## v0.2.16 — Grouped Results and Recent Searches
 
 Search groups tracks, artists, albums, folders and genres with plain-text rows. Group metadata is indexed lazily per library snapshot. The last ten submitted or opened searches are stored locally. Both debug builds, JVM tests and lint passed. Five isolated Pixel 9a tests passed in each orientation after removing highlighting, covering all five result types, history, navigation, playback and no-match recovery.

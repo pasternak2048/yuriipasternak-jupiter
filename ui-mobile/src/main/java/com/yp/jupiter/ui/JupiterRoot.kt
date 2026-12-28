@@ -283,7 +283,7 @@ private fun JupiterNavigation(model: MobileModel, output: @Composable () -> Unit
                             }
                         }
                     }
-                    Entry.About -> AboutScreen()
+                    Entry.About -> AboutScreen(model)
                     Entry.Scan -> ScanScreen(model) { goTo(Tab.Library) }
                     Entry.Player -> PlayerScreen(model, ::back, ::browseTrack)
                     Entry.Queue -> QueueScreen(model, library, ::back)

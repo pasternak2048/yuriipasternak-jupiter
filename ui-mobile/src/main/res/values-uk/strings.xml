@@ -155,4 +155,24 @@
     <string name="search_remove">Вилучити %1$s з останніх пошуків</string>
     <string name="search_all">Показати всі (%1$d)</string>
     <string name="search_less">Згорнути</string>
+    <string name="gravity_title">Гравітаційна гра</string>
+    <string name="gravity_drag">Торкніться Юпітера чи супутника · Перетягуйте супутники або нахиляйте телефон</string>
+    <string name="sky_taurus">Телець</string>
+    <string name="fact_taurus">Гіади утворюють V-подібну морду бика.</string>
+    <string name="sky_aldebaran">Альдебаран</string>
+    <string name="fact_aldebaran">Близько 65 світлових років від нас · Ø 61 млн км</string>
+    <string name="sky_pleiades">Стожари</string>
+    <string name="fact_pleiades">У цьому скупченні понад тисяча зір. Інша назва — Плеяди.</string>
+    <string name="sky_dedication">Десь між музикою і зорями — ми.</string>
+    <string name="gravity_jupiter">Юпітер</string>
+    <string name="fact_jupiter">Ø 139 822 км · Найбільша планета Сонячної системи.</string>
+    <string name="fact_io">Ø 3 643 км · На поверхні сотні вулканів.</string>
+    <string name="fact_europa">Ø 3 122 км · Під кригою може ховатися океан.</string>
+    <string name="fact_ganymede">Ø 5 262 км · Більший за Меркурій.</string>
+    <string name="fact_callisto">Ø 4 821 км · Поверхня вкрита кратерами.</string>
+    <string name="gravity_tap">Торкніться двічі, щоб відновити орбіти</string>
+    <string name="moon_io">Іо</string>
+    <string name="moon_europa">Європа</string>
+    <string name="moon_ganymede">Ганімед</string>
+    <string name="moon_callisto">Каллісто</string>
 </resources>

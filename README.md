@@ -1,4 +1,4 @@
-<p align="center"><img src="docs/launcher.png" width="96" height="96" alt="Jupiter Orbit app icon"></p>
+<p align="center"><img src="docs/launcher.png" width="96" height="96" alt="Jupiter’s monochrome four-moon icon"></p>
 <h1 align="center">Jupiter</h1>
 <p align="center">Play your own music on Android. Browse by folder or album, build playlists and pick up where you left off.</p>
 <p align="center">
@@ -41,7 +41,7 @@ Both editions appear as **Jupiter** and can coexist. Each has its own library, p
 - **Set a sleep timer.** Open **Now playing → ⋮ → Sleep timer**. Choose 15, 30, 45 or 60 minutes, enter a custom duration of up to 24 hours, or stop at the end of the current track even when repeat is on. Reopen the menu to check or cancel the timer. Timed local playback fades over the last ten seconds.
 - **Resume listening.** Drag the seek bar to preview a timestamp. After a restart, Jupiter restores your queue, position, shuffle and repeat settings with playback paused.
 - **Choose transitions.** In **Settings → Playback**, enable gapless playback or set a 1–12 second crossfade. Crossfade takes priority when both are enabled.
-- **Personalize the player.** Choose a theme, preset or custom accent. The optional spectrum follows the music using colors from the cover. Orbit supplies album-specific artwork when a cover is missing.
+- **Personalize the player.** Choose a theme, preset or custom accent. The optional spectrum follows the music using colors from the cover. When album art is missing, the player and notifications use the same four-moon Orbit artwork with a subtle shade for each album.
 
 ## Screenshots
 

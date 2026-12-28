@@ -17,6 +17,10 @@
     <group android:rotation="-20" android:pivotX="54" android:pivotY="54">
         <path android:strokeColor="#FFFFFF" android:strokeAlpha="1" android:strokeWidth="1.2"
             android:pathData="M85,54a31,13.3 0,0 1,-62 0" />
+        <!-- Europa, Io, Callisto and Ganymede. -->
+        <path android:fillColor="#FFFFFF" android:pathData="M24.901,59.621a1.003,1.003 0,1 0,2.006 0a1.003,1.003 0,1 0,-2.006 0" />
+        <path android:fillColor="#FFFFFF" android:pathData="M28.069,62.004a1.173,1.173 0,1 0,2.346 0a1.173,1.173 0,1 0,-2.346 0" />
+        <path android:fillColor="#FFFFFF" android:pathData="M32.098,64.038a1.564,1.564 0,1 0,3.128 0a1.564,1.564 0,1 0,-3.128 0" />
         <path android:fillColor="#FFFFFF" android:pathData="M78.1,46.6a1.7,1.7 0,1 0,3.4 0a1.7,1.7 0,1 0,-3.4 0" />
     </group>
 </vector>

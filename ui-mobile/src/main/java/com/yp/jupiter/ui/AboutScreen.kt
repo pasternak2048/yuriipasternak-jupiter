@@ -23,7 +23,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.rotate
@@ -31,6 +33,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
@@ -42,14 +46,18 @@ import kotlinx.coroutines.withContext
 private const val repository = "github.com/pasternak2048/yuriipasternak-jupiter"
 
 @Composable
-internal fun AboutScreen() {
+internal fun AboutScreen(model: MobileModel) {
+    var playground by rememberSaveable { mutableStateOf(false) }
+    val taps = remember { PlanetTaps() }
+    val tap = { if (taps.register(android.os.SystemClock.elapsedRealtime())) playground = true }
+    if (playground) GravityPlayground(model) { playground = false }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val split = maxWidth >= 540.dp && maxWidth > maxHeight
         if (split) {
             Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
                 Column(Modifier.weight(.38f).fillMaxHeight().verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.Center) {
-                    Brand(if (this@BoxWithConstraints.maxHeight < 250.dp) 88.dp else 126.dp)
+                    Brand(if (this@BoxWithConstraints.maxHeight < 250.dp) 88.dp else 126.dp, tap)
                 }
                 Column(Modifier.weight(.62f).verticalScroll(rememberScrollState())) {
                     ProjectInfo()
@@ -57,7 +65,7 @@ internal fun AboutScreen() {
             }
         } else {
             Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
-                Brand(if (this@BoxWithConstraints.maxHeight < 350.dp) 78.dp else 132.dp)
+                Brand(if (this@BoxWithConstraints.maxHeight < 350.dp) 78.dp else 132.dp, tap)
                 ProjectInfo()
             }
         }
@@ -65,7 +73,7 @@ internal fun AboutScreen() {
 }
 
 @Composable
-private fun Brand(edge: Dp) {
+private fun Brand(edge: Dp, tap: () -> Unit) {
     val context = LocalContext.current
     val colors = MaterialTheme.colorScheme
     val info = remember(context) { context.packageManager.getPackageInfo(context.packageName, 0) }
@@ -74,7 +82,7 @@ private fun Brand(edge: Dp) {
     val label = "$edition · " + stringResource(R.string.about_version, version)
     val copy = stringResource(R.string.about_copy)
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-        Planet(edge)
+        Planet(edge, tap)
         Text("Jupiter", fontSize = 30.sp, lineHeight = 38.sp, fontWeight = FontWeight.Bold)
         Text(
             label,
@@ -157,7 +165,7 @@ private fun Notices(close: () -> Unit) {
 }
 
 @Composable
-private fun Planet(edge: Dp) {
+private fun Planet(edge: Dp, tap: () -> Unit) {
     val light = MaterialTheme.colorScheme.isLight
     val colors = remember(light) { jupiterColors(dark = !light, accent = DefaultAccent) }
     val tilt = remember { Animatable(-36f) }
@@ -167,39 +175,54 @@ private fun Planet(edge: Dp) {
         tilt.animateTo(-20f, tween(720))
     }
     Canvas(
-        Modifier.size(edge).clip(CircleShape).clickable(
+        Modifier.size(edge).clip(CircleShape).semantics { contentDescription = "Jupiter" }.clickable(
             role = Role.Button,
             onClickLabel = stringResource(R.string.replay_planet_animation),
-        ) { replay++ }
+        ) {
+            replay++
+            tap()
+        }
     ) {
-        val r = size.width * 0.286f
-        val accent = colors.primaryContainer
-        fun orbit(front: Boolean) {
-            rotate(tilt.value) {
-                drawArc(colors.primary, if (front) 0f else 180f, 180f, false,
-                    topLeft = center - Offset(1.57f * r, .675f * r),
-                    size = Size(3.14f * r, 1.35f * r),
-                    alpha = if (front) 1f else .55f, style = Stroke(.043f * r))
-                if (front) drawCircle(colors.primary, .086f * r, center + Offset(1.31f * r, -.375f * r))
-            }
-        }
-        drawCircle(Brush.radialGradient(listOf(colors.primary.copy(alpha = .16f),
-            colors.primary.copy(alpha = 0f)), center, size.width / 2))
-        orbit(false)
-        drawCircle(accent.copy(alpha = 0.09f), r * 1.22f)
-        drawCircle(accent, r)
-        rotate(-14f) {
-            clipPath(Path().apply { addOval(androidx.compose.ui.geometry.Rect(center, r)) }) {
-                for ((y, height) in listOf(-0.78f to 0.13f, -0.47f to 0.25f, 0.09f to 0.12f, 0.32f to 0.28f, 0.73f to 0.06f)) {
-                    drawRect(colors.onPrimaryContainer.copy(alpha = 0.44f),
-                        Offset(0f, center.y + y * r), Size(size.width, height * r))
-                }
-                drawOval(accent, center + Offset(0.02f * r, 0.22f * r), Size(0.64f * r, 0.36f * r))
-                drawOval(colors.onPrimaryContainer, center + Offset(0.11f * r, 0.29f * r), Size(0.46f * r, 0.22f * r))
-                drawCircle(Brush.radialGradient(listOf(colors.onPrimaryContainer.copy(alpha = 0f),
-                    colors.onPrimaryContainer.copy(alpha = 0.55f)), center - Offset(r * 0.45f, r * 0.45f), r * 1.65f), r)
-            }
-        }
-        orbit(true)
+        drawJupiter(colors, tilt.value)
     }
+}
+
+internal fun DrawScope.drawJupiter(colors: ColorScheme, orbitTilt: Float? = null, storm: Color = colors.onPrimaryContainer) {
+    val r = size.width * 0.286f
+    val accent = colors.primaryContainer
+    fun orbit(front: Boolean) {
+        rotate(orbitTilt ?: return) {
+            drawArc(colors.primary, if (front) 0f else 180f, 180f, false,
+                topLeft = center - Offset(1.57f * r, .675f * r),
+                size = Size(3.14f * r, 1.35f * r),
+                alpha = if (front) 1f else .55f, style = Stroke(.043f * r))
+            if (front) {
+                // Match the launcher vector and Orbit covers, including moon diameter ratios.
+                val scale = r / 19.71f
+                val moon = 1.7f * scale
+                drawCircle(colors.primary, moon, center + Offset(25.8f, -7.4f) * scale)
+                drawCircle(Color(0xFFFFFFFF), moon * 0.59f, center + Offset(-28.096f, 5.621f) * scale)
+                drawCircle(Color(0xFFD6D6D6), moon * 0.69f, center + Offset(-24.758f, 8.004f) * scale)
+                drawCircle(Color(0xFFA6A6A6), moon * 0.92f, center + Offset(-20.338f, 10.038f) * scale)
+            }
+        }
+    }
+    drawCircle(Brush.radialGradient(listOf(colors.primary.copy(alpha = .16f),
+        colors.primary.copy(alpha = 0f)), center, size.width / 2))
+    orbit(false)
+    drawCircle(accent.copy(alpha = 0.09f), r * 1.22f)
+    drawCircle(accent, r)
+    rotate(-14f) {
+        clipPath(Path().apply { addOval(androidx.compose.ui.geometry.Rect(center, r)) }) {
+            for ((y, height) in listOf(-0.78f to 0.13f, -0.47f to 0.25f, 0.09f to 0.12f, 0.32f to 0.28f, 0.73f to 0.06f)) {
+                drawRect(colors.onPrimaryContainer.copy(alpha = 0.44f),
+                    Offset(0f, center.y + y * r), Size(size.width, height * r))
+            }
+            drawOval(accent, center + Offset(0.02f * r, 0.22f * r), Size(0.64f * r, 0.36f * r))
+            drawOval(storm, center + Offset(0.11f * r, 0.29f * r), Size(0.46f * r, 0.22f * r))
+            drawCircle(Brush.radialGradient(listOf(colors.onPrimaryContainer.copy(alpha = 0f),
+                colors.onPrimaryContainer.copy(alpha = 0.55f)), center - Offset(r * 0.45f, r * 0.45f), r * 1.65f), r)
+        }
+    }
+    orbit(true)
 }

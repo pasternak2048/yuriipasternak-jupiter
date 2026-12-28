@@ -151,4 +151,24 @@
     <string name="search_remove">Remove %1$s from recent searches</string>
     <string name="search_all">Show all (%1$d)</string>
     <string name="search_less">Show less</string>
+    <string name="gravity_title">Gravity Playground</string>
+    <string name="gravity_drag">Tap Jupiter or a moon · Drag moons or tilt</string>
+    <string name="sky_taurus">Taurus</string>
+    <string name="fact_taurus">The Hyades form the V of the bull’s face.</string>
+    <string name="sky_aldebaran">Aldebaran</string>
+    <string name="fact_aldebaran">About 65 light-years away · Ø 61 million km</string>
+    <string name="sky_pleiades">Pleiades</string>
+    <string name="fact_pleiades">Also called the Seven Sisters, this cluster holds over 1,000 stars.</string>
+    <string name="sky_dedication">Somewhere between music and the stars — us.</string>
+    <string name="gravity_jupiter">Jupiter</string>
+    <string name="fact_jupiter">Ø 139,822 km · The largest planet in our solar system.</string>
+    <string name="fact_io">Ø 3,643 km · Hundreds of volcanoes shape its surface.</string>
+    <string name="fact_europa">Ø 3,122 km · An ocean may lie beneath its ice.</string>
+    <string name="fact_ganymede">Ø 5,262 km · Larger than Mercury.</string>
+    <string name="fact_callisto">Ø 4,821 km · Its surface is covered in craters.</string>
+    <string name="gravity_tap">Double-tap to reset orbits</string>
+    <string name="moon_io">Io</string>
+    <string name="moon_europa">Europa</string>
+    <string name="moon_ganymede">Ganymede</string>
+    <string name="moon_callisto">Callisto</string>
 </resources>

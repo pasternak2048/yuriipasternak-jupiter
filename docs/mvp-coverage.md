@@ -1,6 +1,6 @@
 # Mobile MVP coverage
 
-**Acceptance map · v0.2.16.** Each row is required unless explicitly identified as a prototype aid. See the [implementation record](../tasks/implementation.md) for executed checks. The [product baseline](product.md) and [design contract](design/DESIGN.md) apply alongside [v0.0.1 HTML](design/Jupiter-prototype-v0.0.1.html) and [tokens](design/tokens.json). Line numbers refer to the [recorded prototype](../tasks/architecture-discovery.md). See the [architecture](architecture.md) for ownership and [audio plan](audio-validation.md) for signal tests.
+**Acceptance map · v0.2.17.** Each row is required unless explicitly identified as a prototype aid. See the [implementation record](../tasks/implementation.md) for executed checks. The [product baseline](product.md) and [design contract](design/DESIGN.md) apply alongside [v0.0.1 HTML](design/Jupiter-prototype-v0.0.1.html) and [tokens](design/tokens.json). Line numbers refer to the [recorded prototype](../tasks/architecture-discovery.md). See the [architecture](architecture.md) for ownership and [audio plan](audio-validation.md) for signal tests.
 
 ## Surfaces and behavior
 
@@ -22,6 +22,8 @@
 | M14 | product, DESIGN | With screen locked or Activity gone, verify notification, lock screen and headset transport, metadata, focus loss/return, disconnection, background handoff, recovery from process death and queue restoration. Check no network dependence. | Session service, playback and local store |
 
 ## Additional acceptance checks
+
+- **Gravity Playground** — Verify single-tap replay, five rapid taps, the ring-free planet, four draggable moons, curved throws, no orbit lines or trails, escape recovery, facts, haptics, bass glow, shooting stars, idle fade, tap to reveal, tilt, reset and dismissal in both orientations. Confirm the sensor and animation stop when backgrounded.
 
 - **Player and folder tools** — Check off → all → one → off, manual skips, repeat restoration and end-of-track timer priority. Verify countdown cancellation and timed pause. Open artist and album from Now playing. Check folder pinning, nested paths, duplicate names, and playlist contents with subfolders included and excluded.
 
