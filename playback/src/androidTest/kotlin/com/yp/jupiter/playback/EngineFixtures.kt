@@ -30,6 +30,20 @@ internal class EngineFixtures : AutoCloseable {
     fun missing() = item("wav", 2_000) { check(it.delete()) }
     fun malformed() = item("wav", 2_000) { it.writeBytes(ByteArray(8_192)) }
 
+    fun taggedFlac() = item("flac", 640) { file ->
+        val src = instrumentation.context.assets.open("Engine0.flac").use { it.readBytes() }
+        // Replace the empty comment count in the fixture's final Vorbis block.
+        check(src[42] == 0x84.toByte() && src[45] == 14.toByte())
+        val tag = "REPLAYGAIN_TRACK_GAIN=-6.0206 dB".toByteArray()
+        src[45] = (14 + 4 + tag.size).toByte()
+        file.outputStream().use {
+            it.write(src, 0, 56)
+            it.write(byteArrayOf(1, 0, 0, 0, tag.size.toByte(), 0, 0, 0))
+            it.write(tag)
+            it.write(src, 60, src.size - 60)
+        }
+    }
+
     fun encoded(part: Int, extension: String): EngineTrack {
         if (extension == "wav") return wav(referencePcm(part))
         return item(extension, 640) { file ->

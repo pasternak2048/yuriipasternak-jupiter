@@ -19,6 +19,8 @@ internal class MobileFixture : Catalog, Collections, Preferences, Indexer {
     var previewMs: Int? = null
     val sync = MutableStateFlow<BluetoothSync?>(null)
     private val playback = object : Playback {
+        override val sound = MutableStateFlow(SoundSettings())
+        override fun setSound(settings: SoundSettings) { sound.value = settings }
         override val bluetoothSync = sync
         override fun previewBluetoothOffset(deviceKey: String, offsetMs: Int?) { previewMs = offsetMs }
         override fun setBluetoothOffset(deviceKey: String, offsetMs: Int) {

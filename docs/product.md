@@ -7,7 +7,7 @@ The standard edition of Jupiter is an offline Android music player, mobile first
 Every user-facing feature, screen, interaction and state in the approved [Jupiter Prototype v0.0.1](design/Jupiter-prototype-v0.0.1.html) and [design contract](design/DESIGN.md) is mandatory for the first MVP. No silent omissions or deferrals. Demo-only controls are not production features; simulated functionality must become real. Implementation is authorized. Keep the approved design and raise missing treatments before introducing new ones.
 
 - For You: continue listening, recently played, recently added, most played, local history and statistics. Track starts, actual listening time and qualified plays are distinct. Qualify once per play after 30 seconds or half the duration, whichever comes first.
-- Search and library: grouped results for tracks, artists, albums, folders and genres. Retain up to ten submitted or opened searches locally with individual removal and clear-all. Support manual user-triggered indexing of local files, permission handling, progress, cancellation, failure and success. Scan only the top-level Music directory and its descendants on each shared volume via MediaStore, plus explicitly selected folders. Incremental rescans must distinguish new, changed, deleted and temporarily unavailable files.
+- Search and library: grouped results for tracks, artists, albums, folders and genres. Retain up to ten submitted or opened searches locally. Tapping Search opens a separate dropdown for replaying or removing a query and clearing history. Support manual user-triggered indexing of local files, permission handling, progress, cancellation, failure and success. Scan only the top-level Music directory and its descendants on each shared volume via MediaStore, plus explicitly selected folders. Incremental rescans must distinguish new, changed, deleted and temporarily unavailable files.
 - Collection: persistent favorites and user playlists. Create, rename, duplicate and delete playlists with confirmation for deletion. Add multiple tracks, reorder by dragging, remove selected tracks and undo removal. Removing a playlist or entry leaves the source files intact.
 - Playback: mini-player, full player, artwork, optional cover-colored particle spectrum with persistent visibility, seeking, transport, shuffle, repeat, persistent queue, play next, append, reorder and removal; background playback and system media controls. Save order, current occurrence, position, shuffle and repeat every five seconds during playback and at important events. Restore paused after app or phone restart.
 - Gapless playback and adjustable 1–12 second crossfade are mandatory. Crossfade takes precedence. Implement and validate Media3/ExoPlayer in `:playback`, keeping the engine replaceable.
@@ -24,6 +24,10 @@ Keep navigation state across tab changes. Support portrait and landscape, drag r
 
 Favorite folders are shortcuts at the top of Library → Folders. Folder playlists snapshot direct tracks by default, with optional recursive inclusion. Now playing offers track actions, artist and album navigation, repeat-one and a sleep timer with timed and end-of-track modes.
 
+Save the current queue as a playlist in playback order, keeping the first occurrence of each track. The queue header estimates remaining time for one pass.
+
+Local playback offers optional ReplayGain (Track or Album with Track fallback) and five-band EQ. Both default off and persist per edition. Untagged tracks receive no ReplayGain adjustment. Cast receiver audio is unchanged.
+
 ## Optional edition
 
 Google Cast is approved only for the optional Jupiter Cast build. The standard build remains offline and telemetry-free. Cast uses Google Play services, Google SDK diagnostics and the local network to serve the current track to the selected receiver. Miracast is outside this feature.
@@ -32,4 +36,4 @@ Both editions use the Jupiter launcher name and have independent app storage. Ab
 
 ## Deferred and outstanding
 
-A native Android/Google TV interface, Artist Graph and an equalizer remain deferred. Casting to a receiver does not provide a native TV app. [Audio compatibility](audio-validation.md) needs measured device results before final engine approval. See the [execution record](../tasks/implementation.md).
+A native Android/Google TV interface and Artist Graph remain deferred. Casting to a receiver does not provide a native TV app. [Audio compatibility](audio-validation.md) needs measured device results before final engine approval. See the [execution record](../tasks/implementation.md).

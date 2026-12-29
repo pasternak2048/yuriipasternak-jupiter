@@ -1,6 +1,8 @@
 package com.yp.jupiter.playback
 
 import android.content.Context
+import com.yp.jupiter.core.SoundSettings
+import kotlinx.coroutines.flow.StateFlow
 import android.media.AudioTrack
 import android.net.Uri
 import android.os.Handler
@@ -137,13 +139,14 @@ internal class TrimExtractors : ForwardingExtractorsFactory(DefaultExtractorsFac
 }
 
 @UnstableApi
-internal class TrimRenderers(context: Context) : DefaultRenderersFactory(context) {
+internal class TrimRenderers(context: Context, private val sound: StateFlow<SoundSettings>) : DefaultRenderersFactory(context) {
     override fun buildAudioRenderers(
         context: Context, extensionRendererMode: Int, mediaCodecSelector: MediaCodecSelector,
         enableDecoderFallback: Boolean, audioSink: AudioSink, eventHandler: Handler,
         eventListener: AudioRendererEventListener, out: ArrayList<Renderer>,
     ) {
-        val sink = TrimSink(audioSink)
+        val effects = SoundSink(audioSink, sound)
+        val sink = TrimSink(effects)
         out += object : MediaCodecAudioRenderer(
             context, codecAdapterFactory, mediaCodecSelector, enableDecoderFallback, eventHandler, eventListener, sink,
         ) {
@@ -177,6 +180,7 @@ internal class TrimRenderers(context: Context) : DefaultRenderersFactory(context
                 ) return false
                 // Media3 normally drops the entire packet containing the seek target.
                 // Pass the straddling PCM packet to the sink for sample-accurate clipping.
+                effects.input(format)
                 sink.targetUs = lastResetPositionUs
                 val straddles = isDecodeOnlyBuffer && format.customData is OpusBoundary &&
                     bufferPresentationTimeUs >= outputStreamOffsetUs &&

@@ -43,13 +43,15 @@ internal fun QueueItem(
     val background = if (active) colors.primary.copy(alpha = .09f).compositeOver(colors.surfaceContainer)
         else colors.surface
     val remove by rememberUpdatedState(onRemove)
+    val haptics = androidx.compose.ui.platform.LocalHapticFeedback.current
+    var armed by remember { mutableStateOf(false) }
     var offset by remember { mutableFloatStateOf(0f) }
     var swiping by remember { mutableStateOf(false) }
     val translation = animateFloatAsState(offset, tween(if (swiping) 0 else 160), label = "Queue swipe")
     Box(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small), contentAlignment = Alignment.CenterEnd) {
         if (swiping || translation.value != 0f) {
-            Box(Modifier.matchParentSize().background(colors.errorContainer))
-            Icon(JupiterIcons.X, null, Modifier.padding(end = 16.dp), tint = colors.onErrorContainer)
+            Box(Modifier.matchParentSize().background(if (armed) colors.error else colors.errorContainer))
+            Icon(JupiterIcons.X, null, Modifier.padding(end = 16.dp), tint = if (armed) colors.onError else colors.onErrorContainer)
         }
         Row(
             Modifier.fillMaxWidth().graphicsLayer { translationX = translation.value }
@@ -63,7 +65,7 @@ internal fun QueueItem(
                 Modifier.weight(1f).focusOutline()
                     .pointerInput(Unit) {
                         detectHorizontalDragGestures(
-                            onDragStart = { swiping = true },
+                            onDragStart = { armed = false; swiping = true },
                             onDragCancel = { swiping = false; offset = 0f },
                             onDragEnd = {
                                 val dismiss = -offset >= minOf(size.width * .4f, 120.dp.toPx())
@@ -74,6 +76,9 @@ internal fun QueueItem(
                         ) { change, amount ->
                             change.consume()
                             offset = (offset + amount).coerceIn(-size.width.toFloat(), 0f)
+                            val ready = -offset >= minOf(size.width * .4f, 120.dp.toPx())
+                            if (ready && !armed) haptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
+                            armed = ready
                         }
                     }
                     .semantics { selected = active }

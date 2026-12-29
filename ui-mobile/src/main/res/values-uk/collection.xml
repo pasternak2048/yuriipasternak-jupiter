@@ -1,0 +1,8 @@
+<resources>
+    <string name="collection_search">Пошук плейлистів</string>
+    <string name="collection_add_tracks">Додати треки</string>
+    <string name="collection_select">Вибрати</string>
+    <string name="collection_favorites_hint">Натисніть серце біля треку, щоб зберегти його тут.</string>
+    <string name="collection_all_added">Немає інших доступних треків.</string>
+    <string name="collection_add_count">Додати (%1$d)</string>
+</resources>

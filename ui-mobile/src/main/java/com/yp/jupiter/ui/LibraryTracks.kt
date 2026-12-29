@@ -38,12 +38,24 @@ internal fun LibraryTracks(
     onFolder: (String) -> Unit = {},
     folderQueue: List<Track>? = null,
     list: LazyListState = rememberLazyListState(),
+    order: LibraryOrder = LibraryOrder.Default,
+    albumOrder: Boolean = false,
 ) {
-    val labels = remember(tracks, folders) {
+    val labels = remember(tracks, folders, folderQueue != null, order, albumOrder) {
         buildList {
+            // The first lazy item is the toolbar, not a track.
             add("")
             folders.forEach { add(it.name) }
-            tracks.forEach { add(it.title) }
+            tracks.forEachIndexed { i, track ->
+                add(when {
+                    folderQueue != null -> track.fileName.ifBlank { track.title }
+                    albumOrder -> track.trackNumber.takeIf { it > 0 }?.toString() ?: (i + 1).toString()
+                    order == LibraryOrder.Artist -> track.artist
+                    order == LibraryOrder.Newest || order == LibraryOrder.Longest -> (i + 1).toString()
+                    else -> track.title
+                })
+            }
+            if (size > 1) this[0] = this[1]
         }
     }
     var selectedIds by rememberSaveable { mutableStateOf(longArrayOf()) }
@@ -52,13 +64,14 @@ internal fun LibraryTracks(
     val selection = remember(tracks, ids) {
         if (ids.isEmpty()) emptyList() else tracks.filter { it.id.value in ids && it.available }
     }
-    val selecting = selection.isNotEmpty()
+    var choosing by rememberSaveable { mutableStateOf(false) }
+    val selecting = choosing || selection.isNotEmpty()
     var picking by rememberSaveable { mutableStateOf(false) }
-    fun clear() { selectedIds = longArrayOf() }
+    fun clear() { choosing = false; selectedIds = longArrayOf() }
     fun toggle(id: Long) {
         selectedIds = (if (id in ids) ids - id else ids + id).toLongArray()
     }
-    if (picking && selecting) PlaylistPicker(model, selection, { picking = false }) {
+    if (picking && selection.isNotEmpty()) PlaylistPicker(model, selection, { picking = false }) {
         picking = false
         clear()
     }
@@ -77,13 +90,14 @@ internal fun LibraryTracks(
             ) {
                 ActionIcon(JupiterIcons.X, stringResource(R.string.cancel)) { clear() }
                 Text(stringResource(R.string.tracks_selected, selection.size), Modifier.weight(1f))
-                ActionIcon(JupiterIcons.Play, stringResource(R.string.play_selected)) {
+                ActionIcon(JupiterIcons.Play, stringResource(R.string.play_selected), enabled = selection.isNotEmpty()) {
                     model.play(selection)
                     clear()
                 }
-                ActionIcon(JupiterIcons.ListIcon, stringResource(R.string.add_to_playlist)) { picking = true }
-                ActionIcon(JupiterIcons.Plus, stringResource(R.string.append_selected)) {
+                ActionIcon(JupiterIcons.ListIcon, stringResource(R.string.add_to_playlist), enabled = selection.isNotEmpty()) { picking = true }
+                ActionIcon(JupiterIcons.Plus, stringResource(R.string.append_selected), enabled = selection.isNotEmpty()) {
                     model.playback.send(PlaybackCommand.AppendAll(selection.map { it.id }))
+                    model.notifyUser(R.string.queued_message)
                     clear()
                 }
             }
@@ -105,6 +119,7 @@ internal fun LibraryTracks(
                             )
                         }
                         if (tracks.isNotEmpty()) {
+                            ActionIcon(JupiterIcons.Check, stringResource(R.string.browse_select_tracks)) { choosing = true }
                             ActionIcon(JupiterIcons.Play, stringResource(R.string.library_play_all)) { model.play(tracks) }
                             ActionIcon(JupiterIcons.Shuffle, stringResource(R.string.shuffle_all)) {
                                 model.play(tracks, shuffled = true)
@@ -144,8 +159,10 @@ internal fun LibraryTracks(
                         if (wide && !compact) {
                             Text(track.album, Modifier.weight(.68f), maxLines = 1, overflow = TextOverflow.Ellipsis,
                                 color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
-                            if (track.durationMs > 0) Text(timeLabel(track.durationMs),
-                                color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                        }
+                        if (!selecting && track.durationMs > 0 && (!wide || !compact)) {
+                            Text(timeLabel(track.durationMs), color = colors.onSurfaceVariant,
+                                style = MaterialTheme.typography.bodySmall)
                         }
                         if (selecting) {
                             Checkbox(checked, onCheckedChange = null, modifier = Modifier.padding(horizontal = 8.dp))
@@ -168,7 +185,7 @@ internal fun LibraryTracks(
 internal fun PlayingBars(playing: Boolean = true) {
     val color = MaterialTheme.colorScheme.primary
     val description = stringResource(if (playing) R.string.playing else R.string.queue_paused)
-    val phase = if (playing) {
+    val phase = if (playing && android.animation.ValueAnimator.areAnimatorsEnabled()) {
         rememberInfiniteTransition(label = "Playing").animateFloat(
             0f, 6.2831855f, infiniteRepeatable(tween(980, easing = LinearEasing)), label = "Bar phase",
         )

@@ -9,6 +9,18 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class LibraryViewTest {
+    @Test fun naturalOrderHandlesCasePaddingAndLargeNumbers() {
+        val names = listOf("Vol. 10", "Vol. 002", "vol. 2", "Vol. 1", "Vol. 99999999999999999999999")
+        val songs = names.mapIndexed { index, title ->
+            track(index.toLong() + 1).copy(title = title, album = title, folder = "Music", fileName = "$title.flac")
+        }
+        val expected = listOf(names[3], names[1], names[2], names[0], names[4])
+        assertEquals(expected, songs.sortedTracks(LibraryOrder.Default).map { it.title })
+        assertEquals(expected, LibraryView(songs).groupBy(Category.Albums).map { it.tracks.first().title })
+        assertEquals(expected, LibraryView(songs).folderContents("Music/").songs.map { it.title })
+        assertEquals(names.last(), songs.sortedTracks(LibraryOrder.Descending).first().title)
+    }
+
     @Test fun groupSearchIncludesNestedPathsAndExcludesMissingTracks() {
         val view = LibraryView(listOf(track(1).copy(folder = "Music/Live/Set"),
             track(2).copy(folder = "SD/Live"), track(3).copy(folder = "Live", available = false)))

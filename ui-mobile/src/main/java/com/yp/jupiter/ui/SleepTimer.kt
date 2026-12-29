@@ -2,9 +2,12 @@ package com.yp.jupiter.ui
 
 import android.os.SystemClock
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -23,7 +26,7 @@ private fun sleepDeadline(model: MobileModel): Long? {
 }
 
 @Composable
-private fun timerLabel(deadline: Long?): String {
+private fun timerLabel(deadline: Long?, compact: Boolean = false): String {
     val end = deadline ?: return stringResource(R.string.sleep_timer)
     val remaining = if (end == 0L) stringResource(R.string.timer_end) else {
         fun remainingSeconds() = ((end - SystemClock.elapsedRealtime() + 999) / 1000).coerceAtLeast(0)
@@ -35,12 +38,29 @@ private fun timerLabel(deadline: Long?): String {
         }
         "%d:%02d".format(seconds / 60, seconds % 60)
     }
-    return stringResource(R.string.timer_left, remaining)
+    return if (compact) remaining else stringResource(R.string.timer_left, remaining)
+}
+
+@Composable
+internal fun PlayerTimer(model: MobileModel) {
+    val deadline = sleepDeadline(model) ?: return
+    var editing by rememberSaveable { mutableStateOf(false) }
+    val time = timerLabel(deadline, compact = true)
+    val label = stringResource(R.string.timer_left, time)
+    Row(Modifier.focusOutline().clickable(role = Role.Button) { editing = true }
+        .clearAndSetSemantics { contentDescription = label }.padding(vertical = 2.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        Icon(JupiterIcons.Clock, null, Modifier.size(14.dp), tint = MaterialTheme.colorScheme.primary)
+        Text(time, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary,
+            maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+    }
+    if (editing) SleepTimerDialog(model) { editing = false }
 }
 
 @Composable
 internal fun SleepAction(model: MobileModel, open: () -> Unit) {
-    DialogAction(timerLabel(sleepDeadline(model)), icon = JupiterIcons.Clock, onClick = open)
+    val deadline = sleepDeadline(model)
+    DialogAction(timerLabel(deadline), checked = deadline != null, icon = JupiterIcons.Clock, onClick = open)
 }
 
 @Composable
@@ -52,11 +72,16 @@ internal fun SleepTimerDialog(model: MobileModel, dismiss: () -> Unit) {
     var custom by rememberSaveable { mutableStateOf("") }
     val minutes = custom.toIntOrNull()?.takeIf { it in 1..1440 }
     val deadline = sleepDeadline(model)
-    ThemedDialog(timerLabel(deadline), dismiss) {
-        Column(Modifier.verticalScroll(rememberScrollState())) {
+    ThemedDialog(timerLabel(deadline), dismiss, actions = {
+        TextButton(onClick = dismiss) { Text(stringResource(R.string.cancel)) }
+        Button(enabled = minutes != null, onClick = { minutes?.let(::setTimer) }) {
+            Text(stringResource(R.string.timer_start))
+        }
+    }) {
+        PopupBody {
             if (deadline != null) {
-                DialogAction(stringResource(R.string.timer_stop), icon = JupiterIcons.X) { setTimer(null) }
-                HorizontalDivider()
+                DialogAction(stringResource(R.string.timer_stop), destructive = true) { setTimer(null) }
+                HorizontalDivider(Modifier.padding(vertical = 4.dp), color = MaterialTheme.colorScheme.outlineVariant)
             }
             for (value in listOf(15, 30, 45, 60)) {
                 DialogAction(stringResource(R.string.timer_minutes, value)) { setTimer(value) }
@@ -66,13 +91,9 @@ internal fun SleepTimerDialog(model: MobileModel, dismiss: () -> Unit) {
                 singleLine = true, modifier = Modifier.fillMaxWidth(),
                 label = { Text(stringResource(R.string.timer_custom)) },
                 isError = custom.isNotEmpty() && minutes == null,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
-            Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.End) {
-                TextButton(onClick = dismiss) { Text(stringResource(R.string.cancel)) }
-                Button(enabled = minutes != null, onClick = { minutes?.let(::setTimer) }) {
-                    Text(stringResource(R.string.timer_start))
-                }
-            }
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number,
+                    imeAction = androidx.compose.ui.text.input.ImeAction.Done),
+                keyboardActions = androidx.compose.foundation.text.KeyboardActions(onDone = { minutes?.let(::setTimer) }))
         }
     }
 }

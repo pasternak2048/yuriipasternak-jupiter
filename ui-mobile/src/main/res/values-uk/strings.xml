@@ -107,7 +107,7 @@
     <string name="seconds">%1$d с</string>
     <string name="gapless">Без пауз між треками</string>
     <string name="gapless_hint">Безперервне відтворення</string>
-    <string name="gapless_crossfade_hint">Кросфейд має пріоритет. Вимкніть його, щоб слухати без пауз.</string>
+    <string name="gapless_crossfade_hint">Неактивно під час кросфейду</string>
     <string name="bluetooth_sync">Синхронізація Bluetooth</string>
     <string name="sync_auto">Автоматично</string>
     <string name="sync_ms">%+d мс</string>
@@ -133,10 +133,26 @@
     </plurals>
     <string name="language">Мова</string>
     <string name="language_system">Системна</string>
+    <string name="sound">Звук</string>
+    <string name="sound_off">Вимкнено</string>
+    <string name="replay_gain">ReplayGain</string>
+    <string name="gain_track">Трек</string>
+    <string name="gain_summary">ReplayGain · %1$s</string>
+    <string name="gain_hint">Вирівнює гучність за тегами треку чи альбому. Лише для локального відтворення.</string>
+    <string name="prevent_clipping">Захист від кліпінгу</string>
+    <string name="equalizer">Еквалайзер</string>
+    <string name="eq_flat">Нейтральний</string>
+    <string name="eq_bass">Баси</string>
+    <string name="eq_vocals">Вокал</string>
+    <string name="eq_treble">Високі</string>
+    <string name="eq_custom">Власні налаштування</string>
+    <string name="eq_frequency">%1$d Гц</string>
+    <string name="eq_level">%1$d дБ</string>
+    <string name="eq_reset">Скинути еквалайзер</string>
     <string name="playback_settings">Відтворення</string>
     <string name="standard_playback">Звичайне відтворення</string>
     <string name="scan_summary">Папки з музикою та ручне сканування</string>
-    <string name="visualization_hint">Показувати спектр музики в плеєрі</string>
+    <string name="visualization_hint">Показувати спектр у плеєрі</string>
     <string name="last_scan">Останнє сканування · %1$s</string>
     <plurals name="music_folders">
         <item quantity="one">%1$d папка</item>
@@ -180,4 +196,8 @@
     <string name="moon_europa">Європа</string>
     <string name="moon_ganymede">Ганімед</string>
     <string name="moon_callisto">Каллісто</string>
+    <string name="settings_audio">Аудіо</string>
+    <string name="settings_personalization">Персоналізація</string>
+    <string name="music_library">Музична бібліотека</string>
+    <string name="settings_about">Про застосунок</string>
 </resources>

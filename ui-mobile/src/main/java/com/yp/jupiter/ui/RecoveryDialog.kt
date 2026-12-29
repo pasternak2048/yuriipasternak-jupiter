@@ -1,8 +1,7 @@
 package com.yp.jupiter.ui
 
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -48,26 +47,24 @@ internal fun RecoveryDialog(model: MobileModel) {
         else -> R.string.try_again
     }
     val canRetry = issue.entry != null && issue.reason != PlaybackFailure.CONFLICT && issue.reason != PlaybackFailure.STORAGE
-    ThemedDialog(stringResource(title), ::dismiss) {
-        Column(
-            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Icon(JupiterIcons.CircleAlert, null, Modifier.size(48.dp), tint = MaterialTheme.colorScheme.primary)
-            Text(stringResource(hint), Modifier.padding(vertical = 12.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
-            if (canRetry) {
-                TextButton(onClick = {
-                    dismiss()
-                    issue.entry?.let { player.send(PlaybackCommand.Select(it)) }
-                }) { Text(stringResource(R.string.retry)) }
-                if (issue.canSkip) {
-                    TextButton(onClick = {
-                        dismiss()
-                        player.send(PlaybackCommand.Next)
-                    }) { Text(stringResource(R.string.skip)) }
-                }
+    ThemedDialog(stringResource(title), ::dismiss, actions = {
+        TextButton(onClick = ::dismiss) { Text(stringResource(R.string.close)) }
+        if (canRetry) {
+            if (issue.canSkip) TextButton(onClick = {
+                dismiss()
+                player.send(PlaybackCommand.Next)
+            }) { Text(stringResource(R.string.skip)) }
+            Button(onClick = {
+                dismiss()
+                issue.entry?.let { player.send(PlaybackCommand.Select(it)) }
+            }) { Text(stringResource(R.string.retry)) }
+        }
+    }) {
+        PopupBody {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Icon(JupiterIcons.CircleAlert, null, Modifier.size(24.dp), tint = MaterialTheme.colorScheme.error)
+                Text(stringResource(hint), color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            TextButton(onClick = ::dismiss) { Text(stringResource(R.string.close)) }
         }
     }
 }

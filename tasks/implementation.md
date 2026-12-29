@@ -1,5 +1,29 @@
 # Implementation
 
+## v0.2.19 — ReplayGain, Equalizer and a Refreshed Interface
+
+Search history now opens from the field in a separate dropdown. Overflowing artist names scroll more slowly than titles. Pixel 9a English captures use the production UI with isolated sample data and the installed Offline test build for About. Both orientations passed capture runs. Local debug builds, JVM debug tests and lint for Offline and Cast passed. The release workflow runs the Cast JVM suite on Linux.
+
+### Interface consistency
+
+Shared adaptive action sheets and dialogs keep button rows outside the scrolling body. Navigation uses accent-aware selection. Fast scroll now overlays the list while preserving the accessibility progress action. Playback titles fade at their edges on overflow and the timer opens directly from the player. A single feedback host per destination handles localized messages and Undo. Pixel 9a tests covered both orientations and a 1.5× font-scale rename dialog. The initial 40-test runs found a fixed-toolbar selector error and a missed queue Undo. After corrections, eight affected flows passed per orientation. UI unit tests, preset contrast checks and lint passed.
+
+### Mobile interface refresh
+
+Collection supports playlist filtering, sorting, covers and adding tracks in place. Library uses natural names and inline filters. Home varies its preview without changing playback order. Player actions link directly to Sound. Saving a queue preserves first occurrences in playback order because playlists store unique tracks. Queue duration estimates one pass without accounting for repeats or overlap.
+
+Pixel 9a synthetic tests covered portrait and landscape. The initial 38-test run passed in portrait. The landscape narrow-screen case needed scrolling the category into view before tapping. Playlist search now hides unmatched Favorites and dismisses the IME on submit. Both fixes passed with playlist edits in a focused four-test rerun per orientation. Debug LibraryPerformanceTest with 8,000 synthetic rows reported 3/1,150 missed deadlines in portrait (p95 12.61 ms), 1/1,151 in landscape (p95 10.75 ms). No frame metrics were dropped. This measures list scrolling, not real library decoding.
+
+### Settings refresh
+
+The grouped overview keeps visualization in Audio in both orientations. Switching crossfade never overwrites the saved gapless preference. Folder removal retains its grant during a six-second accessibility-adjusted Undo window. Starting a scan commits pending removal before indexing. Pixel 9a passed eight isolated Settings tests per orientation, covering navigation, EQ, crossfade priority, theme reset, visualization, Bluetooth sync, scanning and folder Undo.
+
+### Local sound controls
+
+Each deck processes decoded 16-bit or float PCM after Opus trimming. Other encodings pass through. ReplayGain reads ID3, Vorbis and MP4 freeform metadata exposed by Media3. Peak protection uses tagged peaks and linked-channel limiting. Flat EQ with no gain bypasses processing.
+
+Pixel 9a passed Sound and visualization settings tests in portrait and landscape. Muted synthetic playback verified tagged FLAC attenuation and EQ boost, exact WAV joins and crossfade. Listening quality was not assessed.
+
 ## v0.2.18 — Bluetooth Playback Stability and Visualizer Sync
 
 ### Bluetooth handoff stability

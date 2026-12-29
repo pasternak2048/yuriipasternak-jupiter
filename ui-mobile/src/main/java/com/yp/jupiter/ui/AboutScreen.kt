@@ -3,7 +3,6 @@ package com.yp.jupiter.ui
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.os.Build
-import android.widget.Toast
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -57,7 +56,7 @@ internal fun AboutScreen(model: MobileModel) {
             Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
                 Column(Modifier.weight(.38f).fillMaxHeight().verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.Center) {
-                    Brand(if (this@BoxWithConstraints.maxHeight < 250.dp) 88.dp else 126.dp, tap)
+                    Brand(model, if (this@BoxWithConstraints.maxHeight < 250.dp) 88.dp else 126.dp, tap)
                 }
                 Column(Modifier.weight(.62f).verticalScroll(rememberScrollState())) {
                     ProjectInfo()
@@ -65,7 +64,7 @@ internal fun AboutScreen(model: MobileModel) {
             }
         } else {
             Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
-                Brand(if (this@BoxWithConstraints.maxHeight < 350.dp) 78.dp else 132.dp, tap)
+                Brand(model, if (this@BoxWithConstraints.maxHeight < 350.dp) 78.dp else 132.dp, tap)
                 ProjectInfo()
             }
         }
@@ -73,7 +72,7 @@ internal fun AboutScreen(model: MobileModel) {
 }
 
 @Composable
-private fun Brand(edge: Dp, tap: () -> Unit) {
+private fun Brand(model: MobileModel, edge: Dp, tap: () -> Unit) {
     val context = LocalContext.current
     val colors = MaterialTheme.colorScheme
     val info = remember(context) { context.packageManager.getPackageInfo(context.packageName, 0) }
@@ -92,7 +91,7 @@ private fun Brand(edge: Dp, tap: () -> Unit) {
                         ClipData.newPlainText("Jupiter", "Jupiter · $edition · $version (${info.longVersionCode})")
                     )
                     if (Build.VERSION.SDK_INT < 33) {
-                        Toast.makeText(context, R.string.about_copied, Toast.LENGTH_SHORT).show()
+                        model.notifyUser(R.string.about_copied)
                     }
                 }.heightIn(min = 48.dp).wrapContentHeight().padding(horizontal = 12.dp),
             color = colors.primary, style = MaterialTheme.typography.labelLarge,
@@ -157,10 +156,11 @@ private fun Notices(close: () -> Unit) {
                 "\n\nAndroidX (Compose, Room, Media3), Hilt, Kotlin, kotlinx.coroutines\n\n" + read("apache-2.0")
         }
     }
-    ThemedDialog(stringResource(R.string.about_licenses), close) {
+    ThemedDialog(stringResource(R.string.about_licenses), close, actions = {
+        TextButton(onClick = close) { Text(stringResource(R.string.close)) }
+    }) {
         Text(text, Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
             style = MaterialTheme.typography.bodySmall)
-        TextButton(onClick = close, modifier = Modifier.align(Alignment.End)) { Text(stringResource(R.string.close)) }
     }
 }
 

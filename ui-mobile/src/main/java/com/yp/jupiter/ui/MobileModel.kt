@@ -22,6 +22,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -42,7 +44,7 @@ internal data class HomeShelves(
     val popular: List<Track> = emptyList(),
 )
 
-internal class LibraryView(raw: List<Track>) {
+internal class LibraryView(raw: List<Track>, val loading: Boolean = false) {
     val tracks = raw.filter { it.available }
     val byId = raw.associateBy { it.id }
 
@@ -129,10 +131,18 @@ class MobileModel(
     internal val permissionRequested = MutableStateFlow(false)
     internal val folderRejected = MutableStateFlow(false)
     internal val scanAcknowledged = MutableStateFlow(false)
+    private val notices = MutableSharedFlow<Int>(
+        extraBufferCapacity = 1, onBufferOverflow = kotlinx.coroutines.channels.BufferOverflow.DROP_OLDEST,
+    )
+    internal val messages = notices.asSharedFlow()
+    internal fun notifyUser(@androidx.annotation.StringRes message: Int) {
+        notices.tryEmit(message)
+    }
+
     internal val writeFailed = MutableStateFlow(false)
     internal val stats = statistics.stateIn(viewModelScope, sharing, emptyList())
-    internal val library = catalog.tracks.map(::LibraryView).flowOn(Dispatchers.Default)
-        .stateIn(viewModelScope, sharing, LibraryView(emptyList()))
+    internal val library = catalog.tracks.map { LibraryView(it) }.flowOn(Dispatchers.Default)
+        .stateIn(viewModelScope, sharing, LibraryView(emptyList(), loading = true))
     internal val query = MutableStateFlow("")
     @OptIn(ExperimentalCoroutinesApi::class)
     internal val results = combine(library, query, ::Pair).mapLatest { (items, search) ->
@@ -168,29 +178,61 @@ class MobileModel(
     internal fun replaceTracks(list: Playlist, tracks: List<TrackId>, done: () -> Unit = {}) = write {
         if (collections.replaceTracks(list.id, list.tracks, tracks)) done() else writeFailed.value = true
     }
-    internal fun addToList(playlist: PlaylistId, id: TrackId) =
-        write { collections.addToPlaylist(playlist, id) }
+    internal fun addToList(playlist: PlaylistId, id: TrackId, done: () -> Unit = {}) =
+        write { if (collections.addToPlaylist(playlist, id)) done() else writeFailed.value = true }
     internal fun deletePlaylist(id: PlaylistId) = write {
         if (!collections.deletePlaylist(id)) writeFailed.value = true
     }
     internal fun renamePlaylist(id: PlaylistId, name: String) = write {
         if (!collections.renamePlaylist(id, name)) writeFailed.value = true
     }
-    internal fun createPlaylist(name: String, tracks: List<TrackId> = emptyList()) = write {
-        if (!collections.createPlaylist(name, tracks)) writeFailed.value = true
+    internal fun createPlaylist(name: String, tracks: List<TrackId> = emptyList(), done: () -> Unit = {}) = write {
+        if (collections.createPlaylist(name, tracks)) done() else writeFailed.value = true
     }
-    internal fun addFolder(uri: String) = write {
-        folderRejected.value = !indexer.addFolder(uri)
-        scanAcknowledged.value = true
-    }
-    internal fun removeFolder(id: ScanRootId) = write {
+    internal val pendingRemoval = MutableStateFlow<ScanRootId?>(null)
+    private val sourceWriter = Mutex()
+
+    // Keep the persisted document grant until Undo expires. A new scan or picker
+    // selection commits first so the indexer always receives the visible roots.
+    private suspend fun commitRemoval() {
+        val id = pendingRemoval.value ?: return
+        pendingRemoval.value = null
         indexer.removeFolder(id)
         scanAcknowledged.value = true
     }
-    internal fun startScan() {
-        scanAcknowledged.value = false
-        folderRejected.value = false
-        indexer.scan()
+
+    internal fun addFolder(uri: String) = write {
+        sourceWriter.withLock {
+            commitRemoval()
+            folderRejected.value = !indexer.addFolder(uri)
+            scanAcknowledged.value = true
+        }
+    }
+
+    private var removalDelay: Job? = null
+    internal fun removeFolder(id: ScanRootId, timeoutMs: Long) {
+        if (pendingRemoval.value != null) return
+        pendingRemoval.value = id
+        removalDelay = write {
+            delay(timeoutMs)
+            val timer = kotlinx.coroutines.currentCoroutineContext()[Job]
+            sourceWriter.withLock { if (timer === removalDelay) commitRemoval() }
+        }
+    }
+
+    internal fun undoRemoval() {
+        if (pendingRemoval.value == null) return
+        removalDelay?.cancel()
+        pendingRemoval.value = null
+    }
+
+    internal fun startScan() = write {
+        sourceWriter.withLock {
+            commitRemoval()
+            scanAcknowledged.value = false
+            folderRejected.value = false
+            indexer.scan()
+        }
     }
 
     internal fun update(change: (UserSettings) -> UserSettings) = write {

@@ -13,7 +13,6 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -80,6 +79,7 @@ internal fun librarySummary(model: MobileModel): String {
 internal fun SettingsScreen(
     model: MobileModel,
     onPlayback: () -> Unit,
+    onSound: () -> Unit,
     onAppearance: () -> Unit,
     onLanguage: () -> Unit,
     onOpenScan: () -> Unit,
@@ -101,46 +101,47 @@ internal fun SettingsScreen(
     })
     val context = LocalContext.current
     val version = remember(context) { context.packageManager.getPackageInfo(context.packageName, 0).versionName }
+    val sound = selected == R.string.sound
     val appearance = selected == R.string.appearance
     val language = selected == R.string.language
-    val links: @Composable () -> Unit = {
-        SettingsGroup {
-            SettingsLink(stringResource(R.string.playback_settings), playback.takeUnless { wide },
-                JupiterIcons.Music, onPlayback, wide && !appearance && !language)
-            if (!wide) {
-                Separator()
-                VisualizationSwitch(model)
-            }
+    Column(verticalArrangement = Arrangement.spacedBy(if (wide) 10.dp else 16.dp)) {
+        SettingsGroup(R.string.settings_audio) {
+            SettingsLink(stringResource(R.string.playback_settings), playback,
+                JupiterIcons.Music, onPlayback, wide && !appearance && !language && !sound)
+            SettingsLink(stringResource(R.string.sound), soundSummary(model),
+                JupiterIcons.SlidersHorizontal, onSound, wide && sound)
+            VisualizationSwitch(model)
             if (settings.visualizationEnabled) BluetoothTiming(model)
         }
-        SettingsGroup {
-            SettingsLink(stringResource(R.string.appearance), theme.takeUnless { wide }, JupiterIcons.Palette,
+        SettingsGroup(R.string.settings_personalization) {
+            SettingsLink(stringResource(R.string.appearance), theme, JupiterIcons.Palette,
                 onAppearance, wide && appearance, Color(settings.accent))
-            if (!wide) Separator()
-            SettingsLink(stringResource(R.string.language), languageSummary().takeUnless { wide },
+            SettingsLink(stringResource(R.string.language), languageSummary(),
                 JupiterIcons.Languages, onLanguage, wide && language)
         }
-        SettingsGroup {
-            SettingsLink(stringResource(R.string.scan_library), if (wide) null else librarySummary(model),
-                JupiterIcons.Folder, onOpenScan)
+        SettingsGroup(R.string.tab_library) {
+            SettingsLink(stringResource(R.string.music_library), librarySummary(model),
+                JupiterIcons.Folder, onOpenScan, opensPage = true)
         }
-        SettingsGroup {
-            SettingsLink(stringResource(R.string.about), version?.takeUnless { wide }?.let {
+        SettingsGroup(R.string.settings_about) {
+            SettingsLink(stringResource(R.string.about), version?.let {
                 stringResource(R.string.about_version, it)
-            }, JupiterIcons.Info, onAbout)
+            }, JupiterIcons.Info, onAbout, opensPage = true)
         }
     }
-    if (wide) SettingsCard { links() }
-    else Column(verticalArrangement = Arrangement.spacedBy(14.dp)) { links() }
 }
 
 @Composable
-private fun SettingsGroup(content: @Composable () -> Unit) {
-    if (LocalWideLayout.current) content() else SettingsCard { content() }
+private fun SettingsGroup(title: Int, content: @Composable () -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(stringResource(title), Modifier.padding(start = 12.dp).semantics { heading() },
+            style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        SettingsCard { content() }
+    }
 }
 
 @Composable
-internal fun VisualizationSwitch(model: MobileModel) {
+private fun VisualizationSwitch(model: MobileModel) {
     val settings by model.settings.collectAsStateWithLifecycle()
     SettingSwitch(
         stringResource(R.string.visualization), stringResource(R.string.visualization_hint).takeUnless { LocalWideLayout.current },
@@ -156,7 +157,6 @@ private fun BluetoothTiming(model: MobileModel) {
     val title = stringResource(R.string.bluetooth_sync)
     val automatic = stringResource(R.string.sync_auto)
     val current = if (device.offsetMs == 0) automatic else stringResource(R.string.sync_ms, device.offsetMs)
-    if (!LocalWideLayout.current) Separator()
     SettingsLink(title, "${device.name} · $current", JupiterIcons.Bluetooth, { editing = true })
     if (!editing) return
     val playback = model.playback
@@ -169,61 +169,47 @@ private fun BluetoothTiming(model: MobileModel) {
     DisposableEffect(playback, device.deviceKey) {
         onDispose { playback.previewBluetoothOffset(device.deviceKey, null) }
     }
-    val colors = MaterialTheme.colorScheme
-    Dialog(onDismissRequest = { editing = false }) {
-        Surface(shape = MaterialTheme.shapes.large, color = colors.surfaceContainer) {
-            Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(20.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Icon(JupiterIcons.Bluetooth, null, tint = colors.onSurfaceVariant)
-                    Column {
-                        Text(title, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
-                        Caption(device.name)
-                    }
+    ThemedDialog(title, { editing = false }, actions = {
+        TextButton(onClick = { editing = false }) { Text(stringResource(R.string.cancel)) }
+        Button(onClick = {
+            playback.setBluetoothOffset(device.deviceKey, offset)
+            editing = false
+        }) { Text(stringResource(R.string.apply)) }
+    }) {
+        Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
+            Caption(device.name)
+            PlayerVisualization(playback, state, if (LocalWideLayout.current) 42.dp else 64.dp, null)
+            Caption(stringResource(R.string.sync_hint))
+            val value = if (offset == 0) automatic else stringResource(R.string.sync_ms, offset)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically) {
+                TextButton(onClick = { adjust(offset - 1) }, enabled = offset > -100) {
+                    Text(stringResource(R.string.sync_ms, -1))
                 }
-                HorizontalDivider(Modifier.padding(top = 16.dp), color = colors.outlineVariant)
-                PlayerVisualization(playback, state, if (LocalWideLayout.current) 42.dp else 64.dp, null)
-                Caption(stringResource(R.string.sync_hint))
-                val value = if (offset == 0) automatic else stringResource(R.string.sync_ms, offset)
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically) {
-                    TextButton(onClick = { adjust(offset - 1) }, enabled = offset > -100) {
-                        Text(stringResource(R.string.sync_ms, -1))
-                    }
-                    Text(value, fontWeight = FontWeight.Bold)
-                    TextButton(onClick = { adjust(offset + 1) }, enabled = offset < 500) {
-                        Text(stringResource(R.string.sync_ms, 1))
-                    }
-                }
-                JupiterSlider(offset.toFloat(), -100f..500f, true, title, value, steps = 599,
-                    onChange = { adjust(it.roundToInt()) }, onFinish = {})
-                HorizontalDivider(color = colors.outlineVariant)
-                Button(onClick = {
-                    playback.setBluetoothOffset(device.deviceKey, offset)
-                    editing = false
-                }, modifier = Modifier.fillMaxWidth().padding(top = 12.dp)) {
-                    Text(stringResource(R.string.apply))
-                }
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    TextButton(onClick = {
-                        playback.setBluetoothOffset(device.deviceKey, 0)
-                        editing = false
-                    }) { Text(stringResource(R.string.sync_reset)) }
-                    TextButton(onClick = { editing = false }) { Text(stringResource(R.string.cancel)) }
+                Text(value, fontWeight = FontWeight.Bold)
+                TextButton(onClick = { adjust(offset + 1) }, enabled = offset < 500) {
+                    Text(stringResource(R.string.sync_ms, 1))
                 }
             }
+            JupiterSlider(offset.toFloat(), -100f..500f, true, title, value, steps = 599,
+                onChange = { adjust(it.roundToInt()) }, onFinish = {})
+            TextButton(onClick = {
+                playback.setBluetoothOffset(device.deviceKey, 0)
+                editing = false
+            }) { Text(stringResource(R.string.sync_reset)) }
         }
     }
 }
 
 @Composable
-private fun SettingsLink(title: String, summary: String?, icon: ImageVector, onClick: () -> Unit, selected: Boolean = false, sample: Color? = null) {
+private fun SettingsLink(title: String, summary: String?, icon: ImageVector, onClick: () -> Unit, selected: Boolean = false, sample: Color? = null, opensPage: Boolean = false) {
     Row(
         Modifier.fillMaxWidth().heightIn(min = 48.dp).focusOutline()
             .clip(MaterialTheme.shapes.small)
             .background(if (selected) MaterialTheme.colorScheme.primary.copy(alpha = .14f) else Color.Transparent)
             .semantics { if (selected) this.selected = true }
             .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = if (LocalWideLayout.current) 6.dp else 0.dp),
+            .padding(horizontal = 6.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -233,7 +219,7 @@ private fun SettingsLink(title: String, summary: String?, icon: ImageVector, onC
             if (summary != null) Caption(summary)
         }
         if (sample != null) Box(Modifier.size(18.dp).background(sample, CircleShape).accentOutline(MaterialTheme.colorScheme))
-        if (!LocalWideLayout.current) Icon(JupiterIcons.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (!LocalWideLayout.current || opensPage) Icon(JupiterIcons.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
@@ -284,7 +270,7 @@ internal fun PlaybackSettings(model: MobileModel) {
         SettingSwitch(
             stringResource(R.string.gapless),
             stringResource(if (transitions.crossfade) R.string.gapless_crossfade_hint else R.string.gapless_hint),
-            transitions.gapless,
+            transitions.gapless && !transitions.crossfade, enabled = !transitions.crossfade,
         ) { enabled ->
             model.update { it.copy(transitions = it.transitions.copy(gapless = enabled)) }
         }
@@ -316,13 +302,14 @@ internal fun Separator() {
 }
 
 @Composable
-private fun SettingSwitch(title: String, hint: String?, checked: Boolean, icon: ImageVector? = null, change: (Boolean) -> Unit) {
+internal fun SettingSwitch(title: String, hint: String?, checked: Boolean, icon: ImageVector? = null, enabled: Boolean = true, change: (Boolean) -> Unit) {
     val colors = MaterialTheme.colorScheme
-    val track = if (checked) colors.primaryContainer else if (colors.isLight) Color(0xFF828C99) else Color(0xFF65686E)
+    val track = if (!enabled) colors.onSurface.copy(alpha = .22f) else if (checked) colors.primaryContainer else if (colors.isLight) Color(0xFF828C99) else Color(0xFF65686E)
     val offset by animateDpAsState(if (checked) 18.dp else 0.dp, tween(180), label = "switch")
     Row(
         Modifier.fillMaxWidth().heightIn(min = 48.dp).focusOutline()
-            .toggleable(checked, role = Role.Switch, onValueChange = change),
+            .toggleable(checked, enabled = enabled, role = Role.Switch, onValueChange = change)
+            .padding(horizontal = if (icon == null) 0.dp else 6.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {

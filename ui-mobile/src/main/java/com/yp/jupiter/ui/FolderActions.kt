@@ -1,9 +1,7 @@
 package com.yp.jupiter.ui
 
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -52,8 +50,8 @@ internal fun FolderDialog(
     var creating by rememberSaveable(path) { mutableStateOf(false) }
     val name = path.dropLast(1).substringAfterLast('/')
     if (!creating) {
-        ThemedDialog(name, dismiss) {
-            Column(Modifier.verticalScroll(rememberScrollState())) {
+        ThemedDialog(name, dismiss, sheet = true) {
+            PopupBody {
                 DialogAction(stringResource(if (favorite) R.string.folder_remove else R.string.folder_add),
                     icon = if (favorite) JupiterIcons.HeartFilled else JupiterIcons.Heart) {
                     toggle()

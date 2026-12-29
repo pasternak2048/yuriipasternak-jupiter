@@ -1,5 +1,8 @@
 package com.yp.jupiter.app
 
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.graphics.asAndroidBitmap
 import android.content.BroadcastReceiver
 import android.content.ComponentName
 import android.content.Context
@@ -55,6 +58,12 @@ class JupiterFlowTest {
         val versionLabel = app.getString(com.yp.jupiter.ui.R.string.about_version, version)
         compose.onNodeWithText("$edition · $versionLabel")
             .performScrollTo().assertIsDisplayed()
+        if (InstrumentationRegistry.getArguments().getString("screenshots") == "true") {
+            val image = compose.onRoot().captureToImage().asAndroidBitmap()
+            java.io.File(app.filesDir, "about.png").outputStream().use {
+                check(image.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it))
+            }
+        }
     }
 
     @Test fun switchLanguageInSettings() {
@@ -122,7 +131,7 @@ class JupiterFlowTest {
         if (runBlocking { app.catalog.tracks.first().isEmpty() }) tap(app.getString(com.yp.jupiter.ui.R.string.open_scan))
         else {
             compose.onNodeWithContentDescription(app.getString(com.yp.jupiter.ui.R.string.settings)).performClick()
-            compose.onNodeWithText(app.getString(com.yp.jupiter.ui.R.string.scan_library)).performScrollTo().performClick()
+            compose.onNodeWithText(app.getString(com.yp.jupiter.ui.R.string.music_library)).performScrollTo().performClick()
         }
         compose.waitUntil(5_000) { compose.onAllNodesWithText("Test music").fetchSemanticsNodes().isNotEmpty() }
         tap(app.getString(com.yp.jupiter.ui.R.string.scan_library))

@@ -39,7 +39,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalAccessibilityManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -81,6 +84,8 @@ internal fun ScanScreen(model: MobileModel, onLibrary: () -> Unit) {
     val activity = LocalActivity.current
     val scan by model.indexer.state.collectAsStateWithLifecycle()
     val folders by model.folders.collectAsStateWithLifecycle()
+    val pendingRemoval by model.pendingRemoval.collectAsStateWithLifecycle()
+    val accessibility = LocalAccessibilityManager.current
     val access by model.audioGranted.collectAsStateWithLifecycle()
     val asked by model.permissionRequested.collectAsStateWithLifecycle()
     val denied by model.denied.collectAsStateWithLifecycle()
@@ -142,7 +147,21 @@ internal fun ScanScreen(model: MobileModel, onLibrary: () -> Unit) {
         LazyColumn(Modifier.fillMaxWidth(), contentPadding = PaddingValues(bottom = 18.dp)) {
             if (!wide) item { controls() }
             item {
-                TextButton(onClick = { folderPicker.launch(null) }, enabled = scan !is ScanState.Running) {
+                SettingsCard {
+                    if (!wide) Caption(librarySummary(model))
+                    Row(
+                        Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Icon(JupiterIcons.Music, null, tint = MaterialTheme.colorScheme.primary)
+                        Column {
+                            Label(stringResource(R.string.default_music_folder))
+                            Caption(stringResource(if (access == false) R.string.no_access else R.string.includes_subfolders))
+                        }
+                    }
+                }
+                TextButton(onClick = { folderPicker.launch(null) }, enabled = scan !is ScanState.Running && pendingRemoval == null) {
                     Icon(JupiterIcons.Plus, null)
                     Spacer(Modifier.width(8.dp))
                     Text(stringResource(R.string.add_folder))
@@ -150,6 +169,17 @@ internal fun ScanScreen(model: MobileModel, onLibrary: () -> Unit) {
                 if (folders.isNotEmpty()) SectionTitle(stringResource(R.string.selected_folders))
             }
             items(folders, key = { it.id.value }) { folder ->
+                if (pendingRemoval == folder.id) {
+                    Row(
+                        Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(stringResource(R.string.scan_folder_removed, folder.label), Modifier.weight(1f),
+                            style = MaterialTheme.typography.bodyMedium)
+                        TextButton(onClick = model::undoRemoval) { Text(stringResource(R.string.queue_undo)) }
+                    }
+                    return@items
+                }
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Icon(JupiterIcons.Folder, null, tint = MaterialTheme.colorScheme.primary)
                     Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
@@ -158,8 +188,13 @@ internal fun ScanScreen(model: MobileModel, onLibrary: () -> Unit) {
                     }
                     ActionIcon(
                         JupiterIcons.X, stringResource(R.string.remove_folder, folder.label),
-                        enabled = scan !is ScanState.Running,
-                    ) { model.removeFolder(folder.id) }
+                        enabled = scan !is ScanState.Running && pendingRemoval == null,
+                    ) {
+                        val timeout = accessibility?.calculateRecommendedTimeoutMillis(
+                            6000L, containsText = true, containsControls = true,
+                        ) ?: 6000L
+                        model.removeFolder(folder.id, timeout)
+                    }
                 }
             }
         }
@@ -203,7 +238,7 @@ private fun ScanProgress(scan: ScanState.Running, onCancel: () -> Unit) {
 internal fun EmptyLibrary(denied: Boolean, onOpenScan: () -> Unit) {
     MusicPrompt(
         title = stringResource(if (denied) R.string.no_access else R.string.library_empty),
-        hint = stringResource(R.string.library_empty_hint),
+        hint = stringResource(if (denied) R.string.allow_audio else R.string.library_empty_hint),
         action = stringResource(R.string.open_scan),
         onClick = onOpenScan,
     )

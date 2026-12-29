@@ -1,0 +1,8 @@
+<resources>
+    <string name="remaining_queue">%1$s left</string>
+    <string name="save_queue">Save queue as playlist</string>
+    <string name="queued_message">Added to queue</string>
+    <string name="next_message">Playing next</string>
+    <string name="list_updated">Playlist updated</string>
+    <string name="list_saved">Playlist saved</string>
+</resources>

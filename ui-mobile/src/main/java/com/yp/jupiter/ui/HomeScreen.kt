@@ -49,6 +49,12 @@ internal fun HomeScreen(
     val list = rememberLazyListState()
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val song = current
+        // Diversify the preview without changing the chronological shelf or playback order.
+        val preview = remember(home) {
+            val featured = home.releases.take(3).mapNotNull { it.firstOrNull()?.id }
+            home.recent.take(16).withIndex().filterNot { it.value.id in featured }.take(10)
+                .takeIf { it.size >= 3 } ?: home.recent.take(10).withIndex().toList()
+        }
         val contentWidth = maxWidth - 40.dp
         val split = song != null && contentWidth >= 620.dp && maxHeight >= 248.dp &&
             contentWidth > maxHeight && LocalDensity.current.fontScale <= 1.25f
@@ -80,9 +86,9 @@ internal fun HomeScreen(
                         }
                     }
                     if (home.recent.isNotEmpty()) item("recent") {
-                        Covers(Shelf.Recent, home.recent.size, false, { onAll(Shelf.Recent, null) }) { index, width ->
-                            val track = home.recent[index]
-                            CoverTile(model, track, width, false) { model.play(home.recent, index) }
+                        Covers(Shelf.Recent, preview.size, preview.size < home.recent.size, { onAll(Shelf.Recent, null) }) { index, width ->
+                            val (position, track) = preview[index]
+                            CoverTile(model, track, width, false) { model.play(home.recent, position) }
                         }
                     }
                     if (home.releases.isNotEmpty()) item("added") {
@@ -185,13 +191,14 @@ private fun CoverTile(model: MobileModel, track: Track, width: Dp, album: Boolea
 @Composable
 private fun ShelfHeader(shelf: Shelf, more: Boolean, onAll: () -> Unit) {
     val title = stringResource(shelf.title)
-    Row(Modifier.fillMaxWidth().padding(top = 8.dp).heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(title, Modifier.weight(1f).semantics { heading() }, fontSize = 19.sp,
-            lineHeight = 24.sp, fontWeight = FontWeight.Bold)
+    Row(Modifier.fillMaxWidth().padding(top = 14.dp, bottom = 3.dp).heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(title, Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleSmall)
         if (more) {
             Row(
                 Modifier.heightIn(min = 48.dp).focusOutline().clip(MaterialTheme.shapes.medium)
-                    .clickable(role = Role.Button, onClickLabel = title, onClick = onAll).padding(start = 10.dp),
+                    .clickable(role = Role.Button, onClickLabel = title, onClick = onAll)
+                    .padding(vertical = 7.dp).background(MaterialTheme.colorScheme.surfaceContainer, MaterialTheme.shapes.medium)
+                    .padding(start = 12.dp, end = 4.dp, top = 5.dp, bottom = 5.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(stringResource(R.string.all_tracks), color = MaterialTheme.colorScheme.primary,

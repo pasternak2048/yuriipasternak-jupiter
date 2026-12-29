@@ -112,7 +112,18 @@ sealed interface PlaybackCommand {
 
 data class BluetoothSync(val deviceKey: String, val name: String, val offsetMs: Int)
 
+enum class ReplayGainMode { OFF, TRACK, ALBUM }
+
+data class SoundSettings(
+    val replayGain: ReplayGainMode = ReplayGainMode.OFF,
+    val preventClipping: Boolean = true,
+    val equalizer: Boolean = false,
+    val bands: List<Int> = listOf(0, 0, 0, 0, 0),
+)
+
 interface Playback {
+    val sound: StateFlow<SoundSettings>
+    fun setSound(settings: SoundSettings)
     val bluetoothSync: Flow<BluetoothSync?> get() = kotlinx.coroutines.flow.flowOf(null)
     fun previewBluetoothOffset(deviceKey: String, offsetMs: Int?) = Unit
     fun setBluetoothOffset(deviceKey: String, offsetMs: Int) = Unit

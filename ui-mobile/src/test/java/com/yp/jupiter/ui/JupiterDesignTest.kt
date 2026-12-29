@@ -30,11 +30,13 @@ class JupiterDesignTest {
             return maxOf(x, y) / minOf(x, y)
         }
         for (dark in listOf(true, false)) {
-            for (accent in listOf(Color.Black, Color.White, Color.Blue, Color.Red, Color.Gray, DefaultAccent)) {
+            for (accent in listOf(Color.Black, Color.White, Color.Blue, Color.Red, Color.Gray, DefaultAccent) + accentSwatches.map { Color(it) }) {
                 val colors = jupiterColors(dark, accent)
                 assertEquals(accent, colors.primaryContainer)
                 assertTrue(contrast(colors.primary, colors.surfaceContainer) >= 4.5f)
                 assertTrue(contrast(colors.onPrimaryContainer, accent) >= 4.5f)
+                assertTrue(contrast(colors.onPrimary, colors.primary) >= 4.5f)
+                assertTrue(contrast(colors.onSurfaceVariant, colors.surfaceContainer) >= 4.5f)
             }
         }
     }

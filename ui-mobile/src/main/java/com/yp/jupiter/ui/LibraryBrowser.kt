@@ -17,11 +17,12 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.*
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yp.jupiter.core.ScanState
@@ -47,7 +48,7 @@ private fun LibraryView.browse(
     val parent = groupKey?.trimEnd('/')?.substringBeforeLast('/', "")?.takeIf { it.isNotEmpty() }
     val all = if (folders) folderContents(parent?.let { "$it/" }.orEmpty()).folders else groupBy(category)
     val pinned = if (folders && groupKey == null) favoriteFolders(favorites)
-        .filter { it.name.contains(query, true) }.sortedGroups(order) else emptyList()
+        .filter { it.name.contains(query, true) }.sortedWith(compareBy(naturalName) { it.name }).sortedGroups(order) else emptyList()
     val groups = pinned + all.filter {
         (pinned.isEmpty() || it.key !in favorites) && (groupKey != null || it.name.contains(query, true))
     }.sortedGroups(order)
@@ -84,7 +85,7 @@ internal fun LibraryScreen(
     val scan by model.indexer.state.collectAsStateWithLifecycle()
     val running = scan is ScanState.Running
     var refreshing by rememberSaveable { mutableStateOf(false) }
-    val feedback = remember { SnackbarHostState() }
+    val feedback = LocalFeedback.current
     val message = stringResource(if (scan is ScanState.Failed) R.string.scan_failed else R.string.scan_done)
     LaunchedEffect(scan, refreshing) {
         if (refreshing && !running && (scan is ScanState.Failed || scan is ScanState.Complete)) {
@@ -93,7 +94,12 @@ internal fun LibraryScreen(
         }
     }
     val states = rememberSaveableStateHolder()
-    BackHandler(query.isNotBlank()) { query = "" }
+    var filtering by rememberSaveable(category, groupKey) { mutableStateOf(false) }
+    fun closeFilter() {
+        filtering = false
+        query = ""
+    }
+    BackHandler(filtering) { closeFilter() }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val split = category != Category.Tracks && maxWidth >= 620.dp && LocalDensity.current.fontScale <= 1.35f
         val parentKey = if (category == Category.Folders) {
@@ -105,8 +111,16 @@ internal fun LibraryScreen(
             }
         }
         Column(Modifier.fillMaxSize()) {
-            Header(stringResource(R.string.tab_library), onBack.takeIf { groupKey != null }, onSettings, null, null) {
-                LibraryTools(category, query, { query = it }, order, { order = it })
+            val back = if (filtering) ::closeFilter else onBack.takeIf { groupKey != null }
+            Header(stringResource(R.string.tab_library), back, onSettings.takeUnless { filtering }, null,
+                search = if (filtering) ({
+                    val focus = remember { FocusRequester() }
+                    InlineFilter(query, stringResource(R.string.library_search), stringResource(R.string.clear_search),
+                        Modifier.focusRequester(focus), onQuery = { query = it })
+                    LaunchedEffect(focus) { focus.requestFocus() }
+                }) else null,
+            ) {
+                LibraryTools(category, filtering, { filtering = true }, order, { order = it })
             }
             Column(Modifier.padding(horizontal = 20.dp)) {
                 if (category == Category.Folders && groupKey != null) {
@@ -119,17 +133,17 @@ internal fun LibraryScreen(
                         }
                     }
                 }
-                if (query.isNotBlank()) Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(query, Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    ActionIcon(JupiterIcons.X, stringResource(R.string.clear_search)) { query = "" }
-                }
                 PullToRefreshBox(
                     isRefreshing = running,
                     onRefresh = { if (!running) { refreshing = true; model.startScan() } },
                     modifier = Modifier.fillMaxSize(),
                 ) {
                     val page = data
-                    if (page != null) {
+                    if (page == null) {
+                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            androidx.compose.material3.CircularProgressIndicator()
+                        }
+                    } else {
                         val tracks = category == Category.Tracks
                         val showGroups = !tracks && (split || groupKey == null)
                         Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -137,7 +151,7 @@ internal fun LibraryScreen(
                                 states.SaveableStateProvider("groups-$category-$parentKey") {
                                     key(query, order) {
                                         if (page.groups.isEmpty()) EmptyResults()
-                                        else GroupList(model, page.groups, category, page.selected?.key, split, folderTools, onGroup)
+                                        else GroupList(model, page.groups, category, page.selected?.key, split, folderTools, order, onGroup)
                                     }
                                 }
                             }
@@ -148,13 +162,14 @@ internal fun LibraryScreen(
                                         if (page.songs.isEmpty() && page.children.isEmpty()) EmptyResults()
                                         else LibraryTracks(model, page.songs,
                                             selected?.name?.takeUnless { category == Category.Folders },
-                                            split, folderTools, page.children, onGroup, page.folderQueue)
+                                            split, folderTools, page.children, onGroup, page.folderQueue,
+                                            order = if (tracks) order else LibraryOrder.Default,
+                                            albumOrder = category == Category.Albums)
                                     }
                                 }
                             } else if (!showGroups) EmptyResults()
                         }
                     }
-                    SnackbarHost(feedback, Modifier.align(Alignment.BottomCenter))
                 }
             }
         }
@@ -163,7 +178,10 @@ internal fun LibraryScreen(
 
 @Composable
 private fun EmptyResults() {
-    Text(stringResource(R.string.search_empty), Modifier.padding(vertical = 16.dp))
+    Column(Modifier.padding(vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(stringResource(R.string.search_empty), style = MaterialTheme.typography.titleSmall)
+        Caption(stringResource(R.string.search_tip))
+    }
 }
 
 @Composable
@@ -171,19 +189,30 @@ private fun Breadcrumbs(path: String, root: () -> Unit, open: (String) -> Unit) 
     val scroll = rememberScrollState()
     LaunchedEffect(path, scroll.maxValue) { scroll.scrollTo(scroll.maxValue) }
     Row(Modifier.horizontalScroll(scroll), verticalAlignment = Alignment.CenterVertically) {
-        TextButton(onClick = root) { Text(stringResource(R.string.folders)) }
+        TextButton(onClick = root) {
+            Icon(JupiterIcons.Folder, null, Modifier.size(18.dp))
+            Spacer(Modifier.width(6.dp))
+            Text(stringResource(R.string.folders))
+        }
         val parts = path.trimEnd('/').split('/')
         parts.forEachIndexed { index, name ->
-            Icon(JupiterIcons.ChevronRight, null, Modifier.size(16.dp))
-            if (index == parts.lastIndex) Text(name, Modifier.padding(horizontal = 8.dp))
+            Icon(JupiterIcons.ChevronRight, null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (index == parts.lastIndex) Text(name, Modifier.padding(start = 6.dp).semantics { heading() }
+                .background(MaterialTheme.colorScheme.surfaceContainer, MaterialTheme.shapes.small)
+                .padding(horizontal = 10.dp, vertical = 6.dp),
+                style = MaterialTheme.typography.titleSmall)
             else TextButton(onClick = { open(parts.take(index + 1).joinToString("/", postfix = "/")) }) { Text(name) }
         }
     }
 }
 
 @Composable
-private fun GroupList(model: MobileModel, groups: List<Group>, category: Category, selected: String?, split: Boolean, folderTools: FolderTools, open: (String) -> Unit) {
-    val labels = remember(groups) { groups.map { it.name } }
+private fun GroupList(model: MobileModel, groups: List<Group>, category: Category, selected: String?, split: Boolean, folderTools: FolderTools, order: LibraryOrder, open: (String) -> Unit) {
+    val labels = remember(groups, order) {
+        groups.mapIndexed { i, group ->
+            if (order == LibraryOrder.Newest || order == LibraryOrder.MostTracks) (i + 1).toString() else group.name
+        }
+    }
     val colors = MaterialTheme.colorScheme
     if (category == Category.Albums) {
         val state = rememberLazyGridState()
@@ -196,8 +225,15 @@ private fun GroupList(model: MobileModel, groups: List<Group>, category: Categor
                     val active = selected == album.key
                     Column(Modifier.focusOutline().clip(MaterialTheme.shapes.small)
                         .semantics { this.selected = active }.clickable(role = Role.Button) { open(album.key) }) {
-                        Artwork(model.artwork, track, Modifier.fillMaxWidth().then(
-                            if (active) Modifier.border(2.dp, colors.primary, MaterialTheme.shapes.small) else Modifier))
+                        Box {
+                            Artwork(model.artwork, track, Modifier.fillMaxWidth().then(
+                                if (active) Modifier.border(2.dp, colors.primary, MaterialTheme.shapes.small) else Modifier))
+                            if (active) Icon(JupiterIcons.Check, null,
+                                Modifier.align(Alignment.TopEnd).padding(6.dp).size(24.dp)
+                                    .background(colors.primaryContainer, androidx.compose.foundation.shape.CircleShape)
+                                    .accentOutline(colors).padding(4.dp),
+                                tint = colors.onPrimaryContainer)
+                        }
                         TrackText(track.album.ifBlank { stringResource(R.string.unknown_album) },
                             track.albumArtist.ifBlank { track.artistLabel() }, Modifier.padding(top = 6.dp), active)
                     }

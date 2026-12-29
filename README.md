@@ -1,126 +1,194 @@
-<p align="center"><img src="docs/launcher.png" width="96" height="96" alt="Jupiter’s monochrome four-moon icon"></p>
-<h1 align="center">Jupiter</h1>
-<p align="center">Play your own music on Android. Browse by folder or album, build playlists and pick up where you left off.</p>
 <p align="center">
-  <a href="https://github.com/pasternak2048/yuriipasternak-jupiter/releases/latest"><strong>Choose your APK</strong></a> ·
-  <a href="#quick-start">Quick start</a> ·
-  <a href="#screenshots">Screenshots</a> ·
+  <img src="docs/launcher.png" width="108" alt="Jupiter and its four moons">
+</p>
+
+<h1 align="center">Jupiter</h1>
+
+<p align="center"><strong>A local music player for Android, built around the way you organize your music.</strong></p>
+<p align="center">Android 10+ &nbsp;·&nbsp; English &amp; Ukrainian &nbsp;·&nbsp; No ads or accounts</p>
+
+<p align="center">
+  <a href="https://github.com/pasternak2048/yuriipasternak-jupiter/releases/latest"><img alt="Download the latest release" src="https://img.shields.io/github/v/release/pasternak2048/yuriipasternak-jupiter?label=Download&amp;style=flat-square&amp;color=285c51"></a>
+  <a href="https://github.com/pasternak2048/yuriipasternak-jupiter/actions/workflows/android.yml"><img alt="Android build status" src="https://github.com/pasternak2048/yuriipasternak-jupiter/actions/workflows/android.yml/badge.svg?branch=main"></a>
+</p>
+
+<p align="center">
+  <a href="#install">Install</a> &nbsp;·&nbsp;
+  <a href="#your-library">Library</a> &nbsp;·&nbsp;
+  <a href="#sound">Sound</a> &nbsp;·&nbsp;
+  <a href="#google-cast">Cast</a> &nbsp;·&nbsp;
+  <a href="#gallery">Gallery</a> &nbsp;·&nbsp;
   <a href="#development">Development</a>
 </p>
 
-**Android 10+** · English and Ukrainian · No Jupiter account or ads
-
 <p align="center">
-  <img src="docs/screenshots/home.png" width="24%" alt="For You listening history and recent albums">
-  <img src="docs/screenshots/player.png" width="24%" alt="Now playing with Orbit artwork and audio spectrum">
-  <img src="docs/screenshots/library.png" width="24%" alt="Tracks in the local music library">
-  <img src="docs/screenshots/queue.png" width="24%" alt="Playback queue with drag handles">
+  <a href="docs/screenshots/home.png"><img src="docs/screenshots/home.png" width="24%" alt="For you with playback controls and recent albums"></a>
+  <a href="docs/screenshots/player.png"><img src="docs/screenshots/player.png" width="24%" alt="Now playing with Orbit artwork and a live spectrum"></a>
+  <a href="docs/screenshots/sound.png"><img src="docs/screenshots/sound.png" width="24%" alt="ReplayGain and five-band equalizer with the Vocals preset"></a>
+  <a href="docs/screenshots/collection.png"><img src="docs/screenshots/collection.png" width="24%" alt="Favorites and playlists with album art collages"></a>
 </p>
 
-## Quick start
+Jupiter plays the music files you keep on your phone. Open an album for a gapless listen, play a folder in filename order, or turn a spontaneous queue into a playlist. When you come back, your track and position are waiting for you.
 
-Choose an APK from the [latest release](https://github.com/pasternak2048/yuriipasternak-jupiter/releases/latest). Install the same edition for future updates.
+**The Offline edition has no internet permission.** Your library, listening history, playlists and preferences stay on your device. A separate Google Cast edition adds playback on a compatible TV or speaker.
 
-| Edition | APK name | Best for |
-|---|---|---|
-| **Offline** | `Jupiter-v<version>.apk` | Private local playback. No internet permission, telemetry or Cast SDK. |
-| **Google Cast** | `Jupiter-Cast-v<version>.apk` | Local playback and [streaming to a TV](#google-cast). The Cast SDK sends diagnostics to Google. |
+## Install
 
-Both editions appear as **Jupiter** and can coexist. Each has its own library, playlists and settings. Find your edition in **Settings → About Jupiter**.
+[**Download a signed APK from GitHub Releases**](https://github.com/pasternak2048/yuriipasternak-jupiter/releases/latest)
 
-1. Open **Settings → Scan library** and grant audio access. Jupiter scans `Music/` and its subfolders by default. Use **Add folder** for other locations.
-2. Tap **Scan library**. Open **Library → Tracks** or browse **Folders** to play songs in filename order.
-3. Tap a track to play. Swipe up on the mini-player to expand it, or swipe sideways to change tracks.
+| Choose | Release asset | Best for |
+| --- | --- | --- |
+| **Offline** | `Jupiter-v<version>.apk` | Listening on your phone, wired headphones or Bluetooth devices. No telemetry or Cast SDK. |
+| **Google Cast** | `Jupiter-Cast-v<version>.apk` | The same local player plus streaming to a Cast receiver. Includes Google SDK diagnostics. |
 
-## Listening with Jupiter
+Both apps appear as **Jupiter** and can coexist. Each has its own library and settings. Check **Settings → About Jupiter** before updating, then install the APK for that same edition. The JSON files in a release contain update metadata and SHA-256 checksums.
 
-- **Find music.** Return to recent albums and frequently played tracks in **For You**. Search tracks, artists, albums, folders and genres. Expand a group to see all matches. Open an artist, album, folder or genre and press Back to return to your results. Jupiter keeps your last ten submitted or opened searches on this device. Remove individual terms or clear the list from the empty search field.
-- **Shape the queue.** Open **⋮** beside a track to play it next, append it, save a favorite or view track information. Open the queue at the current song and drag tracks into order.
-- **Organize playlists.** Add multiple songs, reorder them, duplicate a playlist or undo a removal. In **Library → Folders**, use **⋮** to pin a favorite folder or create a playlist with or without subfolders.
-- **Navigate from Now playing.** Tap the artist or open **⋮** beside the title for artist, album and track actions. Repeat cycles through off, all and one. Manual skips still change tracks.
-- **Set a sleep timer.** Open **Now playing → ⋮ → Sleep timer**. Choose 15, 30, 45 or 60 minutes, enter a custom duration of up to 24 hours, or stop at the end of the current track even when repeat is on. Reopen the menu to check or cancel the timer. Timed local playback fades over the last ten seconds.
-- **Resume listening.** Drag the seek bar to preview a timestamp. After a restart, Jupiter restores your queue, position, shuffle and repeat settings with playback paused.
-- **Choose transitions.** In **Settings → Playback**, enable gapless playback or set a 1–12 second crossfade. Crossfade takes priority when both are enabled.
-- **Personalize the player.** Choose a theme, preset or custom accent. The optional spectrum follows the music using colors from the cover. When album art is missing, the player and notifications use the same four-moon Orbit artwork with a subtle shade for each album.
-- **Sync Bluetooth visuals.** While music plays through Bluetooth with visualization enabled, open **Settings → Bluetooth sync**. Match the live preview to the beat with the slider or ±1 ms buttons. Increase the offset if the visualizer moves early. **Apply** saves it for that device, **Cancel** discards the preview and **Reset** restores automatic timing. Audio playback stays unchanged.
+### Play your first track
 
-## Screenshots
+1. Put your music in Android’s **Music** folder, or leave it where it is and choose **Add folder** in **Settings → Music library**.
+2. Grant access and tap **Scan library**. Jupiter checks Music and its subfolders by default. Recordings and Podcasts outside Music stay out unless you add them.
+3. Open **Library**, choose a track and tap the mini-player to expand it. Swipe sideways on the cover to change tracks.
 
-Captured on a Pixel 9a using sample tracks and artwork. About shows the test build number. See [Releases](https://github.com/pasternak2048/yuriipasternak-jupiter/releases/latest) for the current version.
+Run another scan after adding, moving or deleting files. Jupiter updates the index incrementally and distinguishes a missing file from a temporarily unavailable source.
+
+## Your library
 
 <p align="center">
-  <img src="docs/screenshots/home-landscape.png" width="49%" alt="For You">
-  <img src="docs/screenshots/player-landscape.png" width="49%" alt="Now playing">
-  <img src="docs/screenshots/artists-landscape.png" width="49%" alt="Artists and tracks">
-  <img src="docs/screenshots/queue-landscape.png" width="49%" alt="Player and queue">
-  <img src="docs/screenshots/appearance-landscape.png" width="49%" alt="Appearance settings">
-  <img src="docs/screenshots/about-landscape.png" width="49%" alt="About Jupiter">
+  <a href="docs/screenshots/albums.png"><img src="docs/screenshots/albums.png" width="24%" alt="Album grid in light mode"></a>
+  <a href="docs/screenshots/library.png"><img src="docs/screenshots/library.png" width="24%" alt="Track list with durations and playback actions"></a>
+  <a href="docs/screenshots/search.png"><img src="docs/screenshots/search.png" width="24%" alt="Results grouped by tracks and artists"></a>
+  <a href="docs/screenshots/favorites.png"><img src="docs/screenshots/favorites.png" width="24%" alt="Favorites with total duration and playback controls"></a>
 </p>
 
-<details>
-<summary>Library, appearance, playback and scanning</summary>
+| Where | What you can do |
+| --- | --- |
+| **For you** | Resume playback, revisit recent listens and see newly added albums and most-played tracks. Suggestions use local listening history. |
+| **Search** | Find tracks, artists, albums, folders and genres. Tap the field to repeat one of your last ten searches. Remove individual entries or clear the history. |
+| **Library** | Filter within a category, sort titles naturally and drag along the right edge of a long list to jump through it. |
+| **Folders** | Browse subfolders, pin favorites and play the files in the current folder. Create a playlist from a folder with the option to include subfolders. |
+| **Collection** | Add multiple tracks, arrange them by dragging, duplicate a playlist or undo a removal. Playlist edits leave the files on disk untouched. |
+
+### From a queue to a playlist
+
+Use **⋮** beside a track to play it next or add it to the end. Open **Queue** to see the current song and remaining time. Drag the handles to reorder, or swipe a row to remove it and use **Undo** to bring it back.
+
+Choose **Queue → ⋮ → Save queue as playlist** to keep the mix. A queue can contain repeated tracks. A saved playlist keeps the first occurrence of each track in playback order.
 
 <p align="center">
-  <img src="docs/screenshots/albums.png" width="24%" alt="Album covers">
-  <img src="docs/screenshots/artists.png" width="24%" alt="Artist list">
-  <img src="docs/screenshots/queue-white.png" width="24%" alt="Queue in light mode">
-  <img src="docs/screenshots/about.png" width="24%" alt="About Jupiter">
+  <a href="docs/screenshots/queue-landscape.png"><img src="docs/screenshots/queue-landscape.png" width="49%" alt="Landscape queue beside the current song"></a>
+  <a href="docs/screenshots/collection-landscape.png"><img src="docs/screenshots/collection-landscape.png" width="49%" alt="Playlists and their contents side by side"></a>
 </p>
+
+## Sound
+
+**Settings → Sound** controls local playback. ReplayGain and the equalizer start off. You can also open Sound from **⋮** on the player.
+
+| Control | How it works |
+| --- | --- |
+| **ReplayGain · Track** | Uses embedded gain tags to even out differences between songs in a mixed queue. |
+| **ReplayGain · Album** | Applies album gain to preserve the intended differences between songs. Falls back to track gain if the album tag is missing. Files without gain tags keep their original level. |
+| **Prevent clipping** | Uses available peak tags and limits peaks after EQ. Enabled by default. |
+| **Equalizer** | Start with Flat, Bass, Vocals or Treble. Adjust 60 Hz, 230 Hz, 910 Hz, 3.6 kHz and 14 kHz by up to ±12 dB. Resetting EQ leaves ReplayGain unchanged. |
+
+For live albums and continuous mixes, enable **Gapless playback** under **Settings → Playback**. For overlapping transitions, choose a **1–12 second crossfade**. Crossfade takes priority and your gapless preference returns when you turn it off.
+
 <p align="center">
-  <img src="docs/screenshots/settings.png" width="24%" alt="Settings overview">
-  <img src="docs/screenshots/playback.png" width="24%" alt="Gapless and crossfade settings">
-  <img src="docs/screenshots/appearance.png" width="24%" alt="Theme and accent choices">
-  <img src="docs/screenshots/scan.png" width="24%" alt="Music folders and library scan">
+  <a href="docs/screenshots/player-landscape.png"><img src="docs/screenshots/player-landscape.png" width="49%" alt="Now playing with album artwork beside the controls"></a>
+  <a href="docs/screenshots/artists-landscape.png"><img src="docs/screenshots/artists-landscape.png" width="49%" alt="Artist browser with tracks in the second pane"></a>
 </p>
 
-</details>
+### While listening
 
-## Privacy
-
-The standard Jupiter build plays local files without internet access. Your library, playlists, listening history and playback state stay on the device. Automatic cloud backup is disabled. The GitHub link in About opens externally.
+- **Find the artist.** Tap the artist name on the player. Long titles and artist names scroll when they run out of room.
+- **Pick a stopping point.** Open **⋮ → Sleep timer** to stop at the end of a track or after a preset or custom interval of up to 24 hours. Tap the countdown to change it.
+- **Keep your place.** Drag the timeline for a timestamp preview. Jupiter restores the queue, current track, position, shuffle and repeat after a restart, with playback paused.
+- **Match the visuals.** The optional spectrum takes its colors from the artwork. Albums without covers get a consistent four-moon Orbit design in the app and notifications.
+- **Fine-tune Bluetooth sync.** Enable visualization and play over Bluetooth. In **Settings → Bluetooth sync**, adjust the preview in 1 ms steps. Increase the offset if the picture leads the sound. Apply saves the correction for that device. Reset returns to automatic timing. This changes only the visuals.
 
 ## Google Cast
 
-1. Connect the phone and a Google Cast receiver such as Google TV Streamer to the same trusted home network. Scan Music in Jupiter Cast.
-2. Open the player, tap **Cast**, accept the disclosure and allow local network access on Android 17+. Select the TV.
-3. Keep the phone on the network. Use Jupiter to manage the queue, seek or pause. Disconnect through the Cast dialog. Playback returns to the phone paused.
+Install the **Cast** APK and connect the phone and receiver to the same trusted network. Open **Now playing → Cast**, review the disclosure, grant local network access if prompted and choose the receiver. Keep the phone connected while listening. Disconnecting returns playback to the phone paused.
 
-The receiver fetches audio and artwork over **unencrypted local HTTP**. Access is limited to the selected receiver address and temporary per-track URLs. Google Play services and internet connectivity may be required. The [Cast SDK sends diagnostics to Google](https://developers.google.com/cast/docs/android_sender/data_disclosure). Use the standard app if you need fully offline playback.
+The receiver fetches the original audio and artwork over **unencrypted local HTTP** using temporary URLs restricted to the selected receiver address. Format and seek support depend on the receiver and file provider. ReplayGain, EQ, gapless transitions, crossfade and visualization run locally on the phone. Jupiter uses Google Cast and does not implement Miracast.
 
-The TV decodes the original file. Format and seek support depend on the receiver and file provider. Gapless playback, crossfade and the spectrum display are local-only. Miracast is not included.
+Google Play services and internet access may be required. The [Google Cast SDK sends diagnostics to Google](https://developers.google.com/cast/docs/android_sender/data_disclosure). For fully offline use, choose the standard APK.
 
-## Development
+## Privacy
 
-Jupiter uses Kotlin, Jetpack Compose, Room, Hilt and Media3. See the [architecture](docs/architecture.md), [product scope](docs/product.md), [design](docs/design/DESIGN.md) and [implementation record](tasks/implementation.md).
+Jupiter has no sign-in, advertising or third-party analytics service. Automatic cloud backup is disabled. The Offline build excludes network permissions and Cast dependencies. Links in About open in an external app.
 
-### Build and test
+## Gallery
 
-Use Android Studio’s bundled JDK, the Android SDK with platform 37 and the checked-in Gradle wrapper. Set `ANDROID_HOME` or create a local `local.properties` with `sdk.dir`. Run from the repository root in PowerShell.
+Captured in English on a **Pixel 9a** with the Android app and its Compose UI test build. Music screens use sample tracks and artwork. Select an image to view it at full resolution.
 
-```powershell
-.\gradlew.bat :app:assembleDebug :core:test testDebugUnitTest lintDebug
-.\gradlew.bat :data-local:connectedDebugAndroidTest :ui-mobile:connectedDebugAndroidTest :playback:connectedDebugAndroidTest --no-parallel
-.\gradlew.bat -PjupiterIsolatedTest :app:connectedDebugAndroidTest
-.\gradlew.bat -PjupiterIsolatedTest "-Pandroid.testInstrumentationRunnerArguments.jupiterLibrary=8001" :app:connectedDebugAndroidTest
-```
-
-Build the Cast edition with `./gradlew :app:assembleCastDebug`. Run the Cast server tests on Linux or macOS with `./gradlew :playback:testCastDebugUnitTest --tests "*CastMediaServerTest"`. They use loopback sockets to check seeking, receiver access, URL expiry and shutdown. No phone or TV is required.
-
-The connected tests need an unlocked Android device. The app test uses the same app with an isolated debug application ID so Gradle can remove it without disturbing an installed Jupiter library. Always include `-PjupiterIsolatedTest` for this test. Its document provider serves two silent WAV files. Default playback tests mute their own outputs. [Audio validation](docs/audio-validation.md) distinguishes decoded signal checks from calibrated route measurements.
-
-Run `.\gradlew.bat :app:installDebug` to install the regular debug build. Debug and release builds use different signing keys.
+<p align="center">
+  <a href="docs/screenshots/queue.png"><img src="docs/screenshots/queue.png" width="24%" alt="Dark queue with the current track selected"></a>
+  <a href="docs/screenshots/queue-white.png"><img src="docs/screenshots/queue-white.png" width="24%" alt="Light queue with a white accent"></a>
+  <a href="docs/screenshots/settings.png"><img src="docs/screenshots/settings.png" width="24%" alt="Settings overview"></a>
+  <a href="docs/screenshots/appearance.png"><img src="docs/screenshots/appearance.png" width="24%" alt="Theme and accent preview"></a>
+</p>
 
 <details>
-<summary>Continuous integration and release signing</summary>
+<summary>More screens · playback, library setup and landscape layouts</summary>
 
-[Android CI](.github/workflows/android.yml) builds both debug APKs with a temporary key, runs JVM tests and checks lint on pushes and pull requests to `main` and on manual runs.
+<p align="center">
+  <a href="docs/screenshots/playback.png"><img src="docs/screenshots/playback.png" width="24%" alt="Crossfade duration and gapless settings"></a>
+  <a href="docs/screenshots/scan.png"><img src="docs/screenshots/scan.png" width="24%" alt="Music library scan sources"></a>
+  <a href="docs/screenshots/artists.png"><img src="docs/screenshots/artists.png" width="24%" alt="Artists with track counts"></a>
+  <a href="docs/screenshots/about.png"><img src="docs/screenshots/about.png" width="24%" alt="About Jupiter showing the Offline edition"></a>
+</p>
 
-Keep release-specific changes in [Releases](https://github.com/pasternak2048/yuriipasternak-jupiter/releases). Update this guide when features or instructions change. The [release workflow](.github/workflows/release.yml) takes the version name from the tag and the version code from the workflow run number. Each tag publishes both signed APKs, generated notes and separate SHA-256 manifests (`jupiter-update.json` and `jupiter-cast-update.json`). Tags like `v0.1.1.qa.1` and `v0.1.1.dev.1` create prereleases.
+<p align="center">
+  <a href="docs/screenshots/home-landscape.png"><img src="docs/screenshots/home-landscape.png" width="49%" alt="For you with a persistent player"></a>
+  <a href="docs/screenshots/appearance-landscape.png"><img src="docs/screenshots/appearance-landscape.png" width="49%" alt="Theme previews in landscape"></a>
+</p>
 
-Signing uses repository secrets `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS` and `KEY_PASSWORD`. Keep the original release key for future updates.
+[About in landscape](docs/screenshots/about-landscape.png) · [All screenshots](docs/screenshots)
 
 </details>
 
+## Development
+
+Jupiter uses Kotlin, Jetpack Compose, Media3, Room, Hilt, coroutines and Flow. The five modules separate Android startup, domain contracts, storage, audio and mobile UI.
+
+| Module | Responsibility |
+| --- | --- |
+| [`:app`](app) | Android entry point, dependency wiring and edition-specific setup |
+| [`:core`](core) | Shared contracts, queue policy and domain models |
+| [`:data-local`](data-local) | MediaStore and selected-folder indexing, Room persistence |
+| [`:playback`](playback) | Media3 service, audio processing, transitions and optional Cast sender |
+| [`:ui-mobile`](ui-mobile) | Compose screens, adaptive layouts and localized resources |
+
+### Build locally
+
+Use **JDK 21**, Android SDK **37** and the included Gradle wrapper. Set `ANDROID_HOME` or configure `sdk.dir` in `local.properties`. From the project root, run the following commands. On Windows, use `.\gradlew.bat` in place of `./gradlew`.
+
+```sh
+./gradlew :app:assembleDebug :app:assembleCastDebug
+./gradlew :core:test testDebugUnitTest lintDebug
+```
+
+Debug builds use a different signing key from published APKs. Use a test device or an isolated application ID to keep an existing installation intact.
+
+<details>
+<summary>Device tests, audio validation and releases</summary>
+
+Run connected tests on an unlocked device. The isolated app test uses a separate application ID and sample files to protect the installed library.
+
+```sh
+./gradlew :data-local:connectedDebugAndroidTest :ui-mobile:connectedDebugAndroidTest :playback:connectedDebugAndroidTest --no-parallel
+./gradlew -PjupiterIsolatedTest :app:connectedDebugAndroidTest
+./gradlew -PjupiterIsolatedTest -Pandroid.testInstrumentationRunnerArguments.jupiterLibrary=8001 :app:connectedDebugAndroidTest
+```
+
+Run the Cast server tests on Linux or macOS with `./gradlew :playback:testCastDebugUnitTest --tests "*CastMediaServerTest"`. The tests use loopback sockets and do not need a receiver. See [audio validation](docs/audio-validation.md) for the distinction between decoded audio measurements and listening tests.
+
+[Android CI](.github/workflows/android.yml) checks both editions. The [release workflow](.github/workflows/release.yml) derives the version from a Git tag and publishes signed APKs and checksums. Stable tags use `vMAJOR.MINOR.PATCH`. Tags ending in `.qa.N` or `.dev.N` produce prereleases.
+
+</details>
+
+[Product guide](docs/product.md) · [Architecture](docs/architecture.md) · [Decisions](docs/decisions.md) · [Coverage](docs/mvp-coverage.md) · [Release history](https://github.com/pasternak2048/yuriipasternak-jupiter/releases)
+
 ---
 
-Created by **Yurii Pasternak**.
+<p align="center">Created by <strong>Yurii Pasternak</strong></p>

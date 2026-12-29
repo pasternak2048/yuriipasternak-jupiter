@@ -1,0 +1,8 @@
+<resources>
+    <string name="collection_search">Find playlists</string>
+    <string name="collection_add_tracks">Add tracks</string>
+    <string name="collection_select">Select</string>
+    <string name="collection_favorites_hint">Tap the heart on a track to save it here.</string>
+    <string name="collection_all_added">No additional tracks available.</string>
+    <string name="collection_add_count">Add (%1$d)</string>
+</resources>

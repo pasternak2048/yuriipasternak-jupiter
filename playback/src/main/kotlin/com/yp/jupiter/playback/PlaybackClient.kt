@@ -6,6 +6,8 @@ import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.ListenableFuture
 import com.yp.jupiter.core.BluetoothSync
+import com.yp.jupiter.core.SoundSettings
+import com.yp.jupiter.core.ReplayGainMode
 import com.yp.jupiter.core.Playback
 import com.yp.jupiter.core.PlaybackCommand
 import com.yp.jupiter.core.PlaybackFailure
@@ -32,6 +34,25 @@ internal abstract class PlaybackModule {
 internal class PlaybackClient @Inject constructor(
     @param:ApplicationContext private val context: Context,
 ) : Playback {
+    private val prefs = context.getSharedPreferences("sound", Context.MODE_PRIVATE)
+    private val effects = MutableStateFlow(SoundSettings(
+        replayGain = ReplayGainMode.entries.find { it.name == prefs.getString("gain", null) } ?: ReplayGainMode.OFF,
+        preventClipping = prefs.getBoolean("protect", true),
+        equalizer = prefs.getBoolean("eq", false),
+        bands = List(5) { prefs.getInt("band$it", 0).coerceIn(-12, 12) },
+    ))
+    override val sound = effects.asStateFlow()
+
+    override fun setSound(settings: SoundSettings) {
+        val value = settings.copy(bands = List(5) { (settings.bands.getOrNull(it) ?: 0).coerceIn(-12, 12) })
+        if (effects.value == value) return
+        effects.value = value
+        prefs.edit().putString("gain", value.replayGain.name)
+            .putBoolean("protect", value.preventClipping).putBoolean("eq", value.equalizer)
+            .also { edit -> value.bands.forEachIndexed { i, db -> edit.putInt("band$i", db) } }
+            .apply()
+    }
+
     internal val route = MutableStateFlow<BluetoothSync?>(null)
     override val bluetoothSync = route.asStateFlow()
     private val corrections by lazy { context.getSharedPreferences("visualizer_offsets", Context.MODE_PRIVATE) }

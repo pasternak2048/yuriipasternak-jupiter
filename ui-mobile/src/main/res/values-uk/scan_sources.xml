@@ -1,0 +1,5 @@
+<resources>
+    <string name="default_music_folder">Music · Стандартна папка</string>
+    <string name="includes_subfolders">Включно з підпапками</string>
+    <string name="scan_folder_removed">Папку «%1$s» вилучено зі сканування</string>
+</resources>

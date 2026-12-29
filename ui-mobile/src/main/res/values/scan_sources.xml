@@ -1,0 +1,5 @@
+<resources>
+    <string name="default_music_folder">Music · Default folder</string>
+    <string name="includes_subfolders">Includes subfolders</string>
+    <string name="scan_folder_removed">Removed %1$s from scan sources</string>
+</resources>

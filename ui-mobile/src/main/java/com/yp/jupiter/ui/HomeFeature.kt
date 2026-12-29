@@ -14,6 +14,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.LocalDensity
@@ -36,7 +37,7 @@ internal fun HomeFeature(model: MobileModel, track: Track, wide: Boolean, onOpen
     val colors = MaterialTheme.colorScheme
     var palette by remember(track.id, track.artworkRevision) { mutableStateOf<CoverPalette?>(null) }
     val tint = remember(palette, colors.isLight) { palette?.colors(colors.isLight)?.firstOrNull() }
-    val ambient by animateColorAsState(tint ?: colors.primary, tween(420), label = "Home artwork tint")
+    val ambient = animateColorAsState(tint ?: colors.primary, tween(420), label = "Home artwork tint")
     val cover: @Composable (Dp) -> Unit = { edge ->
         Artwork(
             model.artwork, track,
@@ -50,7 +51,13 @@ internal fun HomeFeature(model: MobileModel, track: Track, wide: Boolean, onOpen
         (if (wide) Modifier.fillMaxSize() else Modifier.fillMaxWidth())
             .clip(MaterialTheme.shapes.small)
             .background(colors.surfaceContainer)
-            .background(Brush.linearGradient(listOf(ambient.copy(alpha = .18f), ambient.copy(alpha = .02f))))
+            .drawWithCache {
+                val wash = Brush.linearGradient(listOf(
+                    ambient.value.copy(alpha = if (colors.isLight) .16f else .25f),
+                    ambient.value.copy(alpha = .025f),
+                ))
+                onDrawBehind { drawRect(wash) }
+            }
             .padding(12.dp),
     ) {
         val fontScale = LocalDensity.current.fontScale
@@ -58,11 +65,11 @@ internal fun HomeFeature(model: MobileModel, track: Track, wide: Boolean, onOpen
         val details: @Composable () -> Unit = {
             Column(horizontalAlignment = if (stacked) Alignment.CenterHorizontally else Alignment.Start) {
                 Text(
-                    track.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
+                    track.title, modifier = Modifier.playbackTitle(), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
                     maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    track.artistLabel(), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant,
+                    track.artistLabel(), modifier = Modifier.playbackTitle(artist = true), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant,
                     maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
                 if (track.durationMs > 0) {
@@ -80,7 +87,9 @@ internal fun HomeFeature(model: MobileModel, track: Track, wide: Boolean, onOpen
                                         cornerRadius = CornerRadius(size.height / 2))
                                 },
                         )
-                        Text(timeLabel(seconds * 1000), style = MaterialTheme.typography.labelSmall)
+                        Text(timeLabel(seconds * 1000), style = MaterialTheme.typography.labelSmall.copy(
+                            fontFeatureSettings = "tnum",
+                        ), color = colors.onSurfaceVariant)
                     }
                 }
                 Row(

@@ -24,6 +24,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -34,7 +36,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yp.jupiter.core.UserSettings
 import kotlin.math.roundToInt
 
-private val swatches = listOf(DEFAULT_ACCENT, 0xff9db5, 0xffb469, 0x43e879, 0x4285ff, 0xa17aff, 0xed64bc, 0xff9055, 0xffd05b, 0x42d5df)
+internal val accentSwatches = listOf(DEFAULT_ACCENT, 0xff9db5, 0xffb469, 0x43e879, 0x4285ff, 0xa17aff, 0xed64bc, 0xff9055, 0xffd05b, 0x42d5df)
     .map { it or 0xff000000.toInt() }
 
 @Composable
@@ -48,20 +50,19 @@ internal fun AppearanceSettings(model: MobileModel) {
         model.update { it.copy(lightTheme = light) }
     }
     SettingsCard {
-        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Box(Modifier.heightIn(min = 48.dp), contentAlignment = Alignment.CenterStart) {
-                Label(stringResource(R.string.theme))
-            }
-            FlowRow(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                Pill(stringResource(R.string.theme_system), system) { system = true }
-                Pill(stringResource(R.string.light), !system && settings.lightTheme) { explicitTheme(true) }
-                Pill(stringResource(R.string.dark), !system && !settings.lightTheme) { explicitTheme(false) }
-            }
+        Label(stringResource(R.string.theme))
+        Row(
+            Modifier.fillMaxWidth().selectableGroup().padding(top = 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            ThemeSample(R.string.theme_system, system, null) { system = true }
+            ThemeSample(R.string.light, !system && settings.lightTheme, true) { explicitTheme(true) }
+            ThemeSample(R.string.dark, !system && !settings.lightTheme, false) { explicitTheme(false) }
         }
         Separator()
         Label(stringResource(R.string.accent_color))
         FlowRow(Modifier.selectableGroup().padding(vertical = 4.dp)) {
-            swatches.forEach { color ->
+            accentSwatches.forEach { color ->
                 val name = "#" + color.hex()
                 Box(
                     Modifier.size(48.dp).focusOutline().clip(CircleShape)
@@ -73,7 +74,8 @@ internal fun AppearanceSettings(model: MobileModel) {
                 ) {
                     ColorSample(color)
                     if (settings.accent == color) {
-                        Icon(JupiterIcons.Check, null, tint = MaterialTheme.colorScheme.onPrimaryContainer)
+                        Box(Modifier.size(42.dp).border(2.dp, colors.primary, CircleShape))
+                        Icon(JupiterIcons.Check, null, Modifier.size(20.dp), tint = colors.onPrimaryContainer)
                     }
                 }
             }
@@ -90,25 +92,37 @@ internal fun AppearanceSettings(model: MobileModel) {
             ColorSample(settings.accent)
         }
         Spacer(Modifier.height(8.dp))
-        Row(
-            Modifier.fillMaxWidth().background(colors.surface, MaterialTheme.shapes.small)
-                .padding(horizontal = 12.dp, vertical = 10.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
+        Label(stringResource(R.string.appearance_preview))
+        val playback = model.playback.state.collectAsStateWithLifecycle()
+        val song by remember(playback) { derivedStateOf { playback.value.track } }
+        Column(
+            Modifier.padding(top = 8.dp).clip(MaterialTheme.shapes.small)
+                .background(if (colors.isLight) Color.White else colors.surface)
+                .border(1.dp, colors.outline, MaterialTheme.shapes.small),
         ) {
-            Icon(
-                JupiterIcons.Music, null,
-                Modifier.size(38.dp).background(colors.primaryContainer, CircleShape)
-                    .accentOutline(colors).padding(9.dp),
-                tint = colors.onPrimaryContainer,
-            )
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Label(stringResource(R.string.appearance_preview))
-                Box(Modifier.fillMaxWidth().height(4.dp).background(colors.outline, CircleShape)) {
-                    Box(Modifier.fillMaxWidth(.58f).fillMaxHeight().background(colors.primary, CircleShape))
+            Row(
+                Modifier.fillMaxWidth().padding(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(9.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                val track = song
+                val cover = Modifier.size(44.dp).clip(MaterialTheme.shapes.extraSmall)
+                if (track == null) {
+                    Canvas(cover.background(colors.surfaceContainer)) { drawJupiter(colors, -16f) }
+                } else {
+                    Artwork(model.artwork, track, cover, thumbnail = true)
                 }
+                Column(Modifier.weight(1f)) {
+                    Text(track?.title ?: "Jupiter", style = MaterialTheme.typography.titleSmall,
+                        maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                    Text(track?.artist ?: "#" + settings.accent.hex(), Modifier.artistMarquee(), color = colors.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodySmall, maxLines = 1,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                }
+                Icon(JupiterIcons.HeartFilled, null, tint = colors.primary)
+                Icon(JupiterIcons.Play, null, tint = colors.onSurface)
             }
-            Icon(JupiterIcons.HeartFilled, null, tint = colors.primary)
+            Box(Modifier.fillMaxWidth(.58f).height(2.dp).background(colors.primary))
         }
         TextButton(
             onClick = {
@@ -124,6 +138,38 @@ internal fun AppearanceSettings(model: MobileModel) {
                 showCustom = false
             }
         }
+    }
+}
+
+@Composable
+private fun RowScope.ThemeSample(label: Int, selected: Boolean, light: Boolean?, select: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val shape = MaterialTheme.shapes.small
+    Column(
+        Modifier.weight(1f).focusOutline().clip(shape)
+            .selectable(selected, role = Role.Tab, onClick = select)
+            .border(if (selected) 2.dp else 1.dp, if (selected) colors.primary else colors.outline, shape)
+            .padding(5.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Canvas(Modifier.fillMaxWidth().height(48.dp).clip(MaterialTheme.shapes.extraSmall)) {
+            fun sample(day: Boolean) {
+                val ink = if (day) Color(0xFF171B22) else Color(0xFFF5F5F5)
+                drawRect(if (day) Color(0xFFF8F9FB) else Color(0xFF0B0C0E))
+                val x = size.width * .12f
+                drawLine(ink, Offset(x, size.height * .21f), Offset(size.width * .55f, size.height * .21f), 3.dp.toPx())
+                repeat(2) { row ->
+                    val y = size.height * (.5f + row * .27f)
+                    drawCircle(ink.copy(alpha = .55f), 3.dp.toPx(), Offset(x + 3.dp.toPx(), y))
+                    drawLine(ink.copy(alpha = .38f), Offset(x + 10.dp.toPx(), y), Offset(size.width - x, y), 2.dp.toPx())
+                }
+            }
+            sample(light != false)
+            if (light == null) clipRect(left = center.x) { sample(false) }
+        }
+        Text(stringResource(label), style = MaterialTheme.typography.labelMedium,
+            textAlign = TextAlign.Center, color = if (selected) colors.primary else colors.onSurfaceVariant)
     }
 }
 
@@ -146,7 +192,12 @@ private fun CustomColor(initial: Int, onDismiss: () -> Unit, onApply: (Int) -> U
     var input by rememberSaveable { mutableStateOf("#" + initial.hex()) }
     val chosen = parseColor(input)
     val color = chosen ?: initial
-    ThemedDialog(stringResource(R.string.custom_color), onDismiss) {
+    ThemedDialog(stringResource(R.string.custom_color), onDismiss, actions = {
+        TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
+        Button(enabled = chosen != null, onClick = { chosen?.let(onApply) }) {
+            Text(stringResource(R.string.apply))
+        }
+    }) {
         Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
             PaletteField(color) { input = "#" + it.hex() }
             OutlinedTextField(
@@ -173,12 +224,7 @@ private fun CustomColor(initial: Int, onDismiss: () -> Unit, onApply: (Int) -> U
                 )
             }
         }
-        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
-            TextButton(enabled = chosen != null, onClick = { chosen?.let(onApply) }) {
-                Text(stringResource(R.string.apply))
-            }
-        }
+
     }
 }
 

@@ -1,6 +1,7 @@
 package com.yp.jupiter.ui
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.basicMarquee
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -20,6 +21,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.scale
@@ -86,6 +91,36 @@ private fun Modifier.onSwipe(
 }
 
 @Composable
+internal fun Modifier.playbackTitle(artist: Boolean = false): Modifier {
+    if (!android.animation.ValueAnimator.areAnimatorsEnabled()) return this
+    var viewport by remember { mutableIntStateOf(0) }
+    var natural by remember { mutableIntStateOf(0) }
+    // Measure on both sides of the marquee. Short titles need neither a mask nor an offscreen buffer.
+    return onSizeChanged { viewport = it.width }
+        .graphicsLayer {
+            compositingStrategy = if (natural > viewport) CompositingStrategy.Offscreen else CompositingStrategy.Auto
+        }
+        .drawWithCache {
+            val mask = if (natural > viewport && size.width > 0) {
+                val edge = (10.dp.toPx() / size.width).coerceAtMost(.3f)
+                Brush.horizontalGradient(
+                    0f to Color.Black.copy(alpha = .55f), edge * .55f to Color.Black,
+                    1f - edge to Color.Black, 1f to Color.Transparent,
+                )
+            } else null
+            onDrawWithContent {
+                drawContent()
+                if (mask != null) drawRect(mask, blendMode = BlendMode.DstIn)
+            }
+        }
+        .basicMarquee(
+            iterations = Int.MAX_VALUE, initialDelayMillis = if (artist) 3000 else 1800, repeatDelayMillis = 1800,
+            velocity = if (artist) 22.dp else 28.dp,
+        )
+        .onSizeChanged { natural = it.width }
+}
+
+@Composable
 internal fun MiniPlayer(model: MobileModel, expanded: Boolean, onOpen: () -> Unit) {
     val playback = model.playback.state.collectAsStateWithLifecycle()
     val track by remember(playback) { derivedStateOf { playback.value.track } }
@@ -99,13 +134,14 @@ internal fun MiniPlayer(model: MobileModel, expanded: Boolean, onOpen: () -> Uni
     Row(
         Modifier.fillMaxWidth().padding(horizontal = 10.dp).focusOutline().clip(shape)
             .background(if (colors.isLight) Color.White else colors.surfaceContainer)
+            .background(colors.primary.copy(alpha = if (colors.isLight) .025f else .05f))
             .border(1.dp, if (colors.isLight) colors.outline else Color(0xFF33383E), shape)
             .drawBehind {
-                val y = size.height - 1.dp.toPx()
+                val y = size.height - 2.dp.toPx()
                 val duration = song.durationMs
                 if (duration > 0) {
                     val progress = (playback.value.positionMs.toFloat() / duration).coerceIn(0f, 1f)
-                    drawLine(colors.primary, Offset(0f, y), Offset(size.width * progress, y), 2.dp.toPx())
+                    drawLine(colors.primary, Offset(0f, y), Offset(size.width * progress, y), 3.dp.toPx())
                 }
             }
             .onSwipe(model, (-55).dp, action = onOpen)
@@ -115,9 +151,10 @@ internal fun MiniPlayer(model: MobileModel, expanded: Boolean, onOpen: () -> Uni
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(if (expanded) 3.dp else 9.dp),
     ) {
-        Artwork(model.artwork, song, Modifier.size(44.dp), thumbnail = true)
+        Artwork(model.artwork, song, Modifier.size(44.dp), thumbnail = true, animateCover = true)
         if (expanded) Spacer(Modifier.width(5.dp))
-        TrackText(song.title, song.artistLabel(), Modifier.weight(1f))
+        TrackText(song.title, song.artistLabel(), Modifier.weight(1f), scrollTitle = true)
+        if (expanded) PlayingBars(playing)
         if (expanded) ActionIcon(JupiterIcons.SkipBack, stringResource(R.string.previous)) {
             model.playback.send(PlaybackCommand.Previous)
         }
@@ -132,7 +169,7 @@ internal fun MiniPlayer(model: MobileModel, expanded: Boolean, onOpen: () -> Uni
 }
 
 @Composable
-internal fun PlayerScreen(model: MobileModel, onBack: () -> Unit, browse: (Track, Category) -> Unit) {
+internal fun PlayerScreen(model: MobileModel, onBack: () -> Unit, browse: (Track, Category) -> Unit, openSound: () -> Unit) {
     val playback = model.playback.state.collectAsStateWithLifecycle()
     // Position ticks only invalidate the seek control, not artwork, gestures or transport.
     val state by remember(playback) {
@@ -186,7 +223,7 @@ internal fun PlayerScreen(model: MobileModel, onBack: () -> Unit, browse: (Track
                             .verticalScroll(rememberScrollState()),
                     ) {
                         if (!showSpectrum) Spacer(Modifier.weight(.18f))
-                        TrackDetails(model, track, browse)
+                        TrackDetails(model, track, browse, openSound)
                         if (showSpectrum) {
                             PlayerVisualization(model.playback, state, if (compact) 36.dp else 64.dp, palette)
                         } else {
@@ -210,7 +247,7 @@ internal fun PlayerScreen(model: MobileModel, onBack: () -> Unit, browse: (Track
                     Spacer(Modifier.weight(if (showSpectrum) .48f else .26f))
                     PlayerCover(model, track, edge, onBack, onPalette) { scroll.value == 0 }
                     Spacer(Modifier.height(if (showSpectrum) 14.dp else 22.dp))
-                    TrackDetails(model, track, browse)
+                    TrackDetails(model, track, browse, openSound)
                     Spacer(Modifier.weight(if (showSpectrum) 1f else .52f))
                     if (showSpectrum) PlayerVisualization(model.playback, state, visualHeight, palette)
                     SeekControl(playback, model.playback::send)
@@ -236,9 +273,9 @@ private fun PlayerCover(
 }
 
 @Composable
-private fun TrackDetails(model: MobileModel, track: Track, browse: (Track, Category) -> Unit) {
+private fun TrackDetails(model: MobileModel, track: Track, browse: (Track, Category) -> Unit, openSound: () -> Unit) {
     val favorites by model.favorites.collectAsStateWithLifecycle()
-    // Keep the cover and transport fixed when the next title wraps. Allow larger fonts to grow.
+    // Reserve the same metadata height as before scrolling titles.
     val typography = MaterialTheme.typography
     val detailsHeight = with(LocalDensity.current) {
         typography.titleMedium.lineHeight.toDp() * 2 + typography.bodyLarge.lineHeight.toDp() + 6.dp
@@ -246,19 +283,23 @@ private fun TrackDetails(model: MobileModel, track: Track, browse: (Track, Categ
     Row(Modifier.fillMaxWidth().heightIn(min = detailsHeight), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(
-                track.title, style = MaterialTheme.typography.titleMedium, maxLines = 2,
-                overflow = TextOverflow.Ellipsis, modifier = Modifier.semantics { heading() },
+                track.title, style = MaterialTheme.typography.titleMedium, maxLines = 1,
+                overflow = TextOverflow.Ellipsis, modifier = Modifier.playbackTitle().semantics { heading() },
             )
-            Text(
-                track.artistLabel(), modifier = Modifier.clickable(
+            Row(
+                Modifier.focusOutline().clickable(
                     onClickLabel = stringResource(R.string.go_artist), role = Role.Button,
-                ) { browse(track, Category.Artists) }, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium,
-                maxLines = 1, overflow = TextOverflow.Ellipsis,
-            )
+                ) { browse(track, Category.Artists) },
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                val ink = MaterialTheme.colorScheme.onSurfaceVariant
+                Text(track.artistLabel(), Modifier.weight(1f, fill = false).playbackTitle(artist = true), color = ink,
+                    style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
         }
         var actions by rememberSaveable(track.id.value) { mutableStateOf(false) }
-        if (actions) TrackActions(model, track, browse = browse) { actions = false }
+        if (actions) TrackActions(model, track, browse = browse, openSound = openSound) { actions = false }
         val liked = track.id in favorites
         ActionIcon(if (liked) JupiterIcons.HeartFilled else JupiterIcons.Heart, stringResource(R.string.favorite), active = liked) {
             model.favorite(track.id)
@@ -277,8 +318,11 @@ private fun Transport(state: PlaybackState, send: (PlaybackCommand) -> Unit, com
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        ActionIcon(JupiterIcons.Shuffle, stringResource(R.string.shuffle), active = state.queue.shuffle) {
-            send(PlaybackCommand.ToggleShuffle)
+        Box(contentAlignment = Alignment.Center) {
+            ModeBackground(state.queue.shuffle)
+            ActionIcon(JupiterIcons.Shuffle, stringResource(R.string.shuffle), active = state.queue.shuffle) {
+                send(PlaybackCommand.ToggleShuffle)
+            }
         }
         ActionIcon(JupiterIcons.SkipBack, stringResource(R.string.previous)) { send(PlaybackCommand.Previous) }
         val canPause = state.playing || state.playWhenReady
@@ -300,6 +344,7 @@ private fun Transport(state: PlaybackState, send: (PlaybackCommand) -> Unit, com
         )
         ActionIcon(JupiterIcons.SkipForward, stringResource(R.string.next)) { send(PlaybackCommand.Next) }
         Box(contentAlignment = Alignment.Center) {
+            ModeBackground(state.queue.repeat || state.queue.repeatOne)
             val label = when {
                 state.queue.repeatOne -> R.string.repeat_one
                 state.queue.repeat -> R.string.repeat_all
@@ -314,6 +359,13 @@ private fun Transport(state: PlaybackState, send: (PlaybackCommand) -> Unit, com
             }
         }
     }
+}
+
+@Composable
+private fun ModeBackground(active: Boolean) {
+    if (active) Box(Modifier.size(38.dp).background(
+        MaterialTheme.colorScheme.primary.copy(alpha = .16f), CircleShape,
+    ).border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = .4f), CircleShape))
 }
 
 internal fun timeLabel(ms: Long): String {

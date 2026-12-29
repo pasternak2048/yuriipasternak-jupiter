@@ -32,6 +32,8 @@ internal object JupiterIcons {
     )
     val ListIcon by icon("list", "M8 6h13", "M8 12h13", "M8 18h13", "M3 6h.01", "M3 12h.01", "M3 18h.01")
     val Bluetooth by icon("bluetooth", "M6 7l12 10-6 5V2l6 5L6 17")
+    val SlidersHorizontal by icon("sliders-horizontal", "M21 4h-7", "M10 4H3", "M21 12h-9", "M8 12H3",
+        "M21 20h-5", "M12 20H3", "M14 2v4", "M8 10v4", "M16 18v4")
     val Spectrum by icon("spectrum", "M3 10v4 M7 6v12 M12 3v18 M17 8v8 M21 10v4")
     val Palette by icon("palette", "M12 2C6 2 2 6 2 12s4 10 10 10c2 0 3-2 2-4s0-3 2-3h2c6 0 5-13-6-13Z", "M7 12h.2 M9 8h.2 M14 7h.2 M18 10h.2")
     val Info by icon("info", "M22 12a10 10 0 1 1-20 0a10 10 0 1 1 20 0", "M12 11v5 M12 7.5v.1")

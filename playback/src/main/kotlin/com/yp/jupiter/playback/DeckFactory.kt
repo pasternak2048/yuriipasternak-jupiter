@@ -1,6 +1,8 @@
 package com.yp.jupiter.playback
 
 import android.content.Context
+import com.yp.jupiter.core.SoundSettings
+import kotlinx.coroutines.flow.StateFlow
 import android.os.Looper
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
@@ -25,7 +27,10 @@ internal class DeckFactory(
     private val instrument: (() -> (AudioTrackAudioOutput, AudioOutputProvider.OutputConfig) -> AudioOutput)?,
 ) {
     // Instrumentation can observe the same output configuration as production on each deck.
-    @Inject constructor(@ApplicationContext context: Context) : this(context, null)
+    internal var sound: StateFlow<SoundSettings> = kotlinx.coroutines.flow.MutableStateFlow(SoundSettings())
+    @Inject constructor(@ApplicationContext context: Context, client: PlaybackClient) : this(context, null) {
+        sound = client.sound
+    }
 
     fun create(clock: DeckClock): ExoPlayer {
         val selector = DefaultTrackSelector(context)
@@ -55,7 +60,7 @@ internal class DeckFactory(
             }
         }
         return ExoPlayer.Builder(context)
-            .setRenderersFactory(TrimRenderers(context))
+            .setRenderersFactory(TrimRenderers(context, sound))
             .setMediaSourceFactory(DefaultMediaSourceFactory(context, TrimExtractors()))
             .setAudioOutputProvider(observed)
             .setLooper(Looper.getMainLooper())

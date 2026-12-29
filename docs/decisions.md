@@ -36,3 +36,11 @@ Record ID, date, status, context, decision, consequences and evidence.
 - **Decision** — Keep Cast dependencies, permissions and integration in Cast builds of `:app` and `:playback`. Use `com.yp.jupiter` for Offline and `com.yp.jupiter.cast` for Google Cast. One [release workflow](../.github/workflows/release.yml) builds both signed APKs from a tag, with a separate update manifest for each.
 - **Consequences** — Both apps can coexist. They cannot update one another or share private storage. The Cast edition discloses Google SDK diagnostics and uses unencrypted local HTTP on a trusted network. Keep network permissions and the Cast SDK out of the offline APK.
 - **Evidence** — See the [implementation record](../tasks/implementation.md) for permission checks, Pixel and Google TV Streamer tests, and remaining device coverage.
+
+## ADR-005 — Process local audio per playback deck
+
+**2026-12-29 · Approved for v0.2.19**
+
+- **Decision** — Share immutable sound preferences across decks. Keep ReplayGain metadata, EQ history and pending output separate per deck. Apply processing after codec trimming, before the platform sink.
+- **Consequences** — Overlapping tracks retain their own gain values. Retries reuse the processed buffer. Neutral settings and unsupported PCM encodings bypass processing. Cast receivers decode the original file.
+- **Evidence** — SoundProcessorTest checks peak handling, metadata fallback and individual bands. EnginePlaybackTest checks tagged FLAC and EQ at the decoded output on Pixel 9a.

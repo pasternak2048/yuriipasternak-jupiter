@@ -114,11 +114,12 @@ internal class EngineRun private constructor(calibrating: Boolean) : PlaybackEng
     var ends = 0
         private set
 
+    val effects = kotlinx.coroutines.flow.MutableStateFlow(com.yp.jupiter.core.SoundSettings())
     private val factory = DeckFactory(context) {
         val outputs = CopyOnWriteArrayList<EngineOutput>()
         decks.add(outputs)
         return@DeckFactory { sink, config -> EngineOutput(sink, config, calibrating).also { outputs += it } }
-    }
+    }.also { it.sound = effects }
     val engine = ExoEngine(factory).apply {
         listener = this@EngineRun
         setGain(if (calibrating) 0.15f else 0f)

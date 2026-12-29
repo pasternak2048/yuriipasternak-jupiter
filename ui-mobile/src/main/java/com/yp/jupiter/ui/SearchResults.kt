@@ -38,7 +38,7 @@ internal fun LibraryView.buildSearchGroups(): Map<Category, List<SearchGroup>> {
         }
     }
     val folders = counts.map { (path, count) -> SearchGroup("$path/", path.substringAfterLast('/'), count) }
-        .sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.name })
+        .sortedWith(compareBy(naturalName) { it.name })
     return linkedMapOf(Category.Artists to groups(Category.Artists), Category.Albums to groups(Category.Albums),
         Category.Folders to folders, Category.Genres to groups(Category.Genres))
 }
@@ -72,9 +72,16 @@ internal class SearchHistory(context: Context) {
 }
 
 @Composable
-private fun SearchHeading(label: String, action: String?, toggle: () -> Unit) {
+private fun SearchHeading(label: String, action: String?, count: Int? = null, toggle: () -> Unit) {
     Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(label, Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleMedium)
+        Row(Modifier.weight(1f).semantics(mergeDescendants = true) { heading() },
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(label, Modifier.weight(1f, fill = false), style = MaterialTheme.typography.titleMedium)
+            if (count != null) Text(count.toString(),
+                Modifier.background(MaterialTheme.colorScheme.surfaceContainer, MaterialTheme.shapes.small)
+                    .padding(horizontal = 7.dp, vertical = 2.dp),
+                color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
+        }
         if (action != null) TextButton(onClick = toggle) { Text(action) }
     }
 }
@@ -86,7 +93,6 @@ internal fun SearchList(
 ) {
     val term = results.query.trim()
     val tracks = results.forQuery(results.query)
-    val recent = if (term.isEmpty()) history.entries else emptyList()
     var expanded by rememberSaveable(term) { mutableStateOf(emptyList<Category>()) }
     val focus = LocalFocusManager.current
     fun commit() {
@@ -102,28 +108,14 @@ internal fun SearchList(
             category in expanded -> stringResource(R.string.search_less)
             else -> stringResource(R.string.search_all, count)
         }
-        SearchHeading(stringResource(category.title), action) {
+        SearchHeading(stringResource(category.title), action, count.takeIf { action == null || category in expanded }) {
             expanded = if (category in expanded) expanded - category else expanded + category
         }
     }
     TrackList(model, tracks, listState = list, visibleCount = limit(Category.Tracks, tracks.size),
         onResult = ::commit,
         beforeTracks = {
-            if (recent.isNotEmpty()) {
-                item("recent") {
-                    SearchHeading(stringResource(R.string.recent_searches), stringResource(R.string.search_clear_all), history::clear)
-                }
-                items(recent, key = { "recent:$it" }) { entry ->
-                    Row(Modifier.fillMaxWidth().focusOutline().clickable(role = Role.Button) {
-                        model.query.value = entry
-                    }, verticalAlignment = Alignment.CenterVertically) {
-                        Icon(JupiterIcons.Clock, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Text(entry, Modifier.weight(1f).padding(horizontal = 12.dp), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        ActionIcon(JupiterIcons.X, stringResource(R.string.search_remove, entry)) { history.remove(entry) }
-                    }
-                }
-            }
-            if (tracks.isNotEmpty() && (term.isNotEmpty() || recent.isNotEmpty())) {
+            if (tracks.isNotEmpty() && term.isNotEmpty()) {
                 item("tracks") { heading(Category.Tracks, tracks.size) }
             }
         },
@@ -155,7 +147,36 @@ private fun SearchGroupRow(
         }, null, Modifier.size(48.dp).background(colors.surfaceContainer, MaterialTheme.shapes.small).padding(12.dp),
             tint = colors.primary)
         val detail = if (category == Category.Folders) group.key.trimEnd('/') else trackCount(group.count)
-        TrackText(group.name, detail, Modifier.weight(1f))
+        TrackText(group.name, detail, Modifier.weight(1f), scrollTitle = category == Category.Artists)
         Icon(JupiterIcons.ChevronRight, null, tint = colors.onSurfaceVariant)
+    }
+}
+
+@Composable
+internal fun RecentDropdown(history: SearchHistory, width: androidx.compose.ui.unit.Dp, dismiss: () -> Unit, choose: (String) -> Unit) {
+    DropdownMenu(
+        expanded = history.entries.isNotEmpty(), onDismissRequest = dismiss,
+        properties = androidx.compose.ui.window.PopupProperties(focusable = false),
+        modifier = Modifier.width(width).heightIn(max = 300.dp),
+        shape = MaterialTheme.shapes.medium, containerColor = MaterialTheme.colorScheme.surfaceContainer,
+    ) {
+        Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(R.string.recent_searches), Modifier.weight(1f).semantics { heading() },
+                style = MaterialTheme.typography.labelLarge)
+            TextButton(onClick = { history.clear(); dismiss() }) { Text(stringResource(R.string.search_clear_all)) }
+        }
+        history.entries.forEach { entry ->
+            key(entry) {
+                Row(Modifier.fillMaxWidth().clickable(role = Role.Button) { choose(entry) }.padding(start = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    Icon(JupiterIcons.Clock, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(entry, Modifier.weight(1f).padding(horizontal = 12.dp), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    ActionIcon(JupiterIcons.X, stringResource(R.string.search_remove, entry)) {
+                        history.remove(entry)
+                        if (history.entries.isEmpty()) dismiss()
+                    }
+                }
+            }
+        }
     }
 }

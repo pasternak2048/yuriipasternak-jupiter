@@ -34,7 +34,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.basicMarquee
 import com.yp.jupiter.core.Track
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -53,17 +53,25 @@ internal fun trackCount(count: Int): String =
     androidx.compose.ui.res.pluralStringResource(R.plurals.track_count, count, count)
 
 
+// List rows skip the player fade layers. Compose only animates overflowing text.
+internal fun Modifier.artistMarquee(): Modifier =
+    if (android.animation.ValueAnimator.areAnimatorsEnabled()) basicMarquee(
+        iterations = Int.MAX_VALUE, initialDelayMillis = 3000, repeatDelayMillis = 1800, velocity = 22.dp,
+    ) else this
+
 @Composable
-internal fun TrackText(title: String, secondary: String, modifier: Modifier = Modifier, active: Boolean = false) {
+internal fun TrackText(title: String, secondary: String, modifier: Modifier = Modifier, active: Boolean = false, scrollTitle: Boolean = false) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(3.dp)) {
         Text(
-            title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold,
+            title, modifier = if (scrollTitle) Modifier.playbackTitle() else Modifier,
+            style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold,
             color = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
             maxLines = 1, overflow = TextOverflow.Ellipsis,
         )
         Text(
-            secondary, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.67.sp,
-            lineHeight = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            secondary, modifier = if (scrollTitle) Modifier.playbackTitle(artist = true) else Modifier.artistMarquee(),
+            color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall,
+            maxLines = 1, overflow = TextOverflow.Ellipsis,
         )
     }
 }
@@ -79,6 +87,7 @@ internal fun Artwork(
     thumbnail: Boolean = false,
     description: String? = null,
     onCoverPalette: ((CoverPalette?) -> Unit)? = null,
+    animateCover: Boolean = description != null,
 ) {
     // All small covers share the 48 dp size, including the slightly smaller mini-player.
     val small = with(LocalDensity.current) { 48.dp.roundToPx() }
@@ -86,9 +95,9 @@ internal fun Artwork(
     val edge = if (thumbnail) small else measured
     val key = remember(track, edge) { ArtworkCache.Key(track, edge) }
     val cached = remember(cache, key) { if (edge > 0) cache[key] else null }
-    val image = if (cached != null && description == null) cached else {
+    val image = if (cached != null && !animateCover) cached else {
         val loaded by produceState<ImageBitmap?>(cached, cache, key) {
-            if (description == null) value = null
+            if (!animateCover) value = null
             if (edge > 0) value = cached ?: cache.load(key)
         }
         loaded
@@ -106,8 +115,8 @@ internal fun Artwork(
             .clip(if (thumbnail) MaterialTheme.shapes.extraSmall else MaterialTheme.shapes.small)
             .background(MaterialTheme.colorScheme.surfaceContainer),
     ) {
-        if (description != null) {
-            Crossfade(image, animationSpec = tween(220), label = "Player artwork") { cover ->
+        if (animateCover) {
+            Crossfade(image, animationSpec = tween(if (thumbnail) 180 else 300, easing = androidx.compose.animation.core.FastOutSlowInEasing), label = "Player artwork") { cover ->
                 cover?.let { Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
             }
         } else {
@@ -126,23 +135,29 @@ internal fun TrackList(
     onResult: () -> Unit = {},
     afterTracks: androidx.compose.foundation.lazy.LazyListScope.() -> Unit = {},
     beforeTracks: androidx.compose.foundation.lazy.LazyListScope.() -> Unit = {},
+    playlistTools: (@Composable (() -> Unit) -> Unit)? = null,
     header: @Composable () -> Unit = {},
 ) {
     var menuTrack by rememberSaveable { mutableStateOf<Long?>(null) }
     val wide = LocalWideLayout.current
     var selectedIds by rememberSaveable(playlist?.id?.value) { mutableStateOf(longArrayOf()) }
     val ids = remember(selectedIds) { selectedIds.toSet() }
-    val selecting = ids.isNotEmpty()
+    var selectingManually by rememberSaveable(playlist?.id?.value) { mutableStateOf(false) }
+    val selecting = ids.isNotEmpty() || selectingManually
+    fun cancelSelection() {
+        selectingManually = false
+        selectedIds = longArrayOf()
+    }
     fun toggle(id: Long) { selectedIds = (if (id in ids) ids - id else ids + id).toLongArray() }
-    BackHandler(selecting) { selectedIds = longArrayOf() }
-    val snack = remember { SnackbarHostState() }
+    BackHandler(selecting) { cancelSelection() }
+    val snack = LocalFeedback.current
     val scope = rememberCoroutineScope()
     val removed = stringResource(R.string.playlist_removed)
     val undo = stringResource(R.string.queue_undo)
     fun remove(keys: Set<Long>) {
         val original = playlist ?: return
         val remaining = original.tracks.filterNot { it.value in keys }
-        selectedIds = longArrayOf()
+        cancelSelection()
         snack.currentSnackbarData?.dismiss()
         model.replaceTracks(original, remaining) {
             scope.launch {
@@ -187,7 +202,7 @@ internal fun TrackList(
                     track.title, if (track.available) track.artistLabel() else stringResource(R.string.no_access),
                     Modifier.weight(1f),
                 )
-                if (wide) {
+                if (wide && playlist == null) {
                     val muted = MaterialTheme.colorScheme.onSurfaceVariant
                     Text(
                         track.album.ifBlank { stringResource(R.string.unknown_album) },
@@ -225,14 +240,18 @@ internal fun TrackList(
     } else Box(Modifier.fillMaxSize()) {
         Column {
             if (selecting) Row(verticalAlignment = Alignment.CenterVertically) {
-                ActionIcon(JupiterIcons.X, stringResource(R.string.cancel)) { selectedIds = longArrayOf() }
+                ActionIcon(JupiterIcons.X, stringResource(R.string.cancel)) { cancelSelection() }
                 Text(stringResource(R.string.tracks_selected, ids.size), Modifier.weight(1f))
-                TextButton(onClick = { remove(ids) }) { Text(stringResource(R.string.remove_from_playlist)) }
+                TextButton(onClick = { remove(ids) }, enabled = ids.isNotEmpty()) { Text(stringResource(R.string.remove_from_playlist)) }
             }
             ReorderRows(tracks, listState, playlist.tracks, { it.id.value }, move = ::move,
-                header = header, enabled = !selecting, row = row)
+                header = {
+                    if (!selecting) {
+                        header()
+                        playlistTools?.invoke { selectingManually = true }
+                    }
+                }, enabled = !selecting, row = row)
         }
-        SnackbarHost(snack, Modifier.align(Alignment.BottomCenter))
     }
     menuTrack?.let { id ->
         tracks.firstOrNull { it.id.value == id }?.let {

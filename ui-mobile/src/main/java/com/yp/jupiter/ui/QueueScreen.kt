@@ -37,10 +37,43 @@ import com.yp.jupiter.core.QueueState
 import kotlinx.coroutines.flow.first
 
 @Composable
+internal fun QueueRemaining(model: MobileModel, library: LibraryView) {
+    val playback = model.playback.state.collectAsStateWithLifecycle()
+    val queue by remember(playback) { derivedStateOf { playback.value.queue } }
+    val total = remember(queue, library) {
+        val start = queue.order.indexOf(queue.current)
+        if (start < 0) 0L else {
+            val tracks = queue.entries.associate { it.id to it.track }
+            queue.order.subList(start, queue.order.size).sumOf { id ->
+                library.byId[tracks[id]]?.takeIf { it.available }?.durationMs?.coerceAtLeast(0L) ?: 0L
+            }
+        }
+    }
+    if (total <= 0) return
+    val seconds by remember(total, playback) {
+        derivedStateOf { (total - playback.value.positionMs).coerceAtLeast(0L) / 1000 }
+    }
+    val duration = if (seconds < 3600) timeLabel(seconds * 1000)
+        else "%d:%02d:%02d".format(seconds / 3600, seconds / 60 % 60, seconds % 60)
+    Text(stringResource(R.string.remaining_queue, duration), style = MaterialTheme.typography.labelSmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+}
+
+@Composable
 internal fun QueueTools(model: MobileModel) {
     val player = model.playback
     val playback = player.state.collectAsStateWithLifecycle()
     val count by remember(playback) { derivedStateOf { playback.value.queue.order.size } }
+    var saving by rememberSaveable { mutableStateOf(false) }
+    if (saving) {
+        val lists by model.playlists.collectAsStateWithLifecycle()
+        val ids = remember {
+            val queue = playback.value.queue
+            val tracks = queue.entries.associate { it.id to it.track }
+            queue.order.mapNotNull { tracks[it] }.distinct()
+        }
+        PlaylistNameDialog(model, lists, initial = ids) { saving = false }
+    }
     var menu by remember { mutableStateOf(false) }
     var confirm by rememberSaveable { mutableStateOf(false) }
     ActionIcon(JupiterIcons.Shuffle, stringResource(R.string.shuffle), enabled = count > 1) {
@@ -52,19 +85,22 @@ internal fun QueueTools(model: MobileModel) {
         }
         DropdownMenu(menu, onDismissRequest = { menu = false }) {
             DropdownMenuItem(
+                text = { Text(stringResource(R.string.save_queue)) },
+                onClick = { menu = false; saving = true },
+            )
+            DropdownMenuItem(
                 text = { Text(stringResource(R.string.clear), color = MaterialTheme.colorScheme.error) },
                 onClick = { menu = false; confirm = true },
             )
         }
     }
-    if (confirm) ThemedDialog(stringResource(R.string.queue_clear_title), { confirm = false }) {
+    if (confirm) ThemedDialog(stringResource(R.string.queue_clear_title), { confirm = false }, actions = {
+        TextButton(onClick = { confirm = false }) { Text(stringResource(R.string.cancel)) }
+        Button(onClick = { confirm = false; player.send(PlaybackCommand.Clear) },
+            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error,
+                contentColor = MaterialTheme.colorScheme.onError)) { Text(stringResource(R.string.clear)) }
+    }) {
         Text(stringResource(R.string.queue_clear_hint), style = MaterialTheme.typography.bodyMedium)
-        FlowRow(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.End) {
-            TextButton(onClick = { confirm = false }) { Text(stringResource(R.string.cancel)) }
-            TextButton(onClick = { confirm = false; player.send(PlaybackCommand.Clear) }) {
-                Text(stringResource(R.string.clear), color = MaterialTheme.colorScheme.error)
-            }
-        }
     }
 }
 
@@ -107,12 +143,13 @@ internal fun QueueScreen(model: MobileModel, library: LibraryView, onBack: () ->
     }
 
     val byEntry = remember(queue.entries) { queue.entries.associateBy { it.id } }
-    val snackbar = remember { SnackbarHostState() }
+    val snackbar = LocalFeedback.current
     var undo by remember { mutableStateOf<PlaybackCommand.RestoreRemoved?>(null) }
     val removed = stringResource(R.string.queue_removed)
     val restore = stringResource(R.string.queue_undo)
     LaunchedEffect(queue.revision, undo) {
         val pending = undo ?: return@LaunchedEffect
+        snackbar.currentSnackbarData?.dismiss()
         if (queue.revision < pending.revision) return@LaunchedEffect
         if (pending.revision == queue.revision && pending.entry.id !in byEntry &&
             snackbar.showSnackbar(removed, actionLabel = restore, duration = SnackbarDuration.Short) == SnackbarResult.ActionPerformed
@@ -151,7 +188,6 @@ internal fun QueueScreen(model: MobileModel, library: LibraryView, onBack: () ->
                     Text(stringResource(R.string.queue_return))
                 }
             }
-            SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter))
         }
     }
 }
@@ -275,7 +311,7 @@ internal fun <T> ReorderRows(
                     ).drawWithContent {
                         if (index != source) drawContent()
                         if (index == target && index != source) {
-                            val y = if (index < source) 0f else size.height
+                            val y = if (index < source) 2.dp.toPx() else size.height - 2.dp.toPx()
                             drawLine(accent, Offset(0f, y), Offset(size.width, y), 3.dp.toPx())
                         }
                     }
@@ -289,8 +325,10 @@ internal fun <T> ReorderRows(
             Box(
                 Modifier.graphicsLayer {
                     translationY = (finger - grab).coerceIn(0f, (list.layoutInfo.viewportSize.height - size.height).coerceAtLeast(0f))
-                    alpha = .9f
-                    shadowElevation = 6.dp.toPx()
+                    alpha = .98f
+                    shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp)
+                    clip = true
+                    shadowElevation = 12.dp.toPx()
                 }.background(MaterialTheme.colorScheme.surfaceContainer)
                     .clearAndSetSemantics {}
             ) { row(source, rows[source]) }

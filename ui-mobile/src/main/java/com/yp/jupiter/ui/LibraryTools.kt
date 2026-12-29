@@ -3,21 +3,13 @@ package com.yp.jupiter.ui
 import android.content.Context
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.core.content.edit
 import com.yp.jupiter.core.Track
@@ -37,17 +29,42 @@ internal enum class LibraryOrder(@StringRes val label: Int) {
     }
 }
 
-// The catalog and groupBy already return alphabetical results. Leave their stable ties intact.
+// Compare digit runs by magnitude without allocating substrings or parsing bounded integers.
+internal val naturalName = Comparator<String> { a, b ->
+    var i = 0
+    var j = 0
+    while (i < a.length && j < b.length) {
+        if (a[i] in '0'..'9' && b[j] in '0'..'9') {
+            while (i < a.length && a[i] == '0') i++
+            while (j < b.length && b[j] == '0') j++
+            val left = i
+            val right = j
+            while (i < a.length && a[i] in '0'..'9') i++
+            while (j < b.length && b[j] in '0'..'9') j++
+            val size = (i - left).compareTo(j - right)
+            if (size != 0) return@Comparator size
+            for (n in 0 until i - left) {
+                val digit = a[left + n].compareTo(b[right + n])
+                if (digit != 0) return@Comparator digit
+            }
+        } else {
+            val letter = a[i++].lowercaseChar().compareTo(b[j++].lowercaseChar())
+            if (letter != 0) return@Comparator letter
+        }
+    }
+    (a.length - i).compareTo(b.length - j)
+}
+
 internal fun List<Track>.sortedTracks(order: LibraryOrder): List<Track> = when (order) {
-    LibraryOrder.Descending -> sortedWith(compareByDescending(String.CASE_INSENSITIVE_ORDER) { it.title })
+    LibraryOrder.Descending -> sortedWith(compareByDescending(naturalName) { it.title })
     LibraryOrder.Newest -> sortedByDescending { it.addedAtMs }
-    LibraryOrder.Artist -> sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.artist })
+    LibraryOrder.Artist -> sortedWith(compareBy(naturalName) { it.artist })
     LibraryOrder.Longest -> sortedByDescending { it.durationMs }
-    else -> this
+    else -> sortedWith(compareBy(naturalName) { it.title })
 }
 
 internal fun List<Group>.sortedGroups(order: LibraryOrder): List<Group> = when (order) {
-    LibraryOrder.Descending -> sortedWith(compareByDescending(String.CASE_INSENSITIVE_ORDER) { it.name })
+    LibraryOrder.Descending -> sortedWith(compareByDescending(naturalName) { it.name })
     LibraryOrder.MostTracks -> sortedByDescending { it.tracks.size }
     LibraryOrder.Newest -> {
         val timestamps = associate { group -> group.key to group.tracks.maxOfOrNull { it.addedAtMs } }
@@ -76,16 +93,13 @@ internal fun rememberLibraryOrder(category: Category): MutableState<LibraryOrder
 @Composable
 internal fun LibraryTools(
     category: Category,
-    query: String,
-    onQuery: (String) -> Unit,
+    searching: Boolean,
+    startSearch: () -> Unit,
     order: LibraryOrder,
     onOrder: (LibraryOrder) -> Unit,
 ) {
-    var searching by rememberSaveable(category) { mutableStateOf(false) }
     var sorting by remember(category) { mutableStateOf(false) }
-    ActionIcon(JupiterIcons.Search, stringResource(R.string.library_search), active = query.isNotBlank()) {
-        searching = true
-    }
+    if (!searching) ActionIcon(JupiterIcons.Search, stringResource(R.string.library_search), onClick = startSearch)
     Box {
         ActionIcon(JupiterIcons.ListFilter, stringResource(R.string.library_sort), active = order != LibraryOrder.Default) {
             sorting = true
@@ -104,37 +118,6 @@ internal fun LibraryTools(
                     },
                 )
             }
-        }
-    }
-    if (searching) {
-        var draft by rememberSaveable(query) { mutableStateOf(query) }
-        val focus = remember { FocusRequester() }
-        fun submit() {
-            searching = false
-            onQuery(draft.trim())
-        }
-        ThemedDialog(stringResource(R.string.library_search), { searching = false }) {
-            Column(Modifier.verticalScroll(rememberScrollState())) {
-                OutlinedTextField(
-                    value = draft,
-                    onValueChange = { draft = it },
-                    modifier = Modifier.fillMaxWidth().focusRequester(focus),
-                    label = { Text(stringResource(category.title)) },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                    keyboardActions = KeyboardActions(onSearch = { submit() }),
-                    trailingIcon = {
-                        if (draft.isNotEmpty()) ActionIcon(JupiterIcons.X, stringResource(R.string.clear_search)) {
-                            draft = ""
-                        }
-                    },
-                )
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                    TextButton(onClick = { searching = false }) { Text(stringResource(R.string.cancel)) }
-                    TextButton(onClick = ::submit) { Text(stringResource(R.string.tab_search)) }
-                }
-            }
-            LaunchedEffect(focus) { focus.requestFocus() }
         }
     }
 }

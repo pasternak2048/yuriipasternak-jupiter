@@ -26,6 +26,27 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class EnginePlaybackTest {
     private val files = EngineFixtures()
+    @Test fun soundEffectsReachDecodedPcm() = runBlocking {
+        val track = files.taggedFlac()
+        val original = files.referencePcm(0)
+        fun energy(data: ByteArray): Long {
+            val pcm = java.nio.ByteBuffer.wrap(data).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+            return (4800 until original.size step 2).sumOf { abs(pcm.getShort(it).toLong()) }
+        }
+        for (eq in listOf(false, true)) EngineRun.run {
+            effects.value = com.yp.jupiter.core.SoundSettings(
+                replayGain = com.yp.jupiter.core.ReplayGainMode.TRACK,
+                equalizer = eq, bands = listOf(0, 6, 6, 0, 0),
+            )
+            engine.load(track, 0, play = true)
+            await("tagged FLAC end") { ends == 1 }
+            val pcm = decks.single().single().captured()
+            assertEquals(original.size, pcm.size)
+            val ratio = energy(pcm).toDouble() / energy(original)
+            if (eq) assertTrue("EQ ratio $ratio", ratio > .6) else assertEquals(.5, ratio, .002)
+        }
+    }
+
     private val gapless = TransitionSettings(crossfade = false)
     private val fade = TransitionSettings(seconds = 1)
 

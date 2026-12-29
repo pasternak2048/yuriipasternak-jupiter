@@ -58,9 +58,11 @@ private val JupiterTypography = Typography(
         letterSpacing = (-0.6).sp,
         lineHeight = 26.sp,
     ),
+    titleSmall = TextStyle(fontSize = 18.sp, fontWeight = FontWeight.SemiBold, lineHeight = 24.sp),
+    labelMedium = TextStyle(fontSize = 13.sp, lineHeight = 16.sp, fontWeight = FontWeight.Medium),
     bodyLarge = TextStyle(fontSize = 16.sp, lineHeight = 20.sp),
     bodyMedium = TextStyle(fontSize = 14.sp, lineHeight = 17.sp),
-    bodySmall = TextStyle(fontSize = 13.33.sp, lineHeight = 16.sp),
+    bodySmall = TextStyle(fontSize = 13.sp, lineHeight = 17.sp),
     labelSmall = TextStyle(fontSize = 12.sp, lineHeight = 15.sp),
 )
 

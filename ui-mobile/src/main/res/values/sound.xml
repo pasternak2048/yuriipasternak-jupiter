@@ -1,0 +1,5 @@
+<resources>
+    <string name="gain_info">About ReplayGain</string>
+    <string name="gain_details">Track adjusts each song separately. Album preserves volume differences within an album and uses track gain when album gain is missing. Untagged songs keep their original level. Clipping protection limits peaks from both ReplayGain and the equalizer.</string>
+    <string name="sound_local_only">Sound effects apply to local playback only, not Google Cast.</string>
+</resources>
