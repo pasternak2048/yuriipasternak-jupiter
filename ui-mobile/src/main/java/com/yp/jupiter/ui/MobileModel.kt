@@ -16,6 +16,7 @@ import com.yp.jupiter.core.ScanRootId
 import com.yp.jupiter.core.ScanState
 import com.yp.jupiter.core.Track
 import com.yp.jupiter.core.TrackId
+import com.yp.jupiter.core.LibraryBackup
 import com.yp.jupiter.core.TrackStats
 import com.yp.jupiter.core.UserSettings
 import kotlinx.coroutines.Dispatchers
@@ -42,6 +43,8 @@ internal data class HomeShelves(
     val added: List<Track> = emptyList(),
     val releases: List<List<Track>> = emptyList(),
     val popular: List<Track> = emptyList(),
+    val forgotten: List<Track> = emptyList(),
+    val neverPlayed: List<Track> = emptyList(),
 )
 
 internal class LibraryView(raw: List<Track>, val loading: Boolean = false) {
@@ -85,7 +88,9 @@ internal class LibraryView(raw: List<Track>, val loading: Boolean = false) {
         }
     }
 
-    fun shelves(stats: List<TrackStats>, current: TrackId?): HomeShelves {
+    fun shelves(stats: List<TrackStats>, current: TrackId?, now: Long = System.currentTimeMillis()): HomeShelves {
+        val lastStarts = stats.associate { it.track to it.lastStartMs }
+        val cutoff = now - 30L * 86_400_000
         val recent = ordered(stats.sortedWith(
             compareByDescending<TrackStats> { it.lastStartMs }.thenBy { it.track.value },
         ).map { it.track }).filter { it.available }
@@ -95,6 +100,8 @@ internal class LibraryView(raw: List<Track>, val loading: Boolean = false) {
         return HomeShelves(
             recent.filterNot { it.id == current }.distinctBy { it.id }, added, releases,
             ordered(popular.map { it.track }).filter { it.available },
+            recent.asReversed().filter { lastStarts.getValue(it.id) <= cutoff },
+            added.filterNot { it.id in lastStarts },
         )
     }
 }
@@ -107,19 +114,22 @@ class MobileModel(
     internal val playback: Playback,
     statistics: Flow<List<TrackStats>>,
     private val preferences: Preferences,
+    backup: LibraryBackup,
 ) : ViewModel() {
     companion object {
         fun factory(
             catalog: Catalog, collections: Collections, indexer: Indexer,
             playback: Playback, statistics: Flow<List<TrackStats>>, preferences: Preferences,
+            backup: LibraryBackup,
         ) = viewModelFactory {
-            initializer { MobileModel(catalog, collections, indexer, playback, statistics, preferences) }
+            initializer { MobileModel(catalog, collections, indexer, playback, statistics, preferences, backup) }
         }
     }
 
     internal val artwork by lazy { ArtworkCache(catalog) }
     private val sharing = SharingStarted.WhileSubscribed(5_000)
     private val settingsWriter = Mutex()
+    internal val backups = BackupController(viewModelScope, backup, playback, indexer, settingsWriter)
     internal val settings = preferences.settings.stateIn(viewModelScope, sharing, UserSettings())
     internal val favorites = collections.favorites.stateIn(viewModelScope, sharing, emptyList())
     internal val playlists = collections.playlists.stateIn(viewModelScope, sharing, emptyList())
@@ -140,7 +150,11 @@ class MobileModel(
     }
 
     internal val writeFailed = MutableStateFlow(false)
-    internal val stats = statistics.stateIn(viewModelScope, sharing, emptyList())
+    // Wait for Room before classifying the entire library as never played.
+    internal val stats = statistics.shareIn(viewModelScope, sharing, replay = 1)
+    internal val playCounts = stats.map { rows ->
+        rows.filter { it.qualifiedPlays > 0 }.associate { it.track to it.qualifiedPlays }
+    }.distinctUntilChanged().flowOn(Dispatchers.Default)
     internal val library = catalog.tracks.map { LibraryView(it) }.flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, sharing, LibraryView(emptyList(), loading = true))
     internal val query = MutableStateFlow("")

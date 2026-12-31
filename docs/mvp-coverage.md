@@ -1,6 +1,6 @@
 # Mobile MVP coverage
 
-**Acceptance map · v0.2.19.** Each row is required unless explicitly identified as a prototype aid. See the [implementation record](../tasks/implementation.md) for executed checks. The [product baseline](product.md) and [design contract](design/DESIGN.md) apply alongside [v0.0.1 HTML](design/Jupiter-prototype-v0.0.1.html) and [tokens](design/tokens.json). Line numbers refer to the [recorded prototype](../tasks/architecture-discovery.md). See the [architecture](architecture.md) for ownership and [audio plan](audio-validation.md) for signal tests.
+**Acceptance map · v0.3.0.** Each row is required unless explicitly identified as a prototype aid. See the [implementation record](../tasks/implementation.md) for executed checks. The [product baseline](product.md) and [design contract](design/DESIGN.md) apply alongside [v0.0.1 HTML](design/Jupiter-prototype-v0.0.1.html) and [tokens](design/tokens.json). Line numbers refer to the [recorded prototype](../tasks/architecture-discovery.md). See the [architecture](architecture.md) for ownership and [audio plan](audio-validation.md) for signal tests.
 
 ## Surfaces and behavior
 
@@ -20,6 +20,12 @@
 | M12 | 2–28, 42, tokens | Check dark/light switching, all preset swatches and custom color, persisted selection, default accent `#ffffff` and light-theme accent contrast. Compare 390 × 850 reference and actual devices, 6 dp cards/mini/large art, 4 dp thumbnails, pills, circular controls and component overrides. Verify all 22 named official Lucide 0.456.0 geometries, nominal 24 dp / 2 dp stroke. | Mobile rendering and preferences |
 | M13 | 32–33, 42, 44 | Show Add folder, selected folders and the Android folder picker on Scan. Enter manual scan from Settings or Home/Search/Library empty/access prompts. Test empty, denied, grant, revoke, explicit start, real progress and percentage, cancel, failure/retry, success with real count and return to Library. Check shared state when navigating away and back, no automatic start and no partial catalog on interruption. | Mobile permission host, indexer and catalog |
 | M14 | product, DESIGN | With screen locked or Activity gone, verify notification, lock screen and headset transport, metadata, focus loss/return, disconnection, background handoff, recovery from process death and queue restoration. Check no network dependence. | Session service, playback and local store |
+
+## Library features in v0.3.0
+
+- Check starts, listening time and qualified plays separately. Open tracks, artists and albums from rankings and verify all four smart playlists against local history.
+- Test both directions for date, duration, plays and year. Missing years stay last. Check one rescan after upgrade, missing title fallback, duplicate aliases and unavailable sources.
+- Round-trip a backup with new local IDs, missing tracks and an empty playlist. Cancel before confirming, reject invalid or stale previews, and verify paused playback cannot reinsert old history.
 
 ## Additional acceptance checks
 

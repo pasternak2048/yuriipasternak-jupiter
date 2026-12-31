@@ -71,6 +71,7 @@ internal class JupiterService : MediaSessionService() {
             player.publish(state, intent)
         }
         coordinator.start(client.commands)
+        client.coordinator = coordinator
         scope.launch {
             preferences.settings.map { it.visualizationEnabled }.distinctUntilChanged().collect {
                 renderer.visualizationEnabled = it
@@ -130,6 +131,7 @@ internal class JupiterService : MediaSessionService() {
         session.takeIf { allowed(controllerInfo) }
 
     override fun onDestroy() {
+        if (client.coordinator === coordinator) client.coordinator = null
         coordinator.close()
         scope.cancel()
         client.route.value = null

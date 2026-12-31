@@ -38,6 +38,33 @@ class ScanPlanTest {
 
     private fun ScanDelta.initial() = ScanSnapshot(roots, tracks, sources)
 
+    @Test fun migratedTitlePresenceInspectsTagsOnceAndKeepsTrackId() = runBlocking {
+        val view = Inventory(listOf(root), listOf(file(1)))
+        val before = delta(view).initial()
+        val legacy = before.copy(tracks = before.tracks.map { it.copy(titleMissing = null) })
+        val reader = Reader()
+        val refreshed = delta(view, legacy, reader)
+        assertEquals(before.tracks.single().trackId, refreshed.tracks.single().trackId)
+        assertEquals(false, refreshed.tracks.single().titleMissing)
+        assertTrue(delta(view, before.copy(tracks = refreshed.tracks), reader).tracks.isEmpty())
+        assertEquals(1, reader.tagReads)
+    }
+
+    @Test fun migratedYearBackfillsOnceWithoutReplacingTrackIds() = runBlocking {
+        assertEquals(1997, tagYear("1997-04-28"))
+        assertNull(tagYear("0000"))
+        assertNull(tagYear("unknown"))
+        val view = Inventory(listOf(root), listOf(file(1).copy(year = 2001), file(2)))
+        val before = delta(view).initial()
+        val legacy = before.copy(tracks = before.tracks.map { it.copy(year = -1) })
+        val reader = Reader()
+        val refreshed = delta(view, legacy, reader)
+        assertEquals(listOf(2001, 0), refreshed.tracks.map { it.year })
+        assertEquals(before.tracks.map { it.trackId }, refreshed.tracks.map { it.trackId })
+        assertTrue(delta(view, before.copy(tracks = refreshed.tracks), reader).tracks.isEmpty())
+        assertEquals(1, reader.tagReads)
+    }
+
     @Test fun opaqueProviderRenameUpdatesFileAndNestedPathWithoutRetagging() = runBlocking {
         val item = file(1).copy(rootId = tree.rootId, locator = "provider:opaque", generation = null)
         val reader = Reader()

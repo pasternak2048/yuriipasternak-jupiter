@@ -8,6 +8,8 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.*
+import com.yp.jupiter.ui.ThemedDialog
+import com.yp.jupiter.ui.PopupBody
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -98,16 +100,16 @@ internal fun MainActivity.OutputButton() {
     }
     if (explain || error != 0) {
         fun dismiss() { explain = false; error = 0 }
-        AlertDialog(onDismissRequest = ::dismiss, title = { Text(label) },
-            text = { Text(stringResource(if (error != 0) error else R.string.cast_notice)) },
-            confirmButton = {
-                TextButton(onClick = {
-                    dismiss()
-                    if (Build.VERSION.SDK_INT >= 37 && context.checkSelfPermission(LAN) != PackageManager.PERMISSION_GRANTED)
-                        permission.launch(LAN)
-                    else initialize()
-                }) { Text(stringResource(R.string.cast_connect)) }
-            },
-            dismissButton = { TextButton(onClick = ::dismiss) { Text(stringResource(android.R.string.cancel)) } })
+        ThemedDialog(label, ::dismiss, actions = {
+            TextButton(onClick = ::dismiss) { Text(stringResource(com.yp.jupiter.ui.R.string.cancel)) }
+            Button(onClick = {
+                dismiss()
+                if (Build.VERSION.SDK_INT >= 37 && context.checkSelfPermission(LAN) != PackageManager.PERMISSION_GRANTED)
+                    permission.launch(LAN)
+                else initialize()
+            }) { Text(stringResource(R.string.cast_connect)) }
+        }) {
+            PopupBody { Text(stringResource(if (error != 0) error else R.string.cast_notice)) }
+        }
     }
 }

@@ -1,0 +1,14 @@
+<resources>
+    <string name="sort_name">Name</string>
+    <string name="sort_added">Date added</string>
+    <string name="sort_plays">Play count</string>
+    <string name="sort_size">Track count</string>
+    <string name="sort_ascending">Ascending</string>
+    <string name="sort_descending">Descending</string>
+    <string name="my_playlists">My playlists</string>
+    <string name="smart_empty_added">Add music to your library to see it here.</string>
+    <string name="smart_empty_popular">Listen to a track for 30 seconds or halfway through to start this list.</string>
+    <string name="smart_empty_forgotten">Tracks return here after 30 days without a play.</string>
+    <string name="smart_empty_unplayed">You’ve tried every track in your library.</string>
+    <string name="matching_groups">Matching groups</string>
+</resources>

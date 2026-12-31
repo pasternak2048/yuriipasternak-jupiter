@@ -5,6 +5,8 @@ import androidx.room.withTransaction
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.yp.jupiter.core.Checkpoint
+import com.yp.jupiter.core.BackupExtras
+import com.yp.jupiter.core.SoundSettings
 import com.yp.jupiter.core.EntryId
 import com.yp.jupiter.core.ListeningEvent
 import com.yp.jupiter.core.PlayId
@@ -37,7 +39,7 @@ class RoomStorageTest {
     private lateinit var db: JupiterDatabase
 
     private fun open() = Room.databaseBuilder(context, JupiterDatabase::class.java, name)
-        .addMigrations(migration1To2, migration2To3, migration3To4).build()
+        .addMigrations(migration1To2, migration2To3, migration3To4, migration4To5, migration5To6).build()
 
     @Before
     fun setUp() {
@@ -52,6 +54,90 @@ class RoomStorageTest {
 
     private suspend fun seed(title: String = "Music"): TrackId =
         TrackId(db.catalog().insertTrack(TrackRow(title = title, addedAtMs = 10)))
+
+    private val extras = BackupExtras(SoundSettings(equalizer = true, bands = listOf(-1, 0, 1, 2, 3)),
+        "uk", true, setOf("Music/Pop"), mapOf("Tracks" to "Oldest"))
+
+    private suspend fun exportSample(): ByteArray {
+        val tracks = listOf(seed("First"), seed("Second"))
+        db.catalog().putRoot(ScanRootRow("source", "Music"))
+        db.catalog().putSources(tracks.mapIndexed { i, track ->
+            SourceRow("source", "song$i", track.value, identityEvidence = "audio$i")
+        })
+        val library = RoomCollections(db)
+        library.toggleFavorite(tracks.first())
+        library.createPlaylist("Road", tracks.reversed())
+        library.createPlaylist("Empty", emptyList())
+        RoomPreferences(db.library()).saveSettings(UserSettings(lightTheme = true))
+        db.playback().putPlay(PlayRow("listen", "entry", tracks.first().value, 10, 40_000, 80_000, true, 50_000))
+        val bytes = java.io.ByteArrayOutputStream()
+        RoomBackup(db).export(bytes, extras)
+        return bytes.toByteArray()
+    }
+
+    @Test fun backupRoundTrip() = runBlocking {
+        val bytes = exportSample()
+        val backup = RoomBackup(db)
+        val library = RoomCollections(db)
+        val player = RoomPlaybackStore(db)
+        val local = backup.preview(bytes.inputStream())
+        assertEquals(2, local.matched)
+        assertEquals(extras, local.extras)
+        backup.restore(local)
+        assertEquals(listOf(TrackId(2), TrackId(1)), library.playlists.first().first().tracks)
+        val queue = QueueState(listOf(QueueEntry(EntryId("active"), TrackId(1))), revision = 1)
+        assertTrue(player.save(Checkpoint(1, queue, 100, ListeningEvent(PlayId("active"), TrackId(1), 5))))
+        // Simulate a new scan under different IDs with only one of the songs.
+        val newId = seed("Renamed")
+        db.catalog().putSources(listOf(
+            SourceRow("source", "song0", newId.value, identityEvidence = "audio0"),
+            SourceRow("source", "song1", 2, identityEvidence = "different"),
+        ))
+        RoomPreferences(db.library()).saveSettings(UserSettings())
+        val partial = backup.preview(bytes.inputStream())
+        assertEquals(1, partial.missing)
+        assertEquals(1, partial.matched)
+        backup.restore(partial)
+        assertEquals(listOf(newId), library.favorites.first())
+        assertEquals(listOf(listOf(newId), emptyList()), library.playlists.first().map { it.tracks })
+        assertEquals(TrackStats(newId, 10, 1, 1, 40_000), player.statistics.first().single())
+        assertTrue(RoomPreferences(db.library()).settings.first().lightTheme)
+        assertEquals(queue, player.restore().queue)
+        assertEquals(100L, player.restore().positionMs)
+    }
+
+    @Test fun backupRejectsInvalidAndStale() = runBlocking {
+        val bytes = exportSample()
+        val backup = RoomBackup(db)
+        val preview = backup.preview(bytes.inputStream())
+        assertTrue(runCatching { backup.preview(bytes.copyOf(bytes.size - 3).inputStream()) }.isFailure)
+        assertTrue(runCatching { backup.preview(String(bytes).replace("\"jupiter\":1", "\"jupiter\":8").byteInputStream()) }.isFailure)
+        db.catalog().putSources(listOf(SourceRow("source", "song0", 1, identityEvidence = "different")))
+        assertTrue(runCatching { backup.restore(preview) }.isFailure)
+        assertEquals(listOf(TrackId(1)), RoomCollections(db).favorites.first())
+        assertEquals(2, RoomCollections(db).playlists.first().size)
+    }
+
+    @Test fun duplicateCandidatesIgnoreAliasesAndUnavailableSources() = runBlocking {
+        val dao = db.catalog()
+        val catalog = RoomCatalog(dao, AndroidAudioFiles(context.contentResolver)) { _, _ -> byteArrayOf() }
+        val first = seed()
+        val second = seed()
+        val other = seed()
+        dao.putRoot(ScanRootRow("a", "Music"))
+        dao.putRoot(ScanRootRow("b", "Folder"))
+        dao.putSources(listOf(
+            SourceRow("a", "1", first.value, identityEvidence = "sample"),
+            SourceRow("b", "1", first.value, identityEvidence = "sample"),
+            SourceRow("b", "2", second.value, identityEvidence = "sample"),
+            SourceRow("a", "3", other.value, identityEvidence = "sample", available = false),
+            SourceRow("a", "4", other.value),
+            SourceRow("a", "5", seed().value),
+        ))
+        assertEquals(listOf(listOf(first, second)), catalog.duplicateCandidates.first())
+        dao.putRoot(ScanRootRow("b", "Folder", available = false))
+        assertTrue(catalog.duplicateCandidates.first().isEmpty())
+    }
 
     @Test fun upgradesV1WithoutChangingTrackIdsOrTagTitles() = runBlocking {
         db.close()
@@ -84,6 +170,9 @@ class RoomStorageTest {
         assertFalse(queue.repeatOne)
         assertEquals("Title", track.title)
         assertEquals("03 Intro.mp3", track.fileName)
+        assertEquals(0, track.year)
+        assertEquals(-1, db.catalog().track(42)?.row?.year)
+        assertTrue(track.tagsPending)
         assertEquals("Music/Set", track.folder)
         assertEquals(UserSettings(true, -1, TransitionSettings(false, true, 9)), RoomPreferences(db.library()).settings.first())
     }

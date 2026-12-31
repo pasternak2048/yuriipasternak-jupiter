@@ -119,12 +119,13 @@ internal fun QueueGrip(title: String, up: (() -> Unit)?, down: (() -> Unit)?, re
                 drawCircle(tint, 2.dp.toPx(), center + Offset(x * 3.dp.toPx(), y * 7.dp.toPx()))
             }
         }
-        DropdownMenu(expanded, onDismissRequest = { expanded = false }) {
+        JupiterMenu(expanded, onDismissRequest = { expanded = false }) {
             @Composable
             fun Option(text: Int, description: Int, action: () -> Unit) {
                 val name = stringResource(description, title)
                 DropdownMenuItem(
-                    text = { Text(stringResource(text)) },
+                    text = { Text(stringResource(text), color = if (text == R.string.queue_remove_label)
+                        MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface) },
                     modifier = Modifier.semantics { contentDescription = name },
                     onClick = { expanded = false; action() },
                 )

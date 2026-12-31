@@ -154,11 +154,10 @@ private fun SearchGroupRow(
 
 @Composable
 internal fun RecentDropdown(history: SearchHistory, width: androidx.compose.ui.unit.Dp, dismiss: () -> Unit, choose: (String) -> Unit) {
-    DropdownMenu(
+    JupiterMenu(
         expanded = history.entries.isNotEmpty(), onDismissRequest = dismiss,
         properties = androidx.compose.ui.window.PopupProperties(focusable = false),
         modifier = Modifier.width(width).heightIn(max = 300.dp),
-        shape = MaterialTheme.shapes.medium, containerColor = MaterialTheme.colorScheme.surfaceContainer,
     ) {
         Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.recent_searches), Modifier.weight(1f).semantics { heading() },

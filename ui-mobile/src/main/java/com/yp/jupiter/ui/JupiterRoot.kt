@@ -87,6 +87,8 @@ private enum class Entry(@StringRes val title: Int) {
     Language(R.string.language),
     About(R.string.about),
     Scan(R.string.scan),
+    Maintenance(R.string.maintenance),
+    Backup(R.string.backup_title),
     Player(R.string.playing),
     Queue(R.string.queue),
     Shelf(R.string.tab_for_you),
@@ -98,6 +100,13 @@ private enum class Entry(@StringRes val title: Int) {
 fun JupiterRoot(model: MobileModel, output: @Composable () -> Unit = {}) {
     val settings by model.settings.collectAsStateWithLifecycle()
     val followSystem = rememberSystemTheme()
+    val activity = LocalActivity.current
+    LaunchedEffect(model, activity) {
+        model.backups.restored.collect { (follow, recreate) ->
+            followSystem.value = follow
+            if (recreate) activity?.recreate()
+        }
+    }
     val dark = if (followSystem.value) androidx.compose.foundation.isSystemInDarkTheme() else !settings.lightTheme
     RememberScanTime(model)
     val window = LocalActivity.current?.window
@@ -140,6 +149,7 @@ private fun JupiterNavigation(model: MobileModel, output: @Composable () -> Unit
     val history = remember(context) { SearchHistory(context) }
     var shelf by rememberSaveable { mutableStateOf(Shelf.Added) }
     var albumId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var smart by rememberSaveable { mutableStateOf<SmartMix?>(null) }
     var playlistId by rememberSaveable { mutableStateOf<Long?>(null) }
     val screens = rememberSaveableStateHolder()
     val library by model.library.collectAsStateWithLifecycle()
@@ -161,6 +171,12 @@ private fun JupiterNavigation(model: MobileModel, output: @Composable () -> Unit
         overlay = null
     }
     fun back() {
+        if (entry == Entry.Backup) {
+            val status = model.backups.state.value
+            if (status.busy) return
+            model.backups.dismissBackup()
+            if (status.preview != null) return
+        }
         acknowledgeScan()
         when (entry) {
             Entry.Group -> {
@@ -173,7 +189,7 @@ private fun JupiterNavigation(model: MobileModel, output: @Composable () -> Unit
                 else details = details - tab
             }
             Entry.Shelf, Entry.Playlist -> details = details - tab
-            Entry.Scan, Entry.About -> overlay = settingsOrigin
+            Entry.Scan, Entry.About, Entry.Maintenance, Entry.Backup -> overlay = settingsOrigin
             Entry.Queue -> overlay = if (model.playback.state.value.track == null) playerOrigin else Entry.Player
             Entry.Player -> overlay = playerOrigin
             Entry.Sound -> {
@@ -209,14 +225,17 @@ private fun JupiterNavigation(model: MobileModel, output: @Composable () -> Unit
     NavigationFrame(fullScreen, selected, ::goTo) { width ->
         val wide = LocalWideLayout.current
         val options = entry == Entry.Settings || entry == Entry.Appearance || entry == Entry.PlaybackOptions || entry == Entry.Sound || entry == Entry.Language
-        val title = if (entry == Entry.Playlist) playlistTitle(model, playlistId) else stringResource(if (wide && options) R.string.settings else entry?.title ?: tab.title)
+        val title = if (entry == Entry.Playlist) smart?.let { stringResource(it.title) } ?: playlistTitle(model, playlistId)
+        else if (entry == Entry.Shelf && shelf == Shelf.Statistics) stringResource(shelf.title)
+        else stringResource(if (wide && options) R.string.settings else entry?.title ?: tab.title)
         val searching = entry == null && tab == Tab.Search && hasMusic
         val home = tab == Tab.ForYou && entry == null && hasMusic
         val browsing = tab == Tab.Library && overlay == null && hasMusic
         if (!browsing) Header(
+            scrollTitle = entry == Entry.Playlist,
             title = title,
             onBack = if (entry != null) ::back else null,
-            onSettings = if (options || entry == Entry.About || entry == Entry.Queue) null else ({
+            onSettings = if (options || entry == Entry.About || entry == Entry.Maintenance || entry == Entry.Backup || entry == Entry.Queue) null else ({
                 acknowledgeScan()
                 overlay = Entry.Settings
             }),
@@ -228,6 +247,12 @@ private fun JupiterNavigation(model: MobileModel, output: @Composable () -> Unit
             },
             search = if (searching) ({ SearchField(model, history, width - 40.dp) }) else null,
         ) {
+            if (home) ActionIcon(JupiterIcons.Statistics, stringResource(R.string.listening_statistics)) {
+                screens.removeState(Entry.Shelf.name)
+                shelf = Shelf.Statistics
+                albumId = null
+                details = details + tab
+            }
             if (entry == Entry.Player) output()
             if (entry == Entry.Queue) QueueTools(model)
             if (entry == Entry.Playlist) playlistId?.let { PlaylistMenu(model, it, ::back) }
@@ -280,6 +305,8 @@ private fun JupiterNavigation(model: MobileModel, output: @Composable () -> Unit
                                     onAppearance = { overlay = Entry.Appearance },
                                     onLanguage = { overlay = Entry.Language },
                                     onOpenScan = { settingsOrigin = page; overlay = Entry.Scan },
+                                    onMaintenance = { settingsOrigin = page; overlay = Entry.Maintenance },
+                                    onBackup = { settingsOrigin = page; overlay = Entry.Backup },
                                     onAbout = { settingsOrigin = page; overlay = Entry.About },
                                     selected = page.title,
                                 )
@@ -304,6 +331,8 @@ private fun JupiterNavigation(model: MobileModel, output: @Composable () -> Unit
                             }
                         }
                         Entry.About -> AboutScreen(model)
+                        Entry.Maintenance -> MaintenanceScreen(model)
+                        Entry.Backup -> BackupScreen(model)
                         Entry.Scan -> ScanScreen(model) { goTo(Tab.Library) }
                         Entry.Player -> PlayerScreen(model, ::back, ::browseTrack) {
                             fromPlayer = true
@@ -311,14 +340,15 @@ private fun JupiterNavigation(model: MobileModel, output: @Composable () -> Unit
                         }
                         Entry.Queue -> QueueScreen(model, library, ::back)
                         Entry.Group -> EmptyLibrary(denied, ::openScan)
-                        Entry.Shelf -> ShelfScreen(model, shelf, albumId)
+                        Entry.Shelf -> ShelfScreen(model, shelf, albumId, ::browseTrack)
                         Entry.Playlist -> if (wide) {
-                            CollectionScreen(model, selectedId = playlistId) { playlistId = it }
-                        } else PlaylistScreen(model, library, playlistId)
+                            CollectionScreen(model, playlistId, smart) { id, mix -> playlistId = id; smart = mix }
+                        } else PlaylistScreen(model, library, playlistId, smart)
                         null -> when {
-                            tab == Tab.Collection -> CollectionScreen(model) {
+                            tab == Tab.Collection -> CollectionScreen(model) { id, mix ->
                                 screens.removeState(Entry.Playlist.name)
-                                playlistId = it
+                                playlistId = id
+                                smart = mix
                                 details = details + tab
                             }
                             !hasMusic -> Column(Modifier.verticalScroll(rememberScrollState())) {
@@ -439,6 +469,7 @@ internal fun Header(
     onQueue: (() -> Unit)?,
     search: (@Composable () -> Unit)?,
     subtitle: (@Composable () -> Unit)? = null,
+    scrollTitle: Boolean = false,
     tools: @Composable () -> Unit = {},
 ) {
     val wide = LocalWideLayout.current
@@ -453,7 +484,7 @@ internal fun Header(
             Box(Modifier.weight(1f)) { search() }
         } else {
             Column(Modifier.weight(1f)) {
-                Text(title, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge,
+                Text(title, Modifier.semantics { heading() }.then(if (scrollTitle) Modifier.slowMarquee() else Modifier), style = MaterialTheme.typography.titleLarge,
                     maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                 subtitle?.invoke()
             }

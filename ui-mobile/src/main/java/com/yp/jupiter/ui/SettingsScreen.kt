@@ -83,6 +83,8 @@ internal fun SettingsScreen(
     onAppearance: () -> Unit,
     onLanguage: () -> Unit,
     onOpenScan: () -> Unit,
+    onMaintenance: () -> Unit,
+    onBackup: () -> Unit,
     onAbout: () -> Unit,
     selected: Int,
 ) {
@@ -122,6 +124,10 @@ internal fun SettingsScreen(
         SettingsGroup(R.string.tab_library) {
             SettingsLink(stringResource(R.string.music_library), librarySummary(model),
                 JupiterIcons.Folder, onOpenScan, opensPage = true)
+            SettingsLink(stringResource(R.string.maintenance), stringResource(R.string.maintenance_summary),
+                JupiterIcons.Search, onMaintenance, opensPage = true)
+            SettingsLink(stringResource(R.string.backup_title), stringResource(R.string.backup_summary),
+                JupiterIcons.Download, onBackup, opensPage = true)
         }
         SettingsGroup(R.string.settings_about) {
             SettingsLink(stringResource(R.string.about), version?.let {

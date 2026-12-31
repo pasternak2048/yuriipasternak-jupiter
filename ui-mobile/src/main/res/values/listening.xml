@@ -1,0 +1,13 @@
+<resources>
+    <string name="listening_statistics">Listening statistics</string>
+    <string name="stat_all_time">All time</string>
+    <string name="stat_time">Listening time</string>
+    <string name="stat_plays">Plays</string>
+    <string name="stat_starts">Starts</string>
+    <string name="stat_tracks">Top tracks</string>
+    <string name="stat_artists">Top artists</string>
+    <string name="stat_albums">Top albums</string>
+    <string name="stat_hours">%1$d h %2$d min</string>
+    <string name="stat_seconds">%1$d sec</string>
+    <string name="stat_empty">Play some music to see your favorites here.</string>
+</resources>

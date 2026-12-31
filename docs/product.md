@@ -28,6 +28,12 @@ Save the current queue as a playlist in playback order, keeping the first occurr
 
 Local playback offers optional ReplayGain (Track or Album with Track fallback) and five-band EQ. Both default off and persist per edition. Untagged tracks receive no ReplayGain adjustment. Cast receiver audio is unchanged.
 
+## Library tools in v0.3.0
+
+- Statistics show listening time, starts, qualified plays and top tracks, artists and albums. Smart playlists contain the newest 50 tracks, most played, last started at least 30 days ago and never started.
+- Sort tracks in either direction by title, artist, date added, duration, plays or year. Maintenance surfaces possible duplicate files and missing tags for read-only review.
+- Both editions support explicit, unencrypted JSON export and replacement after preview. Include ordered playlists, favorites, favorite folders, listening history, language, sound, library ordering and display settings. Exclude audio, queue state, recent searches, folder grants and device-specific Bluetooth calibration.
+
 ## Optional edition
 
 Google Cast is approved only for the optional Jupiter Cast build. The standard build remains offline and telemetry-free. Cast uses Google Play services, Google SDK diagnostics and the local network to serve the current track to the selected receiver. Miracast is outside this feature.

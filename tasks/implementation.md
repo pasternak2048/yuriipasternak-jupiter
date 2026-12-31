@@ -1,5 +1,39 @@
 # Implementation
 
+## v0.3.0 — Smart Playlists, Listening Statistics and Library Backup
+
+Refreshed 27 English Pixel 9a screenshots with isolated sample data in both orientations. Offline and Cast debug builds, local JVM tests and Android lint passed. The release workflow handles signing.
+
+### Playlist and popup consistency
+
+Shortened the smart card label, kept rows aligned and added overflow-only playlist marquees. Shared dialog and menu styling now covers Cast, playlist, queue and folder actions. Pixel checks caught landscape reachability issues. Creation now stays in the header and personal playlists appear earlier in the landscape list. Five affected checks passed again in each orientation. Cast compiled without a live receiver check.
+
+### Library and statistics UI review
+
+Updated statistics, smart playlist artwork and empty states, sorting criteria and direction, maintenance filters and landscape layout, and backup feedback with a device-local export date. Reused shared pills, typography, popup controls and small card shapes. Both debug builds and UI JVM tests passed. Seven isolated Pixel 9a UI flows passed in each orientation, including ranking shortcuts, playlist playback, sorting, multi-select, collection search, maintenance and backup confirmation.
+
+### Manual backup and restore
+
+Settings uses Android document pickers for unencrypted Jupiter JSON v1 files. The file includes ordered playlists, favorites and favorite folders, playback and display preferences, language, sorting, sound settings and listening history. Music, queue, permissions, Bluetooth calibration and recent searches stay local. Limits are 48 MiB, 200,000 events and 10,000 playlists.
+
+Scan before restoring. Review matches and skipped references before replacement. Matching uses sampled identities and path disambiguation, never local IDs alone. With playback paused, serialize Room replacement with checkpoints and refresh the retained listening event. Apply non-Room settings separately and report partial failures.
+
+Pixel 9a passed portrait and landscape UI fixture tests with cache files, Room remapping and invalid/stale input checks, and an isolated restore through the paused service. UI and playback coordinator JVM tests passed. Both editions installed. External document-provider behavior was not tested.
+
+### Library maintenance
+
+Settings offers read-only review of possible duplicates and missing metadata. Matching sampled file identities suggest copies but do not prove equality. Room v6 records title fallback during scanning. Older rows need one rescan. Pixel 9a passed portrait and landscape fixture tests, duplicate grouping and migration checks. UI JVM and scan plan tests passed. Both editions installed.
+
+### Library sorting
+
+Tracks support both directions for date added, duration, qualified plays and year. Room v5 preserves IDs and fills year metadata on the next scan. Missing years sort last. Pixel 9a passed all eight sort choices in both orientations with sample tracks and the Room migration test. UI JVM and scan plan tests passed. Both debug editions installed.
+
+### Listening statistics and smart playlists
+
+For You shows local all-time listening totals and rankings by qualified plays. Collection derives read-only lists from available tracks and existing history. Recently added includes the latest 50. Forgotten uses the last start at least 30 days ago. Never played excludes even brief starts.
+
+Offline and Cast debug builds and UI module JVM tests passed. Pixel 9a portrait and landscape instrumentation passed with sample history and simulated playback, covering rankings, all four lists and queue selection. Both editions updated in place.
+
 ## v0.2.19 — ReplayGain, Equalizer and a Refreshed Interface
 
 Search history now opens from the field in a separate dropdown. Overflowing artist names scroll more slowly than titles. Pixel 9a English captures use the production UI with isolated sample data and the installed Offline test build for About. Both orientations passed capture runs. Local debug builds, JVM debug tests and lint for Offline and Cast passed. The release workflow runs the Cast JVM suite on Linux.

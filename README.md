@@ -15,6 +15,8 @@
 <p align="center">
   <a href="#install">Install</a> &nbsp;·&nbsp;
   <a href="#your-library">Library</a> &nbsp;·&nbsp;
+  <a href="#listening-statistics">Statistics</a> &nbsp;·&nbsp;
+  <a href="#backup-and-restore">Backup</a> &nbsp;·&nbsp;
   <a href="#sound">Sound</a> &nbsp;·&nbsp;
   <a href="#google-cast">Cast</a> &nbsp;·&nbsp;
   <a href="#gallery">Gallery</a> &nbsp;·&nbsp;
@@ -30,7 +32,7 @@
 
 Jupiter plays the music files you keep on your phone. Open an album for a gapless listen, play a folder in filename order, or turn a spontaneous queue into a playlist. When you come back, your track and position are waiting for you.
 
-**The Offline edition has no internet permission.** Your library, listening history, playlists and preferences stay on your device. A separate Google Cast edition adds playback on a compatible TV or speaker.
+**The Offline edition has no internet permission.** Jupiter keeps listening history, playlists and preferences on your device. You can export a backup to a location you choose. A separate Google Cast edition adds playback on a compatible TV or speaker.
 
 ## Install
 
@@ -64,9 +66,31 @@ Run another scan after adding, moving or deleting files. Jupiter updates the ind
 | --- | --- |
 | **For you** | Resume playback, revisit recent listens and see newly added albums and most-played tracks. Suggestions use local listening history. |
 | **Search** | Find tracks, artists, albums, folders and genres. Tap the field to repeat one of your last ten searches. Remove individual entries or clear the history. |
-| **Library** | Filter within a category, sort titles naturally and drag along the right edge of a long list to jump through it. |
+| **Library** | Sort tracks by name, artist, date added, duration, play count or year in either direction. Drag along the right edge to jump through long lists. |
 | **Folders** | Browse subfolders, pin favorites and play the files in the current folder. Create a playlist from a folder with the option to include subfolders. |
 | **Collection** | Add multiple tracks, arrange them by dragging, duplicate a playlist or undo a removal. Playlist edits leave the files on disk untouched. |
+
+### Listening statistics
+
+Tap the chart icon in **For you** to see how long you’ve listened and which tracks, artists and albums you return to most. Tap a track to play the ranking, or open an artist or album to explore the rest of your library.
+
+Jupiter counts every start separately. A track earns one play after **30 seconds or half its duration**, whichever comes first. Listening time reflects the time you actually spent playing music.
+
+<p align="center">
+  <a href="docs/screenshots/statistics.png"><img src="docs/screenshots/statistics.png" width="24%" alt="All-time listening time and ranked tracks"></a>
+  <a href="docs/screenshots/statistics-landscape.png"><img src="docs/screenshots/statistics-landscape.png" width="65%" alt="Listening totals and top artists side by side"></a>
+</p>
+
+### Smart playlists
+
+Open **Collection** for four playlists that update as you scan and listen.
+
+| Playlist | What’s inside |
+| --- | --- |
+| **New tracks** | The 50 most recently added tracks. |
+| **On repeat** | Tracks ranked by play count. |
+| **Forgotten** | Tracks you last started at least 30 days ago, oldest first. |
+| **Never played** | Tracks you haven’t started yet. |
 
 ### From a queue to a playlist
 
@@ -77,6 +101,25 @@ Choose **Queue → ⋮ → Save queue as playlist** to keep the mix. A queue can
 <p align="center">
   <a href="docs/screenshots/queue-landscape.png"><img src="docs/screenshots/queue-landscape.png" width="49%" alt="Landscape queue beside the current song"></a>
   <a href="docs/screenshots/collection-landscape.png"><img src="docs/screenshots/collection-landscape.png" width="49%" alt="Playlists and their contents side by side"></a>
+</p>
+
+## Library maintenance
+
+Open **Settings → Library maintenance** to compare possible duplicates or find missing titles, artists, albums, genres, years and track numbers. Matching audio samples suggest possible copies. Compare the paths and track details before changing any files. Jupiter never merges or deletes music during review.
+
+**Upgrading from an earlier version?** Rescan once to check existing tracks for year and title tags. Tracks without a year sort last in either direction.
+
+## Backup and restore
+
+1. Open **Settings → Backup & restore → Create backup**. Choose a private location for the **unencrypted JSON file**.
+2. On the destination device or edition, copy your music separately and scan it first.
+3. Pause playback, tap **Choose backup** and check the matched and missing track counts. Save a backup of the destination before replacing its data.
+
+Restore **replaces** playlists, favorites, settings and listening history. Missing tracks and their history are skipped. Music files, the current queue, folder permissions, search history and Bluetooth calibration stay outside the backup. The JSON files attached to GitHub releases are update metadata, not personal backups.
+
+<p align="center">
+  <a href="docs/screenshots/maintenance.png"><img src="docs/screenshots/maintenance.png" width="24%" alt="Missing tags listed with each track’s file path"></a>
+  <a href="docs/screenshots/backup.png"><img src="docs/screenshots/backup.png" width="24%" alt="Manual backup and restore options"></a>
 </p>
 
 ## Sound

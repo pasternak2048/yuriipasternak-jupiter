@@ -1,0 +1,13 @@
+<resources>
+    <string name="listening_statistics">Статистика прослуховувань</string>
+    <string name="stat_all_time">За весь час</string>
+    <string name="stat_time">Час прослуховування</string>
+    <string name="stat_plays">Прослухано</string>
+    <string name="stat_starts">Запуски</string>
+    <string name="stat_tracks">Топ треків</string>
+    <string name="stat_artists">Топ виконавців</string>
+    <string name="stat_albums">Топ альбомів</string>
+    <string name="stat_hours">%1$d год %2$d хв</string>
+    <string name="stat_seconds">%1$d с</string>
+    <string name="stat_empty">Слухайте музику, щоб побачити тут своїх фаворитів.</string>
+</resources>

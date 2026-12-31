@@ -122,6 +122,8 @@ data class SoundSettings(
 )
 
 interface Playback {
+    /** Serialize history replacement with checkpoints while paused. */
+    suspend fun replaceHistory(replace: suspend () -> Unit)
     val sound: StateFlow<SoundSettings>
     fun setSound(settings: SoundSettings)
     val bluetoothSync: Flow<BluetoothSync?> get() = kotlinx.coroutines.flow.flowOf(null)

@@ -40,7 +40,10 @@ internal fun LibraryTracks(
     list: LazyListState = rememberLazyListState(),
     order: LibraryOrder = LibraryOrder.Default,
     albumOrder: Boolean = false,
+    counts: Map<com.yp.jupiter.core.TrackId, Long> = emptyMap(),
 ) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val dateFormat = remember(context) { android.text.format.DateFormat.getDateFormat(context) }
     val labels = remember(tracks, folders, folderQueue != null, order, albumOrder) {
         buildList {
             // The first lazy item is the toolbar, not a track.
@@ -50,8 +53,8 @@ internal fun LibraryTracks(
                 add(when {
                     folderQueue != null -> track.fileName.ifBlank { track.title }
                     albumOrder -> track.trackNumber.takeIf { it > 0 }?.toString() ?: (i + 1).toString()
-                    order == LibraryOrder.Artist -> track.artist
-                    order == LibraryOrder.Newest || order == LibraryOrder.Longest -> (i + 1).toString()
+                    order == LibraryOrder.Artist || order == LibraryOrder.ArtistDescending -> track.artist
+                    order != LibraryOrder.Default && order != LibraryOrder.Descending -> (i + 1).toString()
                     else -> track.title
                 })
             }
@@ -110,7 +113,7 @@ internal fun LibraryTracks(
                     ) {
                         Column(Modifier.weight(1f)) {
                             if (!title.isNullOrBlank()) Text(
-                                title, Modifier.semantics { heading() }, maxLines = 2,
+                                title, Modifier.slowMarquee().semantics { heading() }, maxLines = 1,
                                 overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleMedium,
                             )
                             if (tracks.isNotEmpty()) Text(
@@ -160,8 +163,14 @@ internal fun LibraryTracks(
                             Text(track.album, Modifier.weight(.68f), maxLines = 1, overflow = TextOverflow.Ellipsis,
                                 color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
                         }
-                        if (!selecting && track.durationMs > 0 && (!wide || !compact)) {
-                            Text(timeLabel(track.durationMs), color = colors.onSurfaceVariant,
+                        if (!selecting && (!wide || !compact)) {
+                            val value = when (order) {
+                                LibraryOrder.YearAscending, LibraryOrder.YearDescending -> track.year.takeIf { it > 0 }?.toString()
+                                LibraryOrder.Newest, LibraryOrder.Oldest -> track.addedAtMs.takeIf { it > 0 }?.let { dateFormat.format(java.util.Date(it)) }
+                                LibraryOrder.MostPlayed, LibraryOrder.LeastPlayed -> (counts[track.id] ?: 0L).toString()
+                                else -> track.durationMs.takeIf { it > 0 }?.let { timeLabel(it) }
+                            }
+                            Text(value ?: "—", color = colors.onSurfaceVariant,
                                 style = MaterialTheme.typography.bodySmall)
                         }
                         if (selecting) {

@@ -9,6 +9,7 @@ import androidx.activity.viewModels
 import com.yp.jupiter.core.Catalog
 import com.yp.jupiter.core.Collections
 import com.yp.jupiter.core.Indexer
+import com.yp.jupiter.core.LibraryBackup
 import com.yp.jupiter.core.Playback
 import com.yp.jupiter.core.PlaybackStore
 import com.yp.jupiter.core.Preferences
@@ -25,9 +26,10 @@ class MainActivity : JupiterActivity() {
     @Inject lateinit var playback: Playback
     @Inject lateinit var store: PlaybackStore
     @Inject lateinit var preferences: Preferences
+    @Inject lateinit var backup: LibraryBackup
 
     private val model: MobileModel by viewModels {
-        MobileModel.factory(catalog, collections, indexer, playback, store.statistics, preferences)
+        MobileModel.factory(catalog, collections, indexer, playback, store.statistics, preferences, backup)
     }
 
     override fun attachBaseContext(newBase: Context) {

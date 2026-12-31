@@ -41,6 +41,10 @@ internal data class TrackRow(
     val albumArtist: String = "",
     val mimeType: String = "",
     @androidx.room.ColumnInfo(defaultValue = "''") val fileName: String = "",
+    // -1 only on pre-v5 rows awaiting their first year lookup. Zero means untagged.
+    @androidx.room.ColumnInfo(defaultValue = "-1") val year: Int = 0,
+    // Null until the next manual scan of a pre-v6 track.
+    val titleMissing: Boolean? = false,
 )
 
 /** Null treeUri denotes a MediaStore volume. Each root has an independent checkpoint. */
@@ -85,6 +89,9 @@ internal data class CatalogRow(@Embedded val row: TrackRow, val available: Boole
             folder = folder, durationMs = durationMs, addedAtMs = addedAtMs,
             artworkRevision = artworkRevision, trackNumber = trackNumber, discNumber = discNumber,
             albumArtist = albumArtist, mimeType = mimeType, available = available, fileName = fileName,
+            year = year.coerceAtLeast(0),
+            titleMissing = titleMissing == true,
+            tagsPending = titleMissing == null,
         )
     }
 }
@@ -96,8 +103,18 @@ private const val CATALOG_QUERY = """
     ) AS available FROM tracks t
 """
 
+internal data class TrackSample(val trackId: Long, val identityEvidence: String)
+
 @Dao
 internal interface CatalogDao {
+    @Query("""
+        SELECT DISTINCT s.trackId, s.identityEvidence
+        FROM sources s JOIN scan_roots r ON s.rootId = r.rootId
+        WHERE s.trackId IS NOT NULL AND s.available AND r.available AND trim(s.identityEvidence) != ''
+        ORDER BY s.trackId
+    """)
+    fun samples(): Flow<List<TrackSample>>
+
     @Query(CATALOG_QUERY + " ORDER BY t.titleKey, t.trackId")
     fun tracks(): Flow<List<CatalogRow>>
 
@@ -149,6 +166,13 @@ internal class RoomCatalog(
         override fun sizeOf(key: CoverKey, value: ByteArray): Int = value.size.coerceAtLeast(256)
     }
     private val coverReads = Semaphore(2)
+
+    override val duplicateCandidates: Flow<List<List<TrackId>>> = dao.samples()
+        .map { rows ->
+            rows.groupBy({ it.identityEvidence }, { TrackId(it.trackId) }).values.filter { it.size > 1 }
+        }
+        .distinctUntilChanged()
+        .flowOn(Dispatchers.Default)
 
     override val tracks: Flow<List<Track>> = dao.tracks()
         .map { rows -> rows.map(CatalogRow::track) }

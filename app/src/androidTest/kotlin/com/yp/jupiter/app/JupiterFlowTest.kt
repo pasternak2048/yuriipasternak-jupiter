@@ -48,6 +48,33 @@ class JupiterFlowTest {
         assertFalse(context.playback.state.value.playing)
     }
 
+    @Test fun restoreThroughPausedService() {
+        val app = compose.activity
+        assumeTrue(app.packageName.endsWith(".instrumented"))
+        val token = SessionToken(app, ComponentName(app, "com.yp.jupiter.playback.JupiterService"))
+        val controller = compose.runOnUiThread { MediaController.Builder(app, token).buildAsync() }
+            .get(10, TimeUnit.SECONDS)
+        try {
+            runBlocking {
+                withTimeout(15000) {
+                    val original = app.preferences.settings.first()
+                    val stream = java.io.ByteArrayOutputStream()
+                    val extras = com.yp.jupiter.core.BackupExtras(app.playback.sound.value, "", false, emptySet(), emptyMap())
+                    app.backup.export(stream, extras)
+                    val plan = app.backup.preview(stream.toByteArray().inputStream())
+                    app.preferences.saveSettings(original.copy(lightTheme = !original.lightTheme))
+                    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
+                        app.playback.replaceHistory { app.backup.restore(plan) }
+                    }
+                    assertEquals(original, app.preferences.settings.first())
+                    assertFalse(app.playback.state.value.playing)
+                }
+            }
+        } finally {
+            compose.runOnUiThread { controller.release() }
+        }
+    }
+
     @Test fun aboutDisplaysInstalledVersion() {
         val app = compose.activity
         assumeTrue(app.packageName.endsWith(".instrumented"))

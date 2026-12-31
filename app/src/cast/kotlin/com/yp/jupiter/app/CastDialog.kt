@@ -11,9 +11,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -31,7 +29,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
+import com.yp.jupiter.ui.JupiterPopup
+import com.yp.jupiter.ui.slowMarquee
+import com.yp.jupiter.ui.PopupBody
 import androidx.mediarouter.media.MediaRouteSelector
 import androidx.mediarouter.media.MediaRouter
 import com.google.android.gms.cast.CastMediaControlIntent
@@ -92,88 +92,88 @@ internal fun MainActivity.CastDialog(cast: CastContext, state: Int, dismiss: () 
     val colors = MaterialTheme.colorScheme
     val adjustable = connected && !selected.isDefault && selected.volumeMax > 0 &&
         selected.volumeHandling == MediaRouter.RouteInfo.PLAYBACK_VOLUME_VARIABLE
-    Dialog(onDismissRequest = dismiss) {
-        val focus = remember { FocusRequester() }
-        LaunchedEffect(focus) { focus.requestFocus() }
-        Surface(shape = MaterialTheme.shapes.large, color = colors.surfaceContainer,
-            modifier = Modifier.fillMaxWidth().onPreviewKeyEvent { event ->
-                val key = event.nativeKeyEvent
-                val step = when (key.keyCode) {
-                    KeyEvent.KEYCODE_VOLUME_DOWN -> -1
-                    KeyEvent.KEYCODE_VOLUME_UP -> 1
-                    else -> 0
+    val focus = remember { FocusRequester() }
+    JupiterPopup(dismiss, sheet = false, actions = null,
+        modifier = Modifier.onPreviewKeyEvent { event ->
+            val key = event.nativeKeyEvent
+            val step = when (key.keyCode) {
+                KeyEvent.KEYCODE_VOLUME_DOWN -> -1
+                KeyEvent.KEYCODE_VOLUME_UP -> 1
+                else -> 0
+            }
+            if (!adjustable || step == 0) false else {
+                if (key.action == KeyEvent.ACTION_DOWN) selected.requestUpdateVolume(step)
+                true
+            }
+        }.focusRequester(focus).focusable(),
+        header = {
+            LaunchedEffect(focus) { focus.requestFocus() }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                DeviceIcon(connected)
+                Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+                    Text(if (connected) cast.sessionManager.currentCastSession?.castDevice?.friendlyName
+                        ?: selected.name else stringResource(R.string.cast_connect),
+                        Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                    Text(stringResource(if (connected) R.string.cast_connected else R.string.cast_title),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (connected) colors.primary else colors.onSurfaceVariant)
                 }
-                if (!adjustable || step == 0) false else {
-                    if (key.action == KeyEvent.ACTION_DOWN) selected.requestUpdateVolume(step)
-                    true
-                }
-            }.focusRequester(focus).focusable()) {
-            Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    DeviceIcon(connected)
-                    Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
-                        Text(if (connected) cast.sessionManager.currentCastSession?.castDevice?.friendlyName
-                            ?: selected.name else stringResource(R.string.cast_connect),
-                            Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
-                        Text(stringResource(if (connected) R.string.cast_connected else R.string.cast_title),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = if (connected) colors.primary else colors.onSurfaceVariant)
+                val close = stringResource(com.yp.jupiter.ui.R.string.close)
+                IconButton(onClick = dismiss, modifier = Modifier.semantics { contentDescription = close }) {
+                    val ink = colors.onSurfaceVariant
+                    Canvas(Modifier.size(14.dp)) {
+                        drawLine(ink, Offset.Zero, Offset(size.width, size.height), 2.dp.toPx())
+                        drawLine(ink, Offset(size.width, 0f), Offset(0f, size.height), 2.dp.toPx())
                     }
-                    val close = stringResource(android.R.string.cancel)
-                    IconButton(onClick = dismiss, modifier = Modifier.semantics { contentDescription = close }) {
-                        val ink = colors.onSurfaceVariant
-                        Canvas(Modifier.size(14.dp)) {
-                            drawLine(ink, Offset.Zero, Offset(size.width, size.height), 2.dp.toPx())
-                            drawLine(ink, Offset(size.width, 0f), Offset(0f, size.height), 2.dp.toPx())
+                }
+            }
+        },
+    ) {
+        PopupBody {
+            AnimatedContent(connected, label = "Cast connection") { active ->
+                Column {
+                    if (active) {
+                        CastTrack()
+                        if (adjustable) {
+                            val label = stringResource(R.string.cast_volume)
+                            var drag by remember(selected) { mutableStateOf<Float?>(null) }
+                            val value = drag ?: volume.toFloat()
+                            Row(Modifier.padding(top = 16.dp)) {
+                                Text(label, Modifier.weight(1f), style = MaterialTheme.typography.labelLarge)
+                                Text("${(value * 100 / selected.volumeMax).roundToInt()}%",
+                                    style = MaterialTheme.typography.labelLarge)
+                            }
+                            Slider(value, { drag = it; selected.requestSetVolume(it.roundToInt()) },
+                                Modifier.semantics { contentDescription = label },
+                                valueRange = 0f..selected.volumeMax.toFloat(), onValueChangeFinished = { drag = null })
                         }
-                    }
-                }
-                HorizontalDivider(Modifier.padding(vertical = 12.dp), color = colors.outlineVariant)
-                AnimatedContent(connected, label = "Cast connection") { active ->
-                    Column {
-                        if (active) {
-                            CastTrack()
-                            if (adjustable) {
-                                val label = stringResource(R.string.cast_volume)
-                                var drag by remember(selected) { mutableStateOf<Float?>(null) }
-                                val value = drag ?: volume.toFloat()
-                                Row(Modifier.padding(top = 16.dp)) {
-                                    Text(label, Modifier.weight(1f), style = MaterialTheme.typography.labelLarge)
-                                    Text("${(value * 100 / selected.volumeMax).roundToInt()}%",
-                                        style = MaterialTheme.typography.labelLarge)
-                                }
-                                Slider(value, { drag = it; selected.requestSetVolume(it.roundToInt()) },
-                                    Modifier.semantics { contentDescription = label },
-                                    valueRange = 0f..selected.volumeMax.toFloat(), onValueChangeFinished = { drag = null })
-                            }
-                            FilledTonalButton(onClick = {
-                                cast.sessionManager.endCurrentSession(true)
-                                dismiss()
-                            }, modifier = Modifier.fillMaxWidth().padding(top = 12.dp)) {
-                                Text(stringResource(R.string.cast_stop))
-                            }
-                        } else {
-                            if (failed) Text(stringResource(R.string.cast_failed), color = colors.error)
-                            if (routes.isEmpty() || connecting || pending != null) {
-                                val busy = connecting || pending != null
-                                if (busy || searching) LinearProgressIndicator(Modifier.fillMaxWidth())
-                                Text(stringResource(when {
-                                    busy -> R.string.cast_connecting
-                                    searching -> R.string.cast_searching
-                                    else -> R.string.cast_empty
-                                }), Modifier.padding(vertical = 12.dp), color = colors.onSurfaceVariant)
-                            }
-                            routes.forEach { route ->
-                                Row(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium)
-                                    .clickable(enabled = !connecting && pending == null, role = Role.Button) {
-                                        failed = false
-                                        pending = route.id
-                                        route.select()
-                                    }.padding(horizontal = 8.dp, vertical = 10.dp),
-                                    verticalAlignment = Alignment.CenterVertically) {
-                                    DeviceIcon(pending == route.id)
-                                    Text(route.name, Modifier.padding(start = 12.dp), style = MaterialTheme.typography.bodyLarge)
-                                }
+                        FilledTonalButton(onClick = {
+                            cast.sessionManager.endCurrentSession(true)
+                            dismiss()
+                        }, modifier = Modifier.fillMaxWidth().padding(top = 12.dp)) {
+                            Text(stringResource(R.string.cast_stop))
+                        }
+                    } else {
+                        if (failed) Text(stringResource(R.string.cast_failed), color = colors.error)
+                        if (routes.isEmpty() || connecting || pending != null) {
+                            val busy = connecting || pending != null
+                            if (busy || searching) LinearProgressIndicator(Modifier.fillMaxWidth())
+                            Text(stringResource(when {
+                                busy -> R.string.cast_connecting
+                                searching -> R.string.cast_searching
+                                else -> R.string.cast_empty
+                            }), Modifier.padding(vertical = 12.dp), color = colors.onSurfaceVariant)
+                        }
+                        routes.forEach { route ->
+                            Row(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium)
+                                .clickable(enabled = !connecting && pending == null, role = Role.Button) {
+                                    failed = false
+                                    pending = route.id
+                                    route.select()
+                                }.padding(vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically) {
+                                DeviceIcon(pending == route.id)
+                                Text(route.name, Modifier.padding(start = 12.dp), style = MaterialTheme.typography.bodyLarge)
                             }
                         }
                     }
@@ -214,8 +214,8 @@ private fun MainActivity.CastTrack() {
             Spacer(Modifier.width(12.dp))
         }
         Column(Modifier.weight(1f)) {
-            Text(track.title, maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleSmall)
-            Text(track.artist, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            Text(track.title, Modifier.slowMarquee(), maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleSmall)
+            Text(track.artist, Modifier.slowMarquee(), maxLines = 1, overflow = TextOverflow.Ellipsis,
                 color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
         }
     }

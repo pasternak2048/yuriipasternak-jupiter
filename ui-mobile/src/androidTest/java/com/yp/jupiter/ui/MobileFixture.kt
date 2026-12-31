@@ -6,6 +6,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 
 internal class MobileFixture : Catalog, Collections, Preferences, Indexer {
     override val tracks = MutableStateFlow(emptyList<Track>())
+    override val duplicateCandidates = MutableStateFlow(emptyList<List<TrackId>>())
     override val favorites = MutableStateFlow(emptyList<TrackId>())
     override val playlists = MutableStateFlow(emptyList<Playlist>())
     override val settings = MutableStateFlow(UserSettings())
@@ -19,6 +20,7 @@ internal class MobileFixture : Catalog, Collections, Preferences, Indexer {
     var previewMs: Int? = null
     val sync = MutableStateFlow<BluetoothSync?>(null)
     private val playback = object : Playback {
+        override suspend fun replaceHistory(replace: suspend () -> Unit) = replace()
         override val sound = MutableStateFlow(SoundSettings())
         override fun setSound(settings: SoundSettings) { sound.value = settings }
         override val bluetoothSync = sync
@@ -49,7 +51,26 @@ internal class MobileFixture : Catalog, Collections, Preferences, Indexer {
             )
         }
     }
-    val model = MobileModel(this, this, this, playback, statistics, this)
+    var restores = 0
+    private val backups = object : LibraryBackup {
+        private lateinit var saved: BackupExtras
+        override suspend fun export(output: java.io.OutputStream, extras: BackupExtras) {
+            saved = extras
+            output.write(42)
+        }
+        override suspend fun preview(input: java.io.InputStream): BackupPreview {
+            check(input.read() == 42)
+            return object : BackupPreview {
+                override val matched = 2
+                override val missing = 1
+                override val playlists = 1
+                override val favorites = 1
+                override val extras = saved
+            }
+        }
+        override suspend fun restore(preview: BackupPreview) { restores++ }
+    }
+    val model = MobileModel(this, this, this, playback, statistics, this, backups)
 
     override suspend fun track(id: TrackId) = tracks.value.firstOrNull { it.id == id }
     var covers: Map<TrackId, ByteArray> = emptyMap()

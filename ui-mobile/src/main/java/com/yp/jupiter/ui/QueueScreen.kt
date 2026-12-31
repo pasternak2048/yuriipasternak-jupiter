@@ -83,15 +83,19 @@ internal fun QueueTools(model: MobileModel) {
         ActionIcon(JupiterIcons.EllipsisVertical, stringResource(R.string.queue_options), enabled = count > 0) {
             menu = true
         }
-        DropdownMenu(menu, onDismissRequest = { menu = false }) {
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.save_queue)) },
-                onClick = { menu = false; saving = true },
-            )
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.clear), color = MaterialTheme.colorScheme.error) },
-                onClick = { menu = false; confirm = true },
-            )
+        if (menu) ThemedDialog(stringResource(R.string.queue_options), { menu = false },
+            sheet = true, actions = { CancelButton { menu = false } }) {
+            PopupBody {
+                DialogAction(stringResource(R.string.save_queue), icon = JupiterIcons.ListIcon) {
+                    menu = false
+                    saving = true
+                }
+                GroupDivider()
+                DialogAction(stringResource(R.string.clear), icon = JupiterIcons.Trash, destructive = true) {
+                    menu = false
+                    confirm = true
+                }
+            }
         }
     }
     if (confirm) ThemedDialog(stringResource(R.string.queue_clear_title), { confirm = false }, actions = {
@@ -100,7 +104,7 @@ internal fun QueueTools(model: MobileModel) {
             colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error,
                 contentColor = MaterialTheme.colorScheme.onError)) { Text(stringResource(R.string.clear)) }
     }) {
-        Text(stringResource(R.string.queue_clear_hint), style = MaterialTheme.typography.bodyMedium)
+        PopupBody { Text(stringResource(R.string.queue_clear_hint)) }
     }
 }
 

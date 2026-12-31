@@ -50,7 +50,7 @@ internal fun FolderDialog(
     var creating by rememberSaveable(path) { mutableStateOf(false) }
     val name = path.dropLast(1).substringAfterLast('/')
     if (!creating) {
-        ThemedDialog(name, dismiss, sheet = true) {
+        ThemedDialog(name, dismiss, sheet = true, actions = { CancelButton(dismiss) }) {
             PopupBody {
                 DialogAction(stringResource(if (favorite) R.string.folder_remove else R.string.folder_add),
                     icon = if (favorite) JupiterIcons.HeartFilled else JupiterIcons.Heart) {

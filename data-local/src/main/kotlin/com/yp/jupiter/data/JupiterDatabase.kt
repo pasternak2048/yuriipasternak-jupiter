@@ -13,6 +13,7 @@ import com.yp.jupiter.core.Indexer
 import com.yp.jupiter.core.PlaybackStore
 import com.yp.jupiter.core.Preferences
 import com.yp.jupiter.core.SourceResolver
+import com.yp.jupiter.core.LibraryBackup
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -26,13 +27,14 @@ import javax.inject.Singleton
         FavoriteRow::class, PlaylistRow::class, PlaylistItemRow::class, SettingsRow::class,
         SessionRow::class, QueueRow::class, PlayRow::class,
     ],
-    version = 4,
+    version = 6,
     exportSchema = true,
 )
 internal abstract class JupiterDatabase : RoomDatabase() {
     abstract fun catalog(): CatalogDao
     abstract fun library(): LibraryDao
     abstract fun playback(): PlaybackDao
+    abstract fun backup(): BackupDao
 }
 
 internal val migration1To2 = object : Migration(1, 2) {
@@ -71,6 +73,18 @@ internal val migration3To4 = object : Migration(3, 4) {
     }
 }
 
+internal val migration4To5 = object : Migration(4, 5) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE tracks ADD COLUMN year INTEGER NOT NULL DEFAULT -1")
+    }
+}
+
+internal val migration5To6 = object : Migration(5, 6) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE tracks ADD COLUMN titleMissing INTEGER")
+    }
+}
+
 @Module
 @InstallIn(SingletonComponent::class)
 internal object StorageModule {
@@ -78,7 +92,7 @@ internal object StorageModule {
     @Singleton
     fun database(@ApplicationContext context: Context): JupiterDatabase =
         Room.databaseBuilder(context, JupiterDatabase::class.java, "jupiter.db")
-            .addMigrations(migration1To2, migration2To3, migration3To4).build()
+            .addMigrations(migration1To2, migration2To3, migration3To4, migration4To5, migration5To6).build()
 
     @Provides
     @Singleton
@@ -91,6 +105,10 @@ internal object StorageModule {
     @Provides
     @Singleton
     fun collections(database: JupiterDatabase): Collections = RoomCollections(database)
+
+    @Provides
+    @Singleton
+    fun backup(database: JupiterDatabase): LibraryBackup = RoomBackup(database)
 
     @Provides
     @Singleton

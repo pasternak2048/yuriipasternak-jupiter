@@ -4,6 +4,7 @@ import android.media.AudioManager
 import com.yp.jupiter.core.*
 import java.util.UUID
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -137,6 +138,20 @@ internal class PlaybackCoordinator(
                 }
             }
         }
+    }
+
+    suspend fun replaceHistory(replace: suspend () -> Unit) {
+        val done = CompletableDeferred<Result<Unit>>(scope.coroutineContext[Job])
+        inbox.trySend {
+            done.complete(runCatching {
+                check(!engine.playWhenReady && !engine.playing && pendingPauses == 0)
+                replace()
+                // A later seek or resume must never write the pre-restore event back.
+                event = null
+                event = store.restore().event
+            })
+        }.getOrThrow()
+        done.await().getOrThrow()
     }
 
     private fun enqueue(action: suspend () -> Unit) {

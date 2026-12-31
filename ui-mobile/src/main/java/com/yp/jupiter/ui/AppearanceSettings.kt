@@ -113,9 +113,9 @@ internal fun AppearanceSettings(model: MobileModel) {
                     Artwork(model.artwork, track, cover, thumbnail = true)
                 }
                 Column(Modifier.weight(1f)) {
-                    Text(track?.title ?: "Jupiter", style = MaterialTheme.typography.titleSmall,
+                    Text(track?.title ?: "Jupiter", Modifier.slowMarquee(), style = MaterialTheme.typography.titleSmall,
                         maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-                    Text(track?.artist ?: "#" + settings.accent.hex(), Modifier.artistMarquee(), color = colors.onSurfaceVariant,
+                    Text(track?.artist ?: "#" + settings.accent.hex(), Modifier.slowMarquee(), color = colors.onSurfaceVariant,
                         style = MaterialTheme.typography.bodySmall, maxLines = 1,
                         overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                 }

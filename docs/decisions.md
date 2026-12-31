@@ -44,3 +44,11 @@ Record ID, date, status, context, decision, consequences and evidence.
 - **Decision** — Share immutable sound preferences across decks. Keep ReplayGain metadata, EQ history and pending output separate per deck. Apply processing after codec trimming, before the platform sink.
 - **Consequences** — Overlapping tracks retain their own gain values. Retries reuse the processed buffer. Neutral settings and unsupported PCM encodings bypass processing. Cast receivers decode the original file.
 - **Evidence** — SoundProcessorTest checks peak handling, metadata fallback and individual bands. EnginePlaybackTest checks tagged FLAC and EQ at the decoded output on Pixel 9a.
+
+## ADR-006 — Portable library data and manual backups
+
+**Approved for v0.3.0**
+
+Room versions 5 and 6 preserve track IDs and mark old metadata for a one-time refresh on rescan. Sampled audio identities identify potential duplicates. The maintenance screen receives track IDs only.
+
+Backups reference tracks independently of device-local IDs. Match samples, disambiguate by path and skip ambiguous references. Revalidate matches before the Room transaction. Serialize replacement with paused playback checkpoints, then reload the retained listening event. Preferences outside Room apply separately, so surface partial failures. No scheduled backup or network service is introduced.

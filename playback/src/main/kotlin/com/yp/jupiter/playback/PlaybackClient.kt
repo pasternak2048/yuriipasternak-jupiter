@@ -34,6 +34,12 @@ internal abstract class PlaybackModule {
 internal class PlaybackClient @Inject constructor(
     @param:ApplicationContext private val context: Context,
 ) : Playback {
+    internal var coordinator: PlaybackCoordinator? = null
+
+    override suspend fun replaceHistory(replace: suspend () -> Unit) {
+        checkNotNull(coordinator).replaceHistory(replace)
+    }
+
     private val prefs = context.getSharedPreferences("sound", Context.MODE_PRIVATE)
     private val effects = MutableStateFlow(SoundSettings(
         replayGain = ReplayGainMode.entries.find { it.name == prefs.getString("gain", null) } ?: ReplayGainMode.OFF,

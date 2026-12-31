@@ -9,6 +9,31 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class LibraryViewTest {
+    @Test fun missingYearsStayLastAndUnplayedTracksCountAsZero() {
+        val songs = listOf(track(1), track(2).copy(year = 2020), track(3).copy(year = 1990))
+        val counts = mapOf(TrackId(1) to 3L, TrackId(3) to 8L)
+        fun ids(order: LibraryOrder) = songs.sortedTracks(order, counts).map { it.id.value }
+        assertEquals(listOf(3L, 2L, 1L), ids(LibraryOrder.YearAscending))
+        assertEquals(listOf(2L, 3L, 1L), ids(LibraryOrder.YearDescending))
+        assertEquals(listOf(2L, 1L, 3L), ids(LibraryOrder.LeastPlayed))
+        assertEquals(listOf(3L, 1L, 2L), ids(LibraryOrder.MostPlayed))
+    }
+
+    @Test fun statisticsSeparateStartsTimeAndQualifiedPlays() {
+        val songs = (1L..3).map { track(it).copy(artist = "Atlas", album = "North") }
+        val summary = listeningSummary(LibraryView(songs), listOf(
+            TrackStats(TrackId(1), 80, 4, 3, 150_000),
+            TrackStats(TrackId(2), 90, 1, 1, 40_000),
+            TrackStats(TrackId(3), 95, 1, 0, 900),
+        ))
+        assertEquals(190_900L, summary.listenedMs)
+        assertEquals(6L, summary.starts)
+        assertEquals(4L, summary.plays)
+        assertEquals(listOf(3L, 1L), summary.tracks.map { it.plays })
+        assertEquals(4L, summary.artists.single().plays)
+        assertEquals(4L, summary.albums.single().plays)
+    }
+
     @Test fun naturalOrderHandlesCasePaddingAndLargeNumbers() {
         val names = listOf("Vol. 10", "Vol. 002", "vol. 2", "Vol. 1", "Vol. 99999999999999999999999")
         val songs = names.mapIndexed { index, title ->
@@ -85,11 +110,13 @@ class LibraryViewTest {
             stats(4, 200, 2), stats(3, 300, 2), stats(1, 400, 0),
             stats(2, 200, 8), stats(6, 500, 9),
         )
-        val shelves = view.shelves(history, TrackId(3))
+        val shelves = view.shelves(history, TrackId(3), now = 30L * 86_400_000 + 300)
         fun List<Track>.ids() = map { it.id.value.toInt() }
         assertEquals(listOf(1, 2, 4), shelves.recent.ids())
         assertEquals(listOf(5, 4, 3, 2, 1), shelves.added.ids())
         assertEquals(listOf(2, 3, 4), shelves.popular.ids())
+        assertEquals(listOf(4, 2, 3), shelves.forgotten.ids())
+        assertEquals(listOf(5), shelves.neverPlayed.ids())
         assertTrue(view.shelves(emptyList(), null).recent.isEmpty())
     }
 

@@ -34,6 +34,10 @@ A single planet tap replays the original tilt. Five taps within 1.6 seconds open
 
 On tapping the search field, show up to ten local searches in a dropdown aligned to the results margins. Tap to repeat, remove one or clear all. Hide the dropdown while typing. Save a term only on submission or opening a result. Group matches by tracks, artists, albums, folders and genres. Use normal row typography without match highlighting. Keep the full track order when playing from a preview. Back from a group returns to results.
 
+## Library refinements in v0.3.0
+
+Use the For you chart action for rankings. Keep smart cards aligned with short labels and separate them from personal playlists. Long track, artist and playlist names scroll only on overflow when animation is enabled. Use the shared popup for sorting, with separate field and direction controls. Keep maintenance read-only with category pills and counts. Backup shows the last local export time, matched and missing tracks and explicit replacement confirmation.
+
 ## Original prototype interactions
 Bottom navigation: Для тебе, Пошук, Бібліотека, Колекція. Home: continue listening, recently played, recently added, most played; local history only. Track cards include artwork and play action. Library pills: artists, albums, tracks, genres, folders. Collection: two-column playlist grid, non-deletable Favorites first, no play overlays. Mini-player above navigation; tap opens full player, swipe down collapses. Playback continues across navigation. Track context menu: favorites, playlist, queue, info. Queue reorder and removal. Full player: square album art, waveform (superseded by the particle spectrum above), seek and transport controls. Settings: theme, accent, crossfade, manual scan. Cover empty library, denied permission, scan progress/cancel/error/success, empty queue and playlists.
 

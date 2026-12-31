@@ -159,7 +159,7 @@ internal fun GroupRow(group: Group, category: Category, folderTools: FolderTools
         )
         Column(Modifier.weight(1f)) {
             Text(group.name.ifBlank { stringResource(category.fallback) }, fontWeight = FontWeight.Bold,
-                modifier = if (category == Category.Artists) Modifier.artistMarquee() else Modifier,
+                modifier = if (category == Category.Artists) Modifier.slowMarquee() else Modifier,
                 maxLines = if (category == Category.Artists) 1 else 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
             Text(if (pinned) group.key.trimEnd('/') else trackCount(group.tracks.size), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
         }

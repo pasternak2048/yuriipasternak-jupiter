@@ -50,6 +50,154 @@ class MobileFlowTest {
         }
     }
 
+    @Test fun backupAndRestore() {
+        start()
+        action(R.string.settings).performClick()
+        text(R.string.backup_title).performScrollTo().performClick()
+        text(R.string.backup_create).performScrollTo().assertIsDisplayed()
+        text(R.string.backup_choose).performScrollTo().assertIsDisplayed()
+        val activity = compose.activity
+        val file = java.io.File.createTempFile("backup", ".json", activity.cacheDir)
+        val uri = android.net.Uri.fromFile(file)
+        val backups = fixture.model.backups
+        try {
+            compose.runOnIdle { backups.exportBackup(activity, uri) }
+            awaitText(label(R.string.backup_saved))
+            fun preview() {
+                compose.runOnIdle { backups.previewBackup(activity, uri) }
+                awaitText(label(R.string.backup_preview))
+                text(R.string.backup_skipped).performScrollTo().assertIsDisplayed()
+            }
+            preview()
+            text(R.string.cancel).performClick()
+            compose.runOnIdle { assertEquals(0, fixture.restores) }
+            preview()
+            text(R.string.backup_replace).assertIsDisplayed().performClick()
+            awaitText(label(R.string.backup_restored))
+            compose.runOnIdle { assertEquals(1, fixture.restores) }
+        } finally {
+            file.delete()
+        }
+    }
+
+    @Test fun maintenanceReview() {
+        fixture.duplicateCandidates.value = listOf(listOf(first.id, second.id))
+        start(listOf(first.copy(year = 2020, trackNumber = 1, fileName = "a.mp3"),
+            second.copy(titleMissing = true, fileName = "b.mp3")))
+        action(R.string.settings).performClick()
+        text(R.string.maintenance).performScrollTo().performClick()
+        awaitText("Music/a.mp3")
+        compose.onNodeWithText("Music/b.mp3").performScrollTo().performClick()
+        text(R.string.track_info).assertIsDisplayed()
+        text(R.string.close).performClick()
+        text(R.string.maintenance_tags).performClick()
+        compose.onNodeWithText("Music/a.mp3").assertDoesNotExist()
+        compose.onNodeWithText(label(R.string.maintenance_title), substring = true).performScrollTo().assertIsDisplayed()
+        text(R.string.maintenance_duplicates).performClick()
+        fixture.duplicateCandidates.value = emptyList()
+        awaitText(label(R.string.maintenance_unique))
+        back()
+        text(R.string.maintenance).performScrollTo().assertIsDisplayed()
+        assertTrue(fixture.commands.isEmpty())
+    }
+
+    @Test fun advancedTrackSorting() {
+        fixture.statistics.value = listOf(TrackStats(second.id, 10, 4, 2, 120_000))
+        start(listOf(first.copy(year = 2022), second.copy(year = 1990, durationMs = 240_000)))
+        tab(R.string.tab_library).performClick()
+        text(R.string.tracks).performClick()
+        awaitText(second.title)
+        fun sort(option: Int, direction: Int, expected: Track) {
+            action(R.string.library_sort).performClick()
+            text(direction).performScrollTo().performClick()
+            text(option).performScrollTo().performClick()
+            text(R.string.apply).performClick()
+            compose.waitUntil(5000) {
+                val nodes = compose.onAllNodes(hasText(first.title) or hasText(second.title)).fetchSemanticsNodes()
+                nodes.size == 2 && nodes.minBy { it.boundsInRoot.top }.config
+                    .getOrElse(androidx.compose.ui.semantics.SemanticsProperties.Text) { emptyList() }
+                    .any { it.text == expected.title }
+            }
+        }
+        sort(R.string.sort_added, R.string.sort_ascending, second)
+        sort(R.string.sort_added, R.string.sort_descending, first)
+        sort(R.string.duration, R.string.sort_descending, second)
+        sort(R.string.duration, R.string.sort_ascending, first)
+        sort(R.string.sort_plays, R.string.sort_descending, second)
+        sort(R.string.sort_plays, R.string.sort_ascending, first)
+        sort(R.string.maintenance_year, R.string.sort_ascending, second)
+        sort(R.string.maintenance_year, R.string.sort_descending, first)
+        sort(R.string.sort_name, R.string.sort_ascending, first)
+    }
+
+    @Test fun rankingShortcuts() {
+        fixture.statistics.value = listOf(TrackStats(first.id, 1L, 5, 3, 180_000))
+        start()
+        action(R.string.listening_statistics).performClick()
+        awaitText(label(R.string.stat_tracks))
+        compose.onNodeWithText(first.album).performScrollTo().performClick()
+        awaitText(second.title)
+        tab(R.string.tab_library).assertIsSelected()
+        tab(R.string.tab_for_you).performClick()
+        awaitText(label(R.string.stat_artists))
+        compose.onNode(hasText(first.artist) and !hasText(first.album) and !hasText(first.title))
+            .performScrollTo().performClick()
+        awaitText(second.title)
+        tab(R.string.tab_library).assertIsSelected()
+        tab(R.string.tab_for_you).performClick()
+        awaitText(label(R.string.stat_tracks))
+        compose.onNodeWithText(first.title).performScrollTo().performClick()
+        compose.waitUntil(5000) { fixture.playbackState.value.queue.currentTrack == first.id }
+    }
+
+    @Test fun ukrainianSmartCardsKeepOneLine() {
+        val config = android.content.res.Configuration(compose.activity.resources.configuration)
+        config.setLocale(java.util.Locale.forLanguageTag("uk"))
+        val localized = compose.activity.createConfigurationContext(config)
+        compose.setContent {
+            androidx.compose.runtime.CompositionLocalProvider(
+                androidx.compose.ui.platform.LocalContext provides localized,
+                androidx.compose.ui.platform.LocalConfiguration provides config,
+            ) {
+                JupiterTheme {
+                    Box(Modifier.size(320.dp, 520.dp)) { CollectionScreen(fixture.model) { _, _ -> } }
+                }
+            }
+        }
+        val heights = SmartMix.entries.map { mix ->
+            val label = localized.getString(mix.title)
+            val node = compose.onNodeWithText(label, useUnmergedTree = true)
+            val layouts = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
+            node.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+            assertFalse(label, layouts.single().isLineEllipsized(0))
+            compose.onNodeWithText(label).fetchSemanticsNode().size.height
+        }
+        assertEquals(1, heights.distinct().size)
+    }
+
+    @Test fun listeningAndSmartPlaylists() {
+        fixture.statistics.value = listOf(TrackStats(first.id, 1L, 5, 3, 180_000))
+        start()
+        action(R.string.listening_statistics).performClick()
+        awaitText(label(R.string.stat_tracks))
+        text(R.string.stat_time).assertIsDisplayed()
+        text(R.string.stat_artists).performScrollTo().assertIsDisplayed()
+        text(R.string.stat_albums).performScrollTo().assertIsDisplayed()
+        back()
+        tab(R.string.tab_collection).performClick()
+        for (title in SmartMix.entries.map { it.title }) {
+            text(title).performScrollTo().performClick()
+            awaitText(label(R.string.play))
+            val unplayed = title == R.string.smart_unplayed
+            awaitText(if (unplayed) second.title else first.title)
+            if (unplayed) {
+                compose.onNodeWithText(first.title).assertDoesNotExist()
+                text(R.string.play).performScrollTo().performClick()
+                compose.waitUntil(5000) { fixture.playbackState.value.queue.currentTrack == second.id }
+            } else back()
+        }
+    }
+
     private fun start(tracks: List<Track> = music) {
         val orientation = InstrumentationRegistry.getArguments().getString("expectedOrientation")
         if (orientation != null) assertEquals(orientation.toInt(), compose.activity.resources.configuration.orientation)
@@ -401,7 +549,9 @@ class MobileFlowTest {
         val names = listOf("Afterglow", "Slow Orbit", "Amber Skies", "Meridian", "Echo Bay", "Still Waters", "Northern Lights", "In Transit", "Glass Harbour", "First Light")
         val artists = listOf("Vela North", "Lumen Field", "Arden Vale", "Iris Lake", "Night Atlas")
         val songs = names.mapIndexed { i, title ->
-            first.copy(id = TrackId(i + 1L), title = title, album = "Vol. ${i + 1}", artist = artists[i % artists.size], durationMs = 244000)
+            first.copy(id = TrackId(i + 1L), title = title, album = "Vol. ${i + 1}", artist = artists[i % artists.size],
+                durationMs = 244000, fileName = "$title.flac", year = if (i % 3 == 0) 0 else 2025 - i,
+                trackNumber = if (i % 2 == 0) 0 else i + 1)
         }
         // Orbit samples exported by PlanetArtworkTest on the Pixel.
         val assets = InstrumentationRegistry.getInstrumentation().context.assets
@@ -423,7 +573,8 @@ class MobileFlowTest {
         start(songs)
         compose.runOnIdle {
             fixture.statistics.value = songs.take(7).mapIndexed { index, song ->
-                TrackStats(song.id, 100L - index, 9L - index, 8L - index, 180000L)
+                TrackStats(song.id, System.currentTimeMillis() - index * 604800000L,
+                    29L - index * 3, 26L - index * 3, (26L - index * 3) * 184000L)
             }
             fixture.model.play(songs)
             if (export) fixture.model.playback.send(PlaybackCommand.ToggleRepeat)
@@ -439,6 +590,13 @@ class MobileFlowTest {
             }
         }
         capture("home")
+        if (export) {
+            action(R.string.listening_statistics).performClick()
+            awaitText(label(R.string.stat_tracks))
+            capture("statistics")
+            back()
+            compose.waitForIdle()
+        }
         if (export) compose.mainClock.autoAdvance = false
         try {
             action(R.string.open_player).performClick()
@@ -488,6 +646,13 @@ class MobileFlowTest {
             text(R.string.music_library).performScrollTo().performClick()
             capture("scan")
             back()
+            text(R.string.maintenance).performScrollTo().performClick()
+            text(R.string.maintenance_tags).performClick()
+            capture("maintenance")
+            back()
+            text(R.string.backup_title).performScrollTo().performClick()
+            capture("backup")
+            back()
         }
         text(R.string.appearance).performScrollTo().performClick()
         control(R.string.light).performScrollTo().performClick()
@@ -523,12 +688,14 @@ class MobileFlowTest {
         action(R.string.clear_search).performClick()
         awaitText(second.title)
         action(R.string.library_sort).performClick()
-        text(R.string.library_sort_descending).performClick()
+        text(R.string.sort_descending).performClick()
+        text(R.string.apply).performClick()
         text(R.string.artists).performClick()
         text(R.string.tracks).performClick()
         action(R.string.library_sort).performClick()
-        text(R.string.library_sort_descending).assertIsSelected()
-        text(R.string.library_sort_name).performClick()
+        text(R.string.sort_descending).assertIsSelected()
+        text(R.string.sort_ascending).performClick()
+        text(R.string.apply).performClick()
         awaitText(first.title)
         compose.onNodeWithText(first.title).performTouchInput { longClick() }
         compose.onNodeWithText(second.title).performClick()

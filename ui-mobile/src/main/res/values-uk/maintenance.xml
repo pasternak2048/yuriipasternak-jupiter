@@ -1,0 +1,15 @@
+<resources>
+    <string name="maintenance">Перевірка бібліотеки</string>
+    <string name="maintenance_summary">Пошук дублікатів і відсутніх тегів</string>
+    <string name="maintenance_duplicates">Можливі дублікати</string>
+    <string name="maintenance_tags">Відсутні теги</string>
+    <string name="maintenance_file">Файл</string>
+    <string name="maintenance_year">Рік</string>
+    <string name="maintenance_title">Назва</string>
+    <string name="maintenance_pending">Повторно проскануйте бібліотеку, щоб перевірити теги раніше доданих треків.</string>
+    <string name="maintenance_complete">Усі перевірені теги доступних треків заповнено.</string>
+    <string name="maintenance_missing">Бракує тегів: %1$s</string>
+    <string name="maintenance_unique">Збігів аудіофрагментів не знайдено.</string>
+    <string name="maintenance_hint">У цих файлах збігаються фрагменти аудіо. Порівняйте їх, щоб переконатися, чи це дублікати.</string>
+    <string name="maintenance_group">Група %1$d</string>
+</resources>

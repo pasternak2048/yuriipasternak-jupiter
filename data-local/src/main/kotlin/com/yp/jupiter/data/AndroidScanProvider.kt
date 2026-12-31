@@ -112,7 +112,7 @@ internal class AndroidScanProvider(private val context: Context) : ScanProvider 
         val collection = Media.getContentUri(root.rootId)
         val columns = mutableListOf(
             Media._ID, Media.DISPLAY_NAME, Media.RELATIVE_PATH, Media.MIME_TYPE,
-            Media.SIZE, Media.DATE_MODIFIED, Media.TITLE, Media.ARTIST, Media.ALBUM, Media.DURATION,
+            Media.SIZE, Media.DATE_MODIFIED, Media.TITLE, Media.ARTIST, Media.ALBUM, Media.DURATION, Media.YEAR,
         )
         // Match the top-level Music directory and descendants only. Explicit trees are independent.
         val musicPath = "${Environment.DIRECTORY_MUSIC}/%"
@@ -129,7 +129,7 @@ internal class AndroidScanProvider(private val context: Context) : ScanProvider 
             while (cursor.moveToNext()) {
                 signal.throwIfCanceled()
                 val generation = if (Build.VERSION.SDK_INT >= 30) {
-                    maxOf(cursor.getLong(10), cursor.getLong(11))
+                    maxOf(cursor.getLong(11), cursor.getLong(12))
                 } else null
                 if (generation != null && generation > checkNotNull(root.generation)) throw InventoryChanged()
                 val id = cursor.getLong(0)
@@ -144,7 +144,7 @@ internal class AndroidScanProvider(private val context: Context) : ScanProvider 
                     sizeBytes = cursor.getLong(4), modifiedAtMs = cursor.getLong(5) * 1_000L,
                     generation = generation, title = cursor.getString(6).orEmpty(),
                     artist = cursor.getString(7).orEmpty(), album = cursor.getString(8).orEmpty(),
-                    durationMs = cursor.getLong(9),
+                    durationMs = cursor.getLong(9), year = cursor.getInt(10).takeIf { it in 1000..9999 } ?: 0,
                 )
             }
         }

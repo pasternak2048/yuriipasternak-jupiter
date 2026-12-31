@@ -54,7 +54,7 @@ internal fun trackCount(count: Int): String =
 
 
 // List rows skip the player fade layers. Compose only animates overflowing text.
-internal fun Modifier.artistMarquee(): Modifier =
+fun Modifier.slowMarquee(): Modifier =
     if (android.animation.ValueAnimator.areAnimatorsEnabled()) basicMarquee(
         iterations = Int.MAX_VALUE, initialDelayMillis = 3000, repeatDelayMillis = 1800, velocity = 22.dp,
     ) else this
@@ -63,13 +63,13 @@ internal fun Modifier.artistMarquee(): Modifier =
 internal fun TrackText(title: String, secondary: String, modifier: Modifier = Modifier, active: Boolean = false, scrollTitle: Boolean = false) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(3.dp)) {
         Text(
-            title, modifier = if (scrollTitle) Modifier.playbackTitle() else Modifier,
+            title, modifier = if (scrollTitle) Modifier.playbackTitle() else Modifier.slowMarquee(),
             style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold,
             color = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
             maxLines = 1, overflow = TextOverflow.Ellipsis,
         )
         Text(
-            secondary, modifier = if (scrollTitle) Modifier.playbackTitle(artist = true) else Modifier.artistMarquee(),
+            secondary, modifier = if (scrollTitle) Modifier.playbackTitle(artist = true) else Modifier.slowMarquee(),
             color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall,
             maxLines = 1, overflow = TextOverflow.Ellipsis,
         )

@@ -21,7 +21,7 @@ import androidx.compose.ui.unit.dp
 
 private fun Context.languagePreferences() = getSharedPreferences("language", Context.MODE_PRIVATE)
 
-private fun Context.languageTag(): String =
+internal fun Context.languageTag(): String =
     if (Build.VERSION.SDK_INT >= 33) {
         getSystemService(LocaleManager::class.java).applicationLocales.get(0)?.language.orEmpty()
     } else {

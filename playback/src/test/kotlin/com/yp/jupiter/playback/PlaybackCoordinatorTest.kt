@@ -113,6 +113,21 @@ class PlaybackCoordinatorTest {
         }
     }
 
+    @Test fun restoreWhilePausedDropsThePreviousListeningEvent() = runTest {
+        val f = Fixture(this)
+        f.send(Start(listOf(f.a)))
+        f.waitFor(1000)
+        f.send(Toggle)
+        assertTrue(f.store.saved.event != null)
+        f.coordinator.replaceHistory {
+            f.store.saved = f.store.saved.copy(event = null)
+            f.store.events.clear()
+        }
+        f.send(Seek(f.state.queue.current!!, 4000))
+        assertTrue(f.store.events.isEmpty())
+        assertEquals(4000L, f.store.saved.positionMs)
+    }
+
     @Test fun repeatOneRearmsLocalHandoffsAndReloadsOnRemoteEnd() = runTest {
         val f = Fixture(this)
         f.send(Start(listOf(f.a, f.b)))

@@ -34,6 +34,7 @@ internal enum class Shelf(@StringRes val title: Int) {
     Recent(R.string.recently_played),
     Added(R.string.recently_added),
     Popular(R.string.most_played),
+    Statistics(R.string.listening_statistics),
 }
 
 @Composable
@@ -210,12 +211,13 @@ private fun ShelfHeader(shelf: Shelf, more: Boolean, onAll: () -> Unit) {
 }
 
 @Composable
-internal fun ShelfScreen(model: MobileModel, shelf: Shelf, albumId: Long?) {
+internal fun ShelfScreen(model: MobileModel, shelf: Shelf, albumId: Long?, browse: (Track, Category) -> Unit) {
     val home by model.shelves.collectAsStateWithLifecycle()
     val album = remember(home.releases, albumId) {
         if (albumId == null) null else home.releases.firstOrNull { tracks -> tracks.any { it.id.value == albumId } }
     }
     val tracks = when (shelf) {
+        Shelf.Statistics -> return ListeningStatistics(model, browse)
         Shelf.Recent -> home.recent
         Shelf.Added -> album ?: home.added
         Shelf.Popular -> home.popular

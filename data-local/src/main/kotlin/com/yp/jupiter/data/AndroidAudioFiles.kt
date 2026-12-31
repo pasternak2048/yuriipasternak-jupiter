@@ -31,13 +31,17 @@ internal class AndroidAudioFiles(private val resolver: ContentResolver) : AudioF
         fun tag(key: Int): String = tags.extractMetadata(key).cleanTag()
         val track = tag(MediaMetadataRetriever.METADATA_KEY_CD_TRACK_NUMBER)
         val disc = tag(MediaMetadataRetriever.METADATA_KEY_DISC_NUMBER)
+        val title = tag(MediaMetadataRetriever.METADATA_KEY_TITLE)
         TrackRow(
-            title = tag(MediaMetadataRetriever.METADATA_KEY_TITLE)
+            titleMissing = title.isBlank(),
+            title = title
                 .ifEmpty { file.title.cleanTag() }.ifEmpty { file.name.substringBeforeLast('.') },
             artist = tag(MediaMetadataRetriever.METADATA_KEY_ARTIST).ifEmpty { file.artist.cleanTag() },
             album = tag(MediaMetadataRetriever.METADATA_KEY_ALBUM).ifEmpty { file.album.cleanTag() },
             albumArtist = tag(MediaMetadataRetriever.METADATA_KEY_ALBUMARTIST),
             genre = tag(MediaMetadataRetriever.METADATA_KEY_GENRE),
+            year = tagYear(tag(MediaMetadataRetriever.METADATA_KEY_YEAR))
+                ?: tagYear(tag(MediaMetadataRetriever.METADATA_KEY_DATE)) ?: file.year,
             folder = file.folder,
             durationMs = (tag(MediaMetadataRetriever.METADATA_KEY_DURATION).toLongOrNull()
                 ?.takeIf { it > 0 } ?: file.durationMs).coerceAtLeast(0),

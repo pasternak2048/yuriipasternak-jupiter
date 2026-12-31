@@ -23,6 +23,9 @@ data class Track(
     val mimeType: String = "",
     val available: Boolean = true,
     val fileName: String = "",
+    val year: Int = 0,
+    val titleMissing: Boolean = false,
+    val tagsPending: Boolean = false,
 )
 
 fun interface MissingArtwork {
@@ -30,6 +33,8 @@ fun interface MissingArtwork {
 }
 
 interface Catalog {
+    /** Distinct available tracks matching sampled file content. Not proof of identical files. */
+    val duplicateCandidates: Flow<List<List<TrackId>>> get() = kotlinx.coroutines.flow.flowOf(emptyList())
     /** Lightweight metadata only. Open artwork lazily for visible items. */
     val tracks: Flow<List<Track>>
     suspend fun track(id: TrackId): Track?

@@ -1,0 +1,6 @@
+<resources>
+    <string name="smart_added">New tracks</string>
+    <string name="smart_lists">Smart playlists</string>
+    <string name="smart_forgotten">Forgotten</string>
+    <string name="smart_unplayed">Never played</string>
+</resources>

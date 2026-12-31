@@ -1,0 +1,15 @@
+<resources>
+    <string name="maintenance">Library maintenance</string>
+    <string name="maintenance_summary">Review duplicates and missing tags</string>
+    <string name="maintenance_duplicates">Possible duplicates</string>
+    <string name="maintenance_tags">Missing tags</string>
+    <string name="maintenance_file">File</string>
+    <string name="maintenance_year">Year</string>
+    <string name="maintenance_title">Title</string>
+    <string name="maintenance_pending">Rescan your library to check older tracks for missing tags.</string>
+    <string name="maintenance_complete">No missing tags found in available tracks.</string>
+    <string name="maintenance_missing">Missing: %1$s</string>
+    <string name="maintenance_unique">No matching audio samples found.</string>
+    <string name="maintenance_hint">These files share matching audio samples. Compare them before deciding whether they are copies.</string>
+    <string name="maintenance_group">Group %1$d</string>
+</resources>

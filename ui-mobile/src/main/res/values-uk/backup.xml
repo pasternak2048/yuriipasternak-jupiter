@@ -1,0 +1,28 @@
+<resources>
+    <string name="backup_title">Резервні копії</string>
+    <string name="backup_summary">Зберегти дані або відновити їх із файлу</string>
+    <string name="backup_export">Зберегти у файл</string>
+    <string name="backup_import">Відновити з файлу</string>
+    <string name="backup_latest">Остання копія на цьому пристрої · %1$s</string>
+    <string name="backup_never">На цьому пристрої ще не створювали копій</string>
+    <string name="backup_contents">Збережіть плейлисти, улюблене, налаштування й історію прослуховувань в одному файлі JSON.</string>
+    <string name="backup_scan">Спершу проскануйте музику. Перед відновленням перевірте, скільки треків знайдено.</string>
+    <string name="backup_create">Створити копію</string>
+    <string name="backup_choose">Вибрати копію</string>
+    <string name="backup_exclusions">Музичні файли, черга, дозволи на доступ до папок і калібрування Bluetooth залишаються на цьому пристрої.</string>
+    <string name="backup_privacy">Файл не зашифровано. Зберігайте його в захищеному місці.</string>
+    <string name="backup_preview">Відновити дані з копії?</string>
+    <string name="backup_review_warning">Поточні плейлисти, улюблене, налаштування й історію прослуховувань буде замінено безповоротно.</string>
+    <string name="backup_playlists">Плейлисти</string>
+    <string name="backup_favorites">Улюблені треки</string>
+    <string name="backup_matched">Знайдено треків</string>
+    <string name="backup_missing">Не знайдено треків</string>
+    <string name="backup_skipped">Відсутні треки та їхню історію прослуховувань буде пропущено.</string>
+    <string name="backup_replace">Замінити</string>
+    <string name="backup_saved">Резервну копію збережено.</string>
+    <string name="backup_restored">Дані відновлено.</string>
+    <string name="backup_failed">Не вдалося завершити дію. Перевірте файл і доступ до сховища та спробуйте ще раз.</string>
+    <string name="backup_partial">Дані бібліотеки відновлено. Деякі налаштування не вдалося застосувати.</string>
+    <string name="backup_playing">Перед відновленням призупиніть відтворення.</string>
+    <string name="backup_no_match">Збігів немає. Проскануйте музику та знову виберіть резервну копію.</string>
+</resources>

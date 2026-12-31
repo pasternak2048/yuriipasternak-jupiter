@@ -1,0 +1,14 @@
+<resources>
+    <string name="sort_name">Назва</string>
+    <string name="sort_added">Дата додавання</string>
+    <string name="sort_plays">Прослуховування</string>
+    <string name="sort_size">Кількість треків</string>
+    <string name="sort_ascending">За зростанням</string>
+    <string name="sort_descending">За спаданням</string>
+    <string name="my_playlists">Мої плейлисти</string>
+    <string name="smart_empty_added">Додайте музику до бібліотеки.</string>
+    <string name="smart_empty_popular">Прослухайте 30 секунд або половину треку, щоб він з’явився тут.</string>
+    <string name="smart_empty_forgotten">Тут з’являться треки, які ви не вмикали 30 днів.</string>
+    <string name="smart_empty_unplayed">Ви вже вмикали всі треки бібліотеки.</string>
+    <string name="matching_groups">Групи збігів</string>
+</resources>

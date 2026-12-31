@@ -31,12 +31,47 @@ internal fun playlistTitle(model: MobileModel, id: Long?): String {
     return lists.firstOrNull { it.id.value == id }?.name ?: stringResource(R.string.playlist)
 }
 
+internal enum class SmartMix(val title: Int, val icon: androidx.compose.ui.graphics.vector.ImageVector) {
+    Added(R.string.smart_added, JupiterIcons.Disc),
+    Popular(R.string.most_played, JupiterIcons.Spectrum),
+    Forgotten(R.string.smart_forgotten, JupiterIcons.History),
+    Unplayed(R.string.smart_unplayed, JupiterIcons.Play);
+
+    fun tracks(home: HomeShelves) = when (this) {
+        Added -> home.added.take(50)
+        Popular -> home.popular
+        Forgotten -> home.forgotten
+        Unplayed -> home.neverPlayed
+    }
+}
+
+@Composable
+private fun MixArt(mix: SmartMix, modifier: Modifier, selected: Boolean = false) {
+    val colors = MaterialTheme.colorScheme
+    val ink = if (selected) colors.onPrimaryContainer else colors.primary
+    Box(modifier.aspectRatio(1f).clip(MaterialTheme.shapes.small)
+        .background(Brush.linearGradient(listOf(ink.copy(alpha = .22f), ink.copy(alpha = .04f)))),
+        contentAlignment = Alignment.Center) {
+        androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
+            val center = androidx.compose.ui.geometry.Offset(
+                if (mix == SmartMix.Added || mix == SmartMix.Popular) 0f else size.width,
+                if (mix == SmartMix.Added || mix == SmartMix.Forgotten) 0f else size.height)
+            repeat(5) { i ->
+                drawCircle(ink.copy(alpha = .14f), size.width * (.28f + .18f * i), center,
+                    style = androidx.compose.ui.graphics.drawscope.Stroke(size.width * .016f))
+            }
+        }
+        Icon(mix.icon, null, Modifier.fillMaxSize(.54f), tint = ink)
+    }
+}
+
 private enum class CollectionOrder(val label: Int) {
     Name(R.string.library_sort_name), Descending(R.string.library_sort_descending), Count(R.string.library_sort_count),
 }
 
 @Composable
-internal fun CollectionScreen(model: MobileModel, selectedId: Long? = null, open: (Long?) -> Unit) {
+internal fun CollectionScreen(model: MobileModel, selectedId: Long? = null, smart: SmartMix? = null,
+    open: (Long?, SmartMix?) -> Unit) {
     val library by model.library.collectAsStateWithLifecycle()
     val favorites by model.favorites.collectAsStateWithLifecycle()
     val playlists by model.playlists.collectAsStateWithLifecycle()
@@ -57,10 +92,12 @@ internal fun CollectionScreen(model: MobileModel, selectedId: Long? = null, open
     val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
     val favoritesMatch = search.isNullOrBlank() ||
         stringResource(R.string.favorites).contains(search.orEmpty().trim(), ignoreCase = true)
-    fun choose(id: Long?) {
+    val home by model.shelves.collectAsStateWithLifecycle()
+    val mixes = SmartMix.entries.filter { stringResource(it.title).contains(search.orEmpty().trim(), true) }
+    fun choose(id: Long?, mix: SmartMix? = null) {
         focusManager.clearFocus()
         search = null
-        open(id)
+        open(id, mix)
     }
     LaunchedEffect(search, order) {
         if (!search.isNullOrBlank() || order != CollectionOrder.Name) grid.scrollToItem(0)
@@ -89,7 +126,7 @@ internal fun CollectionScreen(model: MobileModel, selectedId: Long? = null, open
                             var menu by remember { mutableStateOf(false) }
                             ActionIcon(JupiterIcons.ListFilter, stringResource(R.string.library_sort),
                                 active = order != CollectionOrder.Name) { menu = true }
-                            DropdownMenu(menu, { menu = false }) {
+                            JupiterMenu(menu, { menu = false }) {
                                 CollectionOrder.entries.forEach { choice ->
                                     DropdownMenuItem(text = { Text(stringResource(choice.label)) },
                                         modifier = Modifier.semantics { selected = order == choice },
@@ -100,7 +137,16 @@ internal fun CollectionScreen(model: MobileModel, selectedId: Long? = null, open
                         }
                     }
                 }
-                if (playlists.isNotEmpty()) ActionIcon(JupiterIcons.Plus, stringResource(R.string.new_playlist)) { creating = true }
+                ActionIcon(JupiterIcons.Plus, stringResource(R.string.new_playlist)) { creating = true }
+            }
+            fun LazyGridScope.personalPlaylists() {
+                if (results.isNotEmpty()) item("personal", span = { GridItemSpan(maxLineSpan) }) {
+                    Text(stringResource(R.string.my_playlists), style = MaterialTheme.typography.titleMedium)
+                }
+                items(results, key = { it.id.value }) { list ->
+                    PlaylistCard(model, library, list.name, list.tracks,
+                        favorite = false, active = wide && selectedId == list.id.value) { choose(list.id.value) }
+                }
             }
             LazyVerticalGrid(
                 state = grid, columns = GridCells.Fixed(if (wide) 1 else 2),
@@ -110,25 +156,48 @@ internal fun CollectionScreen(model: MobileModel, selectedId: Long? = null, open
             ) {
                 if (favoritesMatch) item(key = "favorites", span = { GridItemSpan(maxLineSpan) }) {
                     PlaylistCard(model, library, stringResource(R.string.favorites), favorites,
-                        favorite = true, active = wide && selectedId == null) { choose(null) }
+                        favorite = true, active = wide && selectedId == null && smart == null) { choose(null) }
                 }
-                if (playlists.isEmpty()) item(span = { GridItemSpan(maxLineSpan) }) {
-                    OutlinedButton(onClick = { creating = true }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-                        Icon(JupiterIcons.Plus, stringResource(R.string.new_playlist), Modifier.size(20.dp))
-                        Spacer(Modifier.width(8.dp))
-                        Text(stringResource(R.string.new_playlist))
+                if (wide) personalPlaylists()
+                if (mixes.isNotEmpty()) item("smart", span = { GridItemSpan(maxLineSpan) }) {
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(stringResource(R.string.smart_lists), style = MaterialTheme.typography.titleMedium)
+                        val scale = androidx.compose.ui.platform.LocalDensity.current.fontScale
+                        val columns = if (wide || scale > 1.15f ||
+                            androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 360) 1 else 2
+                        mixes.chunked(columns).forEach { group ->
+                            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                group.forEach { mix ->
+                                    val active = wide && smart == mix
+                                    val colors = MaterialTheme.colorScheme
+                                    Surface(onClick = { choose(null, mix) },
+                                        modifier = Modifier.weight(1f).fillMaxHeight().heightIn(min = 56.dp).semantics { selected = active },
+                                        shape = MaterialTheme.shapes.small,
+                                        color = if (active) colors.primaryContainer else colors.surfaceContainer) {
+                                        Row(Modifier.padding(8.dp), verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                            MixArt(mix, Modifier.size(if (wide) 40.dp else 34.dp), active)
+                                            Column(Modifier.weight(1f)) {
+                                                Text(stringResource(mix.title), style = MaterialTheme.typography.labelLarge,
+                                                    maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                                Text(trackCount(mix.tracks(home).size), style = MaterialTheme.typography.bodySmall,
+                                                    maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
                     }
-                } else if (results.isEmpty() && !favoritesMatch) item(span = { GridItemSpan(maxLineSpan) }) {
-                    Caption(stringResource(R.string.search_empty))
                 }
-                items(results, key = { it.id.value }) { list ->
-                    PlaylistCard(model, library, list.name, list.tracks,
-                        favorite = false, active = wide && selectedId == list.id.value) { choose(list.id.value) }
+                if (!wide) personalPlaylists()
+                if (results.isEmpty() && !favoritesMatch && mixes.isEmpty()) item(span = { GridItemSpan(maxLineSpan) }) {
+                    Caption(stringResource(R.string.search_empty))
                 }
             }
         }
         if (wide) Box(Modifier.weight(.61f)) {
-            key(selectedId) { PlaylistScreen(model, library, selectedId) }
+            key(selectedId, smart) { PlaylistScreen(model, library, selectedId, smart) }
         }
     }
     if (creating) PlaylistNameDialog(model, playlists, onDismiss = { creating = false })
@@ -152,7 +221,7 @@ private fun PlaylistCard(
             PlaylistCover(model, tracks, favorite, Modifier.size(if (wide) 48.dp else 68.dp))
             Column(Modifier.weight(1f)) {
                 val ink = if (active) colors.onPrimaryContainer else colors.onSurface
-                Text(name, fontWeight = FontWeight.Bold, color = ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(name, Modifier.slowMarquee(), fontWeight = FontWeight.Bold, color = ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(playlistSummary(ids.size, tracks), color = if (active) ink else colors.onSurfaceVariant,
                     style = MaterialTheme.typography.bodySmall)
             }
@@ -161,7 +230,7 @@ private fun PlaylistCard(
     } else Column(card) {
         PlaylistCover(model, tracks, false, Modifier.fillMaxWidth())
         Text(name, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(top = 8.dp, bottom = 3.dp))
+            modifier = Modifier.padding(top = 8.dp, bottom = 3.dp).slowMarquee())
         Caption(playlistSummary(ids.size, tracks))
     }
 }
@@ -206,12 +275,15 @@ private fun PlaylistCover(model: MobileModel, tracks: List<Track>, favorite: Boo
 }
 
 @Composable
-internal fun PlaylistScreen(model: MobileModel, library: LibraryView, id: Long?) {
+internal fun PlaylistScreen(model: MobileModel, library: LibraryView, id: Long?, smart: SmartMix?) {
     val favorites by model.favorites.collectAsStateWithLifecycle()
     val playlists by model.playlists.collectAsStateWithLifecycle()
     val list = playlists.firstOrNull { it.id.value == id }
     val members = if (id == null) favorites else list?.tracks.orEmpty()
-    val tracks = remember(library, members) { library.ordered(members) }
+    val tracks = if (smart != null) {
+        val home by model.shelves.collectAsStateWithLifecycle()
+        smart.tracks(home)
+    } else remember(library, members) { library.ordered(members) }
     val playable = remember(tracks) { tracks.filter { it.available } }
     val wide = LocalWideLayout.current
     var adding by rememberSaveable(id) { mutableStateOf(false) }
@@ -230,12 +302,13 @@ internal fun PlaylistScreen(model: MobileModel, library: LibraryView, id: Long?)
     }) {
         if (!wide) {
             Column(Modifier.fillMaxWidth().padding(vertical = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                PlaylistCover(model, tracks, id == null, Modifier.fillMaxWidth(.4f))
+                if (smart != null) MixArt(smart, Modifier.fillMaxWidth(.34f))
+                else PlaylistCover(model, tracks, id == null, Modifier.fillMaxWidth(.4f))
                 Spacer(Modifier.height(10.dp))
-                Caption(playlistSummary(members.size, tracks))
+                Caption(playlistSummary(tracks.size, tracks))
             }
         }
-        if (members.isNotEmpty()) FlowRow(
+        if (tracks.isNotEmpty()) FlowRow(
             Modifier.fillMaxWidth().padding(vertical = 4.dp),
             horizontalArrangement = Arrangement.SpaceEvenly, verticalArrangement = Arrangement.Center,
         ) {
@@ -253,8 +326,14 @@ internal fun PlaylistScreen(model: MobileModel, library: LibraryView, id: Long?)
                 Text(stringResource(R.string.shuffle))
             }
         }
-        if (members.isEmpty()) {
-            if (id == null) MusicPrompt(stringResource(R.string.empty_playlist),
+        if (tracks.isEmpty()) {
+            if (smart != null) MusicPrompt(stringResource(R.string.empty_playlist), stringResource(when (smart) {
+                SmartMix.Added -> R.string.smart_empty_added
+                SmartMix.Popular -> R.string.smart_empty_popular
+                SmartMix.Forgotten -> R.string.smart_empty_forgotten
+                SmartMix.Unplayed -> R.string.smart_empty_unplayed
+            }), icon = smart.icon)
+            else if (id == null) MusicPrompt(stringResource(R.string.empty_playlist),
                 stringResource(R.string.collection_favorites_hint), icon = JupiterIcons.Heart)
             else Caption(stringResource(R.string.empty_playlist))
         }

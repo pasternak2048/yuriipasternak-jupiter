@@ -1,30 +1,28 @@
 package com.yp.jupiter.ui
 
 import android.content.Context
-import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.semantics.Role
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.core.content.edit
 import com.yp.jupiter.core.Track
+import com.yp.jupiter.core.TrackId
 
-internal enum class LibraryOrder(@StringRes val label: Int) {
-    Default(R.string.library_sort_name),
-    Descending(R.string.library_sort_descending),
-    Newest(R.string.library_sort_newest),
-    MostTracks(R.string.library_sort_count),
-    Artist(R.string.artist),
-    Longest(R.string.library_sort_longest);
+internal enum class LibraryOrder {
+    Default, Descending, Newest, Oldest, MostTracks, FewestTracks,
+    Artist, ArtistDescending, Longest, Shortest, MostPlayed, LeastPlayed, YearDescending, YearAscending;
 
     fun supports(category: Category) = when (this) {
-        Artist, Longest -> category == Category.Tracks
-        MostTracks -> category != Category.Tracks
+        Artist, ArtistDescending, Longest, Shortest, MostPlayed, LeastPlayed, YearDescending, YearAscending -> category == Category.Tracks
+        MostTracks, FewestTracks -> category != Category.Tracks
         else -> true
     }
 }
@@ -55,9 +53,18 @@ internal val naturalName = Comparator<String> { a, b ->
     (a.length - i).compareTo(b.length - j)
 }
 
-internal fun List<Track>.sortedTracks(order: LibraryOrder): List<Track> = when (order) {
+internal fun List<Track>.sortedTracks(
+    order: LibraryOrder, counts: Map<TrackId, Long> = emptyMap(),
+): List<Track> = when (order) {
     LibraryOrder.Descending -> sortedWith(compareByDescending(naturalName) { it.title })
     LibraryOrder.Newest -> sortedByDescending { it.addedAtMs }
+    LibraryOrder.Oldest -> sortedBy { it.addedAtMs }
+    LibraryOrder.Shortest -> sortedBy { if (it.durationMs > 0) it.durationMs else Long.MAX_VALUE }
+    LibraryOrder.MostPlayed -> sortedByDescending { counts[it.id] ?: 0L }
+    LibraryOrder.LeastPlayed -> sortedBy { counts[it.id] ?: 0L }
+    LibraryOrder.YearDescending -> sortedByDescending { it.year }
+    LibraryOrder.YearAscending -> sortedBy { if (it.year > 0) it.year else Int.MAX_VALUE }
+    LibraryOrder.ArtistDescending -> sortedWith(compareByDescending(naturalName) { it.artist })
     LibraryOrder.Artist -> sortedWith(compareBy(naturalName) { it.artist })
     LibraryOrder.Longest -> sortedByDescending { it.durationMs }
     else -> sortedWith(compareBy(naturalName) { it.title })
@@ -65,10 +72,11 @@ internal fun List<Track>.sortedTracks(order: LibraryOrder): List<Track> = when (
 
 internal fun List<Group>.sortedGroups(order: LibraryOrder): List<Group> = when (order) {
     LibraryOrder.Descending -> sortedWith(compareByDescending(naturalName) { it.name })
+    LibraryOrder.FewestTracks -> sortedBy { it.tracks.size }
     LibraryOrder.MostTracks -> sortedByDescending { it.tracks.size }
-    LibraryOrder.Newest -> {
+    LibraryOrder.Newest, LibraryOrder.Oldest -> {
         val timestamps = associate { group -> group.key to group.tracks.maxOfOrNull { it.addedAtMs } }
-        sortedByDescending { timestamps[it.key] }
+        if (order == LibraryOrder.Oldest) sortedBy { timestamps[it.key] } else sortedByDescending { timestamps[it.key] }
     }
     else -> this
 }
@@ -98,25 +106,47 @@ internal fun LibraryTools(
     order: LibraryOrder,
     onOrder: (LibraryOrder) -> Unit,
 ) {
-    var sorting by remember(category) { mutableStateOf(false) }
+    var sorting by rememberSaveable(category) { mutableStateOf(false) }
     if (!searching) ActionIcon(JupiterIcons.Search, stringResource(R.string.library_search), onClick = startSearch)
-    Box {
-        ActionIcon(JupiterIcons.ListFilter, stringResource(R.string.library_sort), active = order != LibraryOrder.Default) {
-            sorting = true
-        }
-        DropdownMenu(expanded = sorting, onDismissRequest = { sorting = false }) {
-            LibraryOrder.entries.filter { it.supports(category) }.forEach { option ->
-                DropdownMenuItem(
-                    text = { Text(stringResource(option.label)) },
-                    modifier = Modifier.heightIn(min = 48.dp).semantics { selected = order == option },
-                    trailingIcon = {
-                        if (order == option) Icon(JupiterIcons.Check, null, tint = MaterialTheme.colorScheme.primary)
-                    },
-                    onClick = {
-                        sorting = false
-                        onOrder(option)
-                    },
-                )
+    ActionIcon(JupiterIcons.ListFilter, stringResource(R.string.library_sort), active = order != LibraryOrder.Default) {
+        sorting = true
+    }
+    if (sorting) SortDialog(category, order, { sorting = false }) {
+        onOrder(it)
+        sorting = false
+    }
+}
+
+private enum class SortField(val title: Int, val ascending: LibraryOrder, val descending: LibraryOrder) {
+    Name(R.string.sort_name, LibraryOrder.Default, LibraryOrder.Descending),
+    Artist(R.string.artist, LibraryOrder.Artist, LibraryOrder.ArtistDescending),
+    Added(R.string.sort_added, LibraryOrder.Oldest, LibraryOrder.Newest),
+    Duration(R.string.duration, LibraryOrder.Shortest, LibraryOrder.Longest),
+    Plays(R.string.sort_plays, LibraryOrder.LeastPlayed, LibraryOrder.MostPlayed),
+    Year(R.string.maintenance_year, LibraryOrder.YearAscending, LibraryOrder.YearDescending),
+    Size(R.string.sort_size, LibraryOrder.FewestTracks, LibraryOrder.MostTracks),
+}
+
+@Composable
+private fun SortDialog(category: Category, order: LibraryOrder, close: () -> Unit, apply: (LibraryOrder) -> Unit) {
+    var field by rememberSaveable { mutableStateOf(SortField.entries.first { order == it.ascending || order == it.descending }) }
+    var descending by rememberSaveable { mutableStateOf(order == field.descending) }
+    ThemedDialog(stringResource(R.string.library_sort), close, actions = {
+        TextButton(onClick = close) { Text(stringResource(R.string.cancel)) }
+        Button(onClick = { apply(if (descending) field.descending else field.ascending) }) { Text(stringResource(R.string.apply)) }
+    }) {
+        PopupBody {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Pill(stringResource(R.string.sort_ascending), !descending) { descending = false }
+                Pill(stringResource(R.string.sort_descending), descending) { descending = true }
+            }
+            SortField.entries.filter { it.ascending.supports(category) }.forEach { option ->
+                Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).selectable(
+                    selected = field == option, role = Role.RadioButton, onClick = { field = option }
+                ), verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(option.title), Modifier.weight(1f))
+                    RadioButton(selected = option == field, onClick = null)
+                }
             }
         }
     }

@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yp.jupiter.core.ScanState
 import com.yp.jupiter.core.Track
+import com.yp.jupiter.core.TrackId
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -40,9 +41,10 @@ private data class BrowserContent(
 
 private fun LibraryView.browse(
     category: Category, groupKey: String?, query: String, order: LibraryOrder, split: Boolean, favorites: Set<String>,
+    counts: Map<TrackId, Long>,
 ): BrowserContent {
     if (category == Category.Tracks) {
-        return BrowserContent(emptyList(), null, search(query).sortedTracks(order), emptyList())
+        return BrowserContent(emptyList(), null, search(query).sortedTracks(order, counts), emptyList())
     }
     val folders = category == Category.Folders
     val parent = groupKey?.trimEnd('/')?.substringBeforeLast('/', "")?.takeIf { it.isNotEmpty() }
@@ -105,9 +107,13 @@ internal fun LibraryScreen(
         val parentKey = if (category == Category.Folders) {
             groupKey?.trimEnd('/')?.substringBeforeLast('/', "").orEmpty()
         } else ""
+        val counts = if (order == LibraryOrder.MostPlayed || order == LibraryOrder.LeastPlayed) {
+            model.playCounts.collectAsStateWithLifecycle(initialValue = null).value
+        } else emptyMap()
         val data by key(category, groupKey, order, query, split) {
-            produceState<BrowserContent?>(null, library, favorites) {
-                value = withContext(Dispatchers.Default) { library.browse(category, groupKey, query, order, split, favorites) }
+            produceState<BrowserContent?>(null, library, favorites, counts) {
+                if (counts == null) return@produceState
+                value = withContext(Dispatchers.Default) { library.browse(category, groupKey, query, order, split, favorites, counts) }
             }
         }
         Column(Modifier.fillMaxSize()) {
@@ -164,6 +170,7 @@ internal fun LibraryScreen(
                                             selected?.name?.takeUnless { category == Category.Folders },
                                             split, folderTools, page.children, onGroup, page.folderQueue,
                                             order = if (tracks) order else LibraryOrder.Default,
+                                            counts = counts.orEmpty(),
                                             albumOrder = category == Category.Albums)
                                     }
                                 }
@@ -210,7 +217,7 @@ private fun Breadcrumbs(path: String, root: () -> Unit, open: (String) -> Unit) 
 private fun GroupList(model: MobileModel, groups: List<Group>, category: Category, selected: String?, split: Boolean, folderTools: FolderTools, order: LibraryOrder, open: (String) -> Unit) {
     val labels = remember(groups, order) {
         groups.mapIndexed { i, group ->
-            if (order == LibraryOrder.Newest || order == LibraryOrder.MostTracks) (i + 1).toString() else group.name
+            if (order == LibraryOrder.Default || order == LibraryOrder.Descending) group.name else (i + 1).toString()
         }
     }
     val colors = MaterialTheme.colorScheme

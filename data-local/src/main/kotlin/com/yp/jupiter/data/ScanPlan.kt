@@ -15,7 +15,10 @@ internal data class AudioFile(
     val artist: String = "",
     val album: String = "",
     val durationMs: Long = 0,
+    val year: Int = 0,
 )
+
+internal fun tagYear(value: String) = value.take(4).toIntOrNull()?.takeIf { it in 1000..9999 }
 
 internal interface AudioFiles {
     suspend fun evidence(uri: String): String?
@@ -72,7 +75,15 @@ internal class ScanPlan(private val before: ScanSnapshot, private val inventory:
 
     suspend fun inspect(file: AudioFile, audio: AudioFiles): InspectedFile? {
         val old = sources[SourceKey(file.rootId, file.uri)]
-        val track = old?.trackId?.let(tracks::get)
+        // Backfill migrated rows from the inventory when possible, otherwise read tags once.
+        val track = old?.trackId?.let(tracks::get)?.let {
+            when {
+                it.titleMissing == null -> null
+                it.year >= 0 -> it
+                file.year > 0 -> it.copy(year = file.year)
+                else -> null
+            }
+        }
         val root = roots.getValue(file.rootId)
         val previous = oldRoots[file.rootId]
         val trustedRoot = previous != null && previous.available &&

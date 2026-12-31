@@ -13,6 +13,14 @@ import androidx.compose.ui.unit.dp
  * as equivalent paths. The license ships in assets/licenses/lucide-0.456.0.txt.
  */
 internal object JupiterIcons {
+    val Rename by icon("rename", "M4 16 16 4a3 3 0 0 1 4 4L8 20l-5 1z", "M14 6l4 4")
+    val Copy by icon("copy", "M8 8h12v12H8z", "M15 5V3H3v12h2")
+    val Trash by icon("trash", "M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7")
+    val Statistics by icon("statistics", "M3 3v17h18", "M8 15v-4", "M13 15V5", "M18 15V8")
+    val Upload by icon("upload", "M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4", "M12 15V3m-5 5 5-5 5 5")
+    val Download by icon("download", "M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4", "M12 3v12m-5-5 5 5 5-5")
+    val History by icon("history", "M3 5v5h5", "M3 10a9 9 0 1 1 1 7", "M12 7v5l3 2")
+    val Disc by icon("disc", circle(12, 12, 10), circle(12, 12, 3), "M6 12a6 6 0 0 1 6-6M18 12a6 6 0 0 1-6 6")
     // Additional Lucide list glyph for the queue shortcut.
     val ListFilter by icon("list-filter", "M2 5h20", "M6 12h12", "M10 19h4")
     val Clock by icon("clock", circle(12, 12, 10), "M12 6v6l4 2")
