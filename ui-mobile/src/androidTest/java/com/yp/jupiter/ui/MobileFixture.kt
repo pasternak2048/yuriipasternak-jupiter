@@ -3,6 +3,7 @@ package com.yp.jupiter.ui
 import com.yp.jupiter.core.*
 import com.yp.jupiter.core.Collections
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.map
 
 internal class MobileFixture : Catalog, Collections, Preferences, Indexer {
     override val tracks = MutableStateFlow(emptyList<Track>())
@@ -70,7 +71,9 @@ internal class MobileFixture : Catalog, Collections, Preferences, Indexer {
         }
         override suspend fun restore(preview: BackupPreview) { restores++ }
     }
-    val model = MobileModel(this, this, this, playback, statistics, this, backups)
+    val model = MobileModel(this, this, this, playback, statistics, this, backups, statistics.map { rows ->
+        rows.map { ListeningBucket(it.track, it.lastStartMs, it.starts, it.qualifiedPlays, it.listenedMs) }
+    })
 
     override suspend fun track(id: TrackId) = tracks.value.firstOrNull { it.id == id }
     var covers: Map<TrackId, ByteArray> = emptyMap()

@@ -75,6 +75,16 @@ class RoomStorageTest {
         return bytes.toByteArray()
     }
 
+    @Test fun hourlyHistory() = runBlocking {
+        val id = seed()
+        for ((i, time) in listOf(10L, 100L, 3_600_010L).withIndex()) {
+            db.playback().putPlay(PlayRow("listen$i", "entry$i", id.value, time, 40_000, 80_000, true, time + 40_000))
+        }
+        val rows = RoomPlaybackStore(db).history.first()
+        check(rows.map { it.starts }.sorted() == listOf(1L, 2L))
+        check(rows.sumOf { it.qualifiedPlays } == 3L && rows.sumOf { it.listenedMs } == 120_000L)
+    }
+
     @Test fun backupRoundTrip() = runBlocking {
         val bytes = exportSample()
         val backup = RoomBackup(db)

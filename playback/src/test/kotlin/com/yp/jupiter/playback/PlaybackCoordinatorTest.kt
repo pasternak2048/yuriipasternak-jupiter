@@ -67,6 +67,7 @@ class PlaybackCoordinatorTest {
         val events = mutableMapOf<PlayId, ListeningEvent>()
         var onNextSave: (suspend () -> Unit)? = null
         override val statistics = flowOf(emptyList<TrackStats>())
+        override val history = flowOf(emptyList<com.yp.jupiter.core.ListeningBucket>())
         override suspend fun restore() = saved
         override suspend fun save(checkpoint: Checkpoint): Boolean {
             check(checkpoint.sequence > saved.sequence)

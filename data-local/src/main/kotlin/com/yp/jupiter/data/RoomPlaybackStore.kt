@@ -15,6 +15,7 @@ import com.yp.jupiter.core.EntryId
 import com.yp.jupiter.core.ListeningEvent
 import com.yp.jupiter.core.PlayId
 import com.yp.jupiter.core.PlaybackStore
+import com.yp.jupiter.core.ListeningBucket
 import com.yp.jupiter.core.QueueEntry
 import com.yp.jupiter.core.QueueState
 import com.yp.jupiter.core.TrackId
@@ -118,6 +119,15 @@ internal interface PlaybackDao {
         FROM play_events GROUP BY trackId ORDER BY lastStartMs DESC, trackId
     """)
     fun statistics(): Flow<List<StatsRow>>
+
+    @Query("""
+        SELECT trackId, MAX(startedAtMs) AS lastStartMs, COUNT(*) AS starts,
+               SUM(CASE WHEN qualified THEN 1 ELSE 0 END) AS qualifiedPlays,
+               SUM(listenedMs) AS listenedMs
+        FROM play_events
+        GROUP BY trackId, strftime('%Y-%m-%d-%H', startedAtMs / 1000, 'unixepoch', 'localtime')
+    """)
+    fun history(): Flow<List<StatsRow>>
 }
 
 /** Validate the permutation by consuming each occurrence exactly once, including repeated tracks. */
@@ -147,6 +157,10 @@ internal fun ListeningEvent.row(entry: EntryId, positionMs: Long, prior: PlayRow
 internal class RoomPlaybackStore(private val database: JupiterDatabase) : PlaybackStore {
     private val dao = database.playback()
     @Volatile private var committed: Checkpoint? = null
+
+    override val history = dao.history().map { rows ->
+        rows.map { ListeningBucket(TrackId(it.trackId), it.lastStartMs, it.starts, it.qualifiedPlays, it.listenedMs) }
+    }.flowOn(Dispatchers.Default)
 
     override val statistics: Flow<List<TrackStats>> = dao.statistics()
         .map { rows -> rows.map(StatsRow::stats) }

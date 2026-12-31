@@ -175,32 +175,45 @@ class JupiterFlowTest {
         val widgets = (app.application as JupiterApplication).widgets.get()
         val cover = if (export) runBlocking { app.catalog.artwork(songs.first().id, 192) }
             ?.let { android.graphics.BitmapFactory.decodeByteArray(it, 0, it.size) } else null
-        fun show(wide: Boolean): android.appwidget.AppWidgetHostView = compose.runOnUiThread {
-            val type = if (wide) WideWidget::class.java else CompactWidget::class.java
+        fun show(size: WidgetSize): android.appwidget.AppWidgetHostView = compose.runOnUiThread {
+            val type = when (size) {
+                WidgetSize.Compact -> CompactWidget::class.java
+                WidgetSize.Wide -> WideWidget::class.java
+                WidgetSize.Large -> LargeWidget::class.java
+            }
+            val wide = size != WidgetSize.Compact
+            val width = if (wide) 388 else 230
+            val height = if (size == WidgetSize.Large) 180 else 88
             val info = manager.installedProviders.first { it.provider == ComponentName(app, type) }
             val host = android.appwidget.AppWidgetHostView(app)
             host.setAppWidget(123, info)
             val state = app.playback.state.value
             val track = if (export) state.track?.copy(title = "Afterglow", artist = "Vela North") else state.track
-            val views = widgets.views(track, cover, state.playWhenReady, wide)
+            val views = widgets.views(track, cover, state.playWhenReady, size, false, 6000L, width)
             val dp = app.resources.displayMetrics.density
             fun exact(size: Int) = android.view.View.MeasureSpec.makeMeasureSpec((size * dp).toInt(), android.view.View.MeasureSpec.EXACTLY)
-            host.measure(exact(if (wide) 360 else 230), exact(88))
+            host.measure(exact(width), exact(height))
             host.layout(0, 0, host.measuredWidth, host.measuredHeight)
             host.updateAppWidget(views)
-            host.measure(exact(if (wide) 360 else 230), exact(88))
+            host.measure(exact(width), exact(height))
             host.layout(0, 0, host.measuredWidth, host.measuredHeight)
             assertEquals(track?.title ?: "Jupiter", host.findViewById<android.widget.TextView>(R.id.widget_title).text.toString())
             assertEquals(wide, host.findViewById<android.view.View>(R.id.widget_next) != null)
+            if (wide) {
+                val progress = host.findViewById<android.widget.ProgressBar>(R.id.widget_progress)
+                assertTrue(progress.progress in 1..999)
+                assertEquals(android.view.View.VISIBLE, host.findViewById<android.view.View>(R.id.widget_favorite).visibility)
+            }
+            if (size == WidgetSize.Large) assertEquals("0:06", host.findViewById<android.widget.TextView>(R.id.widget_elapsed).text.toString())
             if (export && state.playing && state.track == songs.first()) {
                 val bitmap = android.graphics.Bitmap.createBitmap(host.width, host.height, android.graphics.Bitmap.Config.ARGB_8888)
                 host.draw(android.graphics.Canvas(bitmap))
-                save(if (wide) "widget-wide" else "widget-compact", bitmap)
+                save("widget-" + size.name.lowercase(), bitmap)
             }
             host
         }
-        fun click(wide: Boolean, id: Int) {
-            val host = show(wide)
+        fun click(size: WidgetSize, id: Int) {
+            val host = show(size)
             compose.runOnUiThread { assertTrue(host.findViewById<android.view.View>(id).performClick()) }
         }
         fun waitFor(title: String, playing: Boolean) {
@@ -209,13 +222,17 @@ class JupiterFlowTest {
         compose.runOnUiThread { app.playback.send(PlaybackCommand.Start(songs.map { it.id })) }
         try {
             waitFor("Alpha", true)
-            click(false, R.id.widget_toggle)
+            click(WidgetSize.Compact, R.id.widget_toggle)
             waitFor("Alpha", false)
-            click(false, R.id.widget_toggle)
+            click(WidgetSize.Compact, R.id.widget_toggle)
             waitFor("Alpha", true)
-            click(true, R.id.widget_next)
+            click(WidgetSize.Large, R.id.widget_favorite)
+            runBlocking { withTimeout(5000) { app.collections.favorites.first { songs.first().id in it } } }
+            click(WidgetSize.Wide, R.id.widget_favorite)
+            runBlocking { withTimeout(5000) { app.collections.favorites.first { songs.first().id !in it } } }
+            click(WidgetSize.Wide, R.id.widget_next)
             waitFor("Beta", true)
-            click(true, R.id.widget_previous)
+            click(WidgetSize.Large, R.id.widget_previous)
             waitFor("Alpha", true)
         } finally {
             compose.runOnUiThread { app.playback.send(PlaybackCommand.Clear) }

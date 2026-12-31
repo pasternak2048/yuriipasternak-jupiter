@@ -10,6 +10,10 @@ import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.os.Build
+import android.os.PowerManager
+import com.yp.jupiter.core.TrackId
+import com.yp.jupiter.core.Collections
+import com.yp.jupiter.ui.widgetTint
 import android.util.SizeF
 import android.widget.RemoteViews
 import com.yp.jupiter.core.Catalog
@@ -28,15 +32,17 @@ import kotlinx.coroutines.sync.withLock
 
 class CompactWidget : PlayerWidget()
 class WideWidget : PlayerWidget()
+class LargeWidget : PlayerWidget()
 
 abstract class PlayerWidget : AppWidgetProvider() {
     override fun onReceive(context: Context, intent: Intent) {
         val app = context.applicationContext as JupiterApplication
         val pending = goAsync()
-        app.widgets.get().receive(intent.action) { pending.finish() }
+        app.widgets.get().receive(intent.action, intent.identifier?.toLongOrNull()) { pending.finish() }
     }
 }
 
+private const val FAVORITE = "jupiter.widget.favorite"
 private const val PREVIOUS = "jupiter.widget.previous"
 private const val TOGGLE = "jupiter.widget.toggle"
 private const val NEXT = "jupiter.widget.next"
@@ -44,6 +50,7 @@ private const val NEXT = "jupiter.widget.next"
 @Singleton
 class JupiterWidgets @Inject constructor(
     @ApplicationContext private val context: Context,
+    private val collections: dagger.Lazy<Collections>,
     private val player: dagger.Lazy<Playback>,
     private val catalog: dagger.Lazy<Catalog>,
     private val store: dagger.Lazy<PlaybackStore>,
@@ -55,9 +62,12 @@ class JupiterWidgets @Inject constructor(
     private val updates = Mutex()
     private val manager get() = AppWidgetManager.getInstance(context)
     private var observer: Job? = null
-    private var cached: Pair<Track, Bitmap?>? = null
+    private data class Cover(val track: Track, val image: Bitmap?, val tint: Int)
+    private var cached: Cover? = null
+    private var showProgress = false
+    private var favoriteIds: Set<TrackId>? = null
 
-    internal fun receive(action: String?, finish: () -> Unit = {}) {
+    internal fun receive(action: String?, trackId: Long? = null, finish: () -> Unit = {}) {
         scope.launch {
             try {
                 withTimeoutOrNull(8000) {
@@ -66,6 +76,9 @@ class JupiterWidgets @Inject constructor(
                         TOGGLE -> PlaybackCommand.Toggle
                         NEXT -> PlaybackCommand.Next
                         else -> null
+                    }
+                    if (action == FAVORITE && trackId != null) commands.withLock {
+                        collections.get().toggleFavorite(TrackId(trackId))
                     }
                     if (command != null) commands.withLock { control(command) }
                     refresh()
@@ -83,8 +96,14 @@ class JupiterWidgets @Inject constructor(
             playback.send(command)
             withTimeoutOrNull(4000) {
                 playback.state.first {
-                    it.playWhenReady != before.playWhenReady || it.failure != before.failure ||
-                        (command != PlaybackCommand.Toggle && it.queue.current != before.queue.current && it.playWhenReady)
+                    // A restored queue can signal play intent before the audio output starts.
+                    it.failure != before.failure || when {
+                        command != PlaybackCommand.Toggle ->
+                            it.playing && (it.queue.current != before.queue.current || !before.playing ||
+                                it.positionMs < before.positionMs)
+                        before.playWhenReady -> !it.playWhenReady
+                        else -> it.playing
+                    }
                 }
             }
         } finally {
@@ -92,59 +111,109 @@ class JupiterWidgets @Inject constructor(
         }
     }
 
+    private fun observe() {
+        observer = scope.launch {
+            launch {
+                collections.get().favorites.distinctUntilChanged().collect { ids ->
+                    favoriteIds = ids.toSet()
+                    refresh()
+                }
+            }
+            val power = context.getSystemService(PowerManager::class.java)
+            playback.state.map { state ->
+                val tick = when {
+                    !showProgress -> 0L
+                    !state.playing -> state.positionMs
+                    power.isInteractive -> state.positionMs / 1000
+                    else -> -1L
+                }
+                Triple(state.track, state.playWhenReady, tick)
+            }.distinctUntilChanged().drop(1).collect { refresh() }
+        }
+    }
+
     private suspend fun refresh(): Unit = updates.withLock {
         val sizes = withContext(Dispatchers.IO) {
-            listOf(CompactWidget::class.java, WideWidget::class.java).flatMap { type ->
-                manager.getAppWidgetIds(ComponentName(context, type)).map { it to (type == WideWidget::class.java) }
+            listOf(CompactWidget::class.java, WideWidget::class.java, LargeWidget::class.java).flatMap { type ->
+                manager.getAppWidgetIds(ComponentName(context, type)).map { id ->
+                    val options = manager.getAppWidgetOptions(id)
+                    val landscape = context.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+                    val width = options.getInt(if (landscape) AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH
+                        else AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH)
+                    val height = options.getInt(if (landscape) AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT
+                        else AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT)
+                    val size = when {
+                        width == 0 -> when (type) {
+                            LargeWidget::class.java -> WidgetSize.Large
+                            WideWidget::class.java -> WidgetSize.Wide
+                            else -> WidgetSize.Compact
+                        }
+                        width < 280 -> WidgetSize.Compact
+                        height >= 128 -> WidgetSize.Large
+                        else -> WidgetSize.Wide
+                    }
+                    Triple(id, size, width)
+                }
             }
         }
         if (sizes.isEmpty()) {
             observer?.cancel()
             observer = null
+            favoriteIds = null
             cached = null
             return@withLock
         }
-        if (observer == null) {
-            observer = scope.launch {
-                playback.state.map { it.track to it.playWhenReady }.distinctUntilChanged().drop(1)
-                    .collect { refresh() }
-            }
-        }
+        showProgress = sizes.any { it.second != WidgetSize.Compact }
+        if (observer?.isActive != true) observe()
+        val favorites = favoriteIds
         val state = playback.state.value
         withContext(Dispatchers.IO) {
-            val track = state.track ?: if (state.queue.revision == 0L) {
-                store.get().restore().queue.currentTrack?.let { catalog.get().track(it) }
-            } else null
-            val art = if (track == null) null else cached?.takeIf { it.first == track }?.second ?: run {
-                val bitmap = try {
-                    catalog.get().artwork(track.id, 192)?.let { BitmapFactory.decodeByteArray(it, 0, it.size) }
-                } catch (cancelled: CancellationException) {
-                    throw cancelled
-                } catch (_: Exception) { null }
-                cached = track to bitmap
-                bitmap
+            val saved = if (state.track == null && state.queue.revision == 0L) store.get().restore() else null
+            val track = state.track ?: saved?.queue?.currentTrack?.let { catalog.get().track(it) }
+            val art = track?.let { item ->
+                cached?.takeIf { it.track == item } ?: run {
+                    val bitmap = try {
+                        catalog.get().artwork(item.id, 240)?.let { BitmapFactory.decodeByteArray(it, 0, it.size) }
+                            ?.let { if (Build.VERSION.SDK_INT >= 31) it.asShared() else it }
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (_: Exception) { null }
+                    Cover(item, bitmap, widgetTint(bitmap))
+                }
             }
-            sizes.forEach { (id, wide) ->
-                val options = manager.getAppWidgetOptions(id)
-                val key = if (context.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE)
-                    AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH else AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH
-                val width = options.getInt(key)
-                val views = views(track, art, state.playWhenReady, if (width > 0) width >= 280 else wide)
-                manager.updateAppWidget(id, views)
+            cached = art
+            val liked = track != null && (favorites?.contains(track.id)
+                ?: collections.get().favorites.first().contains(track.id))
+            val position = saved?.positionMs ?: state.positionMs
+            val responsive = Build.VERSION.SDK_INT >= 31
+            val layouts = mutableMapOf<Pair<WidgetSize, Boolean>?, RemoteViews>()
+            sizes.forEach { (id, size, width) ->
+                val key = if (responsive) null else size to (width >= 344)
+                val remote = layouts.getOrPut(key) {
+                    views(track, art?.image, state.playWhenReady, size, liked, position, width, art?.tint ?: widgetTint(null))
+                }
+                manager.updateAppWidget(id, remote)
             }
         }
     }
 
-    internal fun views(track: Track?, art: Bitmap?, playing: Boolean, wide: Boolean): RemoteViews {
+    internal fun views(track: Track?, art: Bitmap?, playing: Boolean, size: WidgetSize, favorite: Boolean,
+        positionMs: Long, width: Int, tint: Int = widgetTint(art)): RemoteViews {
         val open = PendingIntent.getActivity(context, 0, Intent(context, MainActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP),
             PendingIntent.FLAG_IMMUTABLE)
         fun control(action: String) = PendingIntent.getBroadcast(context, 0,
-            Intent(context, CompactWidget::class.java).setAction(action), PendingIntent.FLAG_IMMUTABLE)
-        fun layout(expanded: Boolean) = widgetViews(context.withJupiterLanguage(), expanded, track, art, playing,
-            open, control(PREVIOUS), control(TOGGLE), control(NEXT))
+            Intent(context, CompactWidget::class.java).setAction(action).apply {
+                if (action == FAVORITE) identifier = track?.id?.value?.toString()
+            }, PendingIntent.FLAG_IMMUTABLE)
+        val localized = context.withJupiterLanguage()
+        fun layout(kind: WidgetSize, heart: Boolean = true) = widgetViews(localized, kind, track, art, playing,
+            open, control(PREVIOUS), control(TOGGLE), control(NEXT), favorite, control(FAVORITE), positionMs, tint, heart)
         return if (Build.VERSION.SDK_INT >= 31) RemoteViews(mapOf(
-            SizeF(1f, 1f) to layout(false), SizeF(280f, 1f) to layout(true),
-        )) else layout(wide)
+            SizeF(1f, 1f) to layout(WidgetSize.Compact),
+            SizeF(280f, 1f) to layout(WidgetSize.Wide, false),
+            SizeF(344f, 1f) to layout(WidgetSize.Wide),
+            SizeF(280f, 128f) to layout(WidgetSize.Large),
+        )) else layout(size, size == WidgetSize.Large || width >= 344)
     }
 }

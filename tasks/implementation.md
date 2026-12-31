@@ -1,5 +1,13 @@
 # Implementation
 
+## v0.4.0 — Listening trends and adaptive widgets (unpublished)
+
+Statistics separates Overview and Rankings with a shared period and independent scroll positions. Overview switches between activity and hourly data in one chart. Rankings groups tracks, artists, albums and genre shares without numbered rows.
+
+Replaced visible starts with distinct qualified tracks. Added a local listening clock, longest listening day, most-played track and listening-time shares for the five leading genres plus other and unknown. Time is attributed to the session start hour. UI unit tests and three Pixel flows per orientation passed. Wide and Large now separate progress from metadata. Launcher checks used Compact and resized Wide instances.
+
+Added local calendar filters, activity charts, streaks, period comparisons and genre rankings. Compact keeps essential controls. Wide adds progress and a favorite action when space allows. Large adds elapsed and remaining time. Pixel 9a checks covered hourly Room aggregation, three statistics and navigation flows per orientation and all three sizes in an isolated widget host.
+
 ## v0.3.1 — Home Screen Widgets and Audio Quality
 
 Normalized popup spacing and added a regression check for Track info alignment. Nine isolated UI tests passed in each orientation. Captured the widget views in a Pixel test host with sample metadata, Track info with a fixture WAV and both About layouts from the isolated Offline build.

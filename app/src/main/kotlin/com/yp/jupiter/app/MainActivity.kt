@@ -29,7 +29,7 @@ class MainActivity : JupiterActivity() {
     @Inject lateinit var backup: LibraryBackup
 
     private val model: MobileModel by viewModels {
-        MobileModel.factory(catalog, collections, indexer, playback, store.statistics, preferences, backup)
+        MobileModel.factory(catalog, collections, indexer, playback, store.statistics, preferences, backup, store.history)
     }
 
     override fun attachBaseContext(newBase: Context) {

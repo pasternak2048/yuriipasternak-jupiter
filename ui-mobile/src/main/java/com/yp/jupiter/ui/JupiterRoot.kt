@@ -203,8 +203,11 @@ private fun JupiterNavigation(model: MobileModel, output: @Composable () -> Unit
     }
     fun browseTrack(track: com.yp.jupiter.core.Track, destination: Category) {
         category = destination
-        groupKey = if (destination == Category.Artists) groupId(track.artist)
-            else groupId(track.album, track.albumArtist)
+        groupKey = when (destination) {
+            Category.Artists -> groupId(track.artist)
+            Category.Genres -> groupId(track.genre)
+            else -> groupId(track.album, track.albumArtist)
+        }
         goTo(Tab.Library)
         if (Tab.Library !in details) details = details + Tab.Library
     }

@@ -52,7 +52,17 @@ data class Checkpoint(
     val event: ListeningEvent? = null,
 )
 
+/** One track in a local calendar hour, attributed to the start of each listen. */
+data class ListeningBucket(
+    val track: TrackId,
+    val startedAtMs: Long,
+    val starts: Long,
+    val qualifiedPlays: Long,
+    val listenedMs: Long,
+)
+
 interface PlaybackStore {
+    val history: Flow<List<ListeningBucket>>
     val statistics: Flow<List<TrackStats>>
     suspend fun restore(): Checkpoint
     /** Commit queue, cursor and listening event atomically. Reject stale sequence numbers. */

@@ -143,10 +143,31 @@ class MobileFlowTest {
         sort(R.string.sort_name, R.string.sort_ascending, first)
     }
 
+    @Test fun statisticsPeriods() {
+        fixture.statistics.value = listOf(TrackStats(first.id, System.currentTimeMillis(), 4, 3, 120_000))
+        start()
+        action(R.string.listening_statistics).performClick()
+        awaitText(label(R.string.stat_activity))
+        for (id in listOf(R.string.stat_today, R.string.stat_week, R.string.stat_month,
+            R.string.stat_year, R.string.stat_all_time)) {
+            text(id).performScrollTo().performClick().assertIsSelected()
+        }
+        text(R.string.stat_unique).performScrollTo().assertIsDisplayed()
+        text(R.string.stat_clock).performScrollTo().performClick().assertIsSelected()
+        text(R.string.stat_records).performScrollTo().assertIsDisplayed()
+        text(R.string.stat_rankings).performClick().assertIsSelected()
+        text(R.string.stat_distribution).performScrollTo().assertIsDisplayed()
+        compose.onNode(hasText(first.genre) and hasClickAction()).performScrollTo().performClick()
+        awaitText(second.title)
+        tab(R.string.tab_library).assertIsSelected()
+    }
+
     @Test fun rankingShortcuts() {
         fixture.statistics.value = listOf(TrackStats(first.id, 1L, 5, 3, 180_000))
         start()
         action(R.string.listening_statistics).performClick()
+        awaitText(label(R.string.stat_rankings))
+        text(R.string.stat_rankings).performClick()
         awaitText(label(R.string.stat_tracks))
         compose.onNodeWithText(first.album).performScrollTo().performClick()
         awaitText(second.title)
@@ -159,7 +180,7 @@ class MobileFlowTest {
         tab(R.string.tab_library).assertIsSelected()
         tab(R.string.tab_for_you).performClick()
         awaitText(label(R.string.stat_tracks))
-        compose.onNodeWithText(first.title).performScrollTo().performClick()
+        compose.onNode(hasText(first.title) and hasClickAction()).performScrollTo().performClick()
         compose.waitUntil(5000) { fixture.playbackState.value.queue.currentTrack == first.id }
     }
 
@@ -192,8 +213,9 @@ class MobileFlowTest {
         fixture.statistics.value = listOf(TrackStats(first.id, 1L, 5, 3, 180_000))
         start()
         action(R.string.listening_statistics).performClick()
+        awaitText(label(R.string.stat_rankings))
+        text(R.string.stat_rankings).performClick()
         awaitText(label(R.string.stat_tracks))
-        text(R.string.stat_time).assertIsDisplayed()
         text(R.string.stat_artists).performScrollTo().assertIsDisplayed()
         text(R.string.stat_albums).performScrollTo().assertIsDisplayed()
         back()
@@ -605,7 +627,7 @@ class MobileFlowTest {
         capture("home")
         if (export) {
             action(R.string.listening_statistics).performClick()
-            awaitText(label(R.string.stat_tracks))
+            awaitText(label(R.string.stat_time))
             capture("statistics")
             back()
             compose.waitForIdle()

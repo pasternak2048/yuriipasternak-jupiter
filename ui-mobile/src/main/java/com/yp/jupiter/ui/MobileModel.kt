@@ -18,6 +18,7 @@ import com.yp.jupiter.core.Track
 import com.yp.jupiter.core.TrackId
 import com.yp.jupiter.core.LibraryBackup
 import com.yp.jupiter.core.TrackStats
+import com.yp.jupiter.core.ListeningBucket
 import com.yp.jupiter.core.UserSettings
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.CancellationException
@@ -115,14 +116,16 @@ class MobileModel(
     statistics: Flow<List<TrackStats>>,
     private val preferences: Preferences,
     backup: LibraryBackup,
+    internal val history: Flow<List<ListeningBucket>>,
 ) : ViewModel() {
     companion object {
         fun factory(
             catalog: Catalog, collections: Collections, indexer: Indexer,
             playback: Playback, statistics: Flow<List<TrackStats>>, preferences: Preferences,
             backup: LibraryBackup,
+            history: Flow<List<ListeningBucket>>,
         ) = viewModelFactory {
-            initializer { MobileModel(catalog, collections, indexer, playback, statistics, preferences, backup) }
+            initializer { MobileModel(catalog, collections, indexer, playback, statistics, preferences, backup, history) }
         }
     }
 

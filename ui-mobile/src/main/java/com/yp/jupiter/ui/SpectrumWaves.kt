@@ -14,6 +14,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.unit.Dp
@@ -44,6 +46,13 @@ internal class CoverPalette(private val samples: List<Color>) {
 }
 
 // Quantize the decoded cover once. Neutral covers retain their grayscale palette.
+/** Use the player's cover palette, keeping the widget dark enough for white controls. */
+fun widgetTint(bitmap: android.graphics.Bitmap?): Int {
+    val base = Color(0xff141518)
+    val color = bitmap?.let { coverPalette(it.asImageBitmap()) }?.colors(light = true)?.firstOrNull()
+    return if (color == null) base.toArgb() else androidx.compose.ui.graphics.lerp(base, color, .16f).toArgb()
+}
+
 internal fun coverPalette(image: ImageBitmap): CoverPalette? {
     val sample = android.graphics.Bitmap.createScaledBitmap(image.asAndroidBitmap(), 24, 24, true)
     val pixels = IntArray(576)
