@@ -8,7 +8,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -62,7 +61,7 @@ internal fun SoundOptions(model: MobileModel) {
         ThemedDialog(stringResource(R.string.replay_gain), { showInfo = false }, actions = {
             TextButton(onClick = { showInfo = false }) { Text(stringResource(R.string.close)) }
         }) {
-            Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
+            PopupBody {
                 Text(stringResource(R.string.gain_hint), style = MaterialTheme.typography.bodyMedium)
                 Spacer(Modifier.height(8.dp))
                 Text(stringResource(R.string.gain_details), style = MaterialTheme.typography.bodyMedium)

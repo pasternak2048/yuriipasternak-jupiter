@@ -1,5 +1,13 @@
 # Implementation
 
+## v0.3.1 — Home Screen Widgets and Audio Quality
+
+Normalized popup spacing and added a regression check for Track info alignment. Nine isolated UI tests passed in each orientation. Captured the widget views in a Pixel test host with sample metadata, Track info with a fixture WAV and both About layouts from the isolated Offline build.
+
+Track info inspects the local audio stream on demand. Show only reported values and avoid presenting decoded PCM precision as source bit depth. Compact and wide Android widgets use local artwork and the existing playback service. Resizing changes the controls at 280 dp. Refresh on track and transport changes without scheduled polling.
+
+Pixel 9a isolated portrait and landscape checks passed with silent WAV fixtures. Verified PCM, 8 kHz and mono in Track info, inflated both sizes in a test AppWidgetHostView and exercised pause, resume, next and previous. On Pixel Launcher, both Offline widgets switched layouts when resized across the threshold and returned to their original sizes. Each resumed the saved track after process death and paused again. Both widgets reflected the same live playback state.
+
 ## v0.3.0 — Smart Playlists, Listening Statistics and Library Backup
 
 Refreshed 27 English Pixel 9a screenshots with isolated sample data in both orientations. Offline and Cast debug builds, local JVM tests and Android lint passed. The release workflow handles signing.

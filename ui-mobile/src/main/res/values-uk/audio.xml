@@ -1,0 +1,11 @@
+<resources>
+    <string name="audio_bitrate">Бітрейт</string>
+    <string name="audio_rate">Частота дискретизації</string>
+    <string name="audio_depth">Бітова глибина</string>
+    <string name="audio_channels">Канали</string>
+    <string name="audio_kbps">%1$d кбіт/с</string>
+    <string name="audio_hz">%1$d Гц</string>
+    <string name="audio_bits">%1$d біт</string>
+    <string name="audio_mono">Моно</string>
+    <string name="audio_stereo">Стерео</string>
+</resources>

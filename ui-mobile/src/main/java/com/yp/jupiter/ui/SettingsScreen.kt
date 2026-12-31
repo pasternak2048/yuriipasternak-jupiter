@@ -5,8 +5,6 @@ import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.toggleable
@@ -182,7 +180,7 @@ private fun BluetoothTiming(model: MobileModel) {
             editing = false
         }) { Text(stringResource(R.string.apply)) }
     }) {
-        Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
+        PopupBody {
             Caption(device.name)
             PlayerVisualization(playback, state, if (LocalWideLayout.current) 42.dp else 64.dp, null)
             Caption(stringResource(R.string.sync_hint))

@@ -5,6 +5,10 @@ import android.content.res.AssetFileDescriptor
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.media.MediaMetadataRetriever
+import android.media.MediaExtractor
+import android.media.MediaFormat
+import android.os.Build
+import com.yp.jupiter.core.AudioQuality
 import android.net.Uri
 import android.os.CancellationSignal
 import android.system.Os
@@ -52,6 +56,34 @@ internal class AndroidAudioFiles(private val resolver: ContentResolver) : AudioF
         )
     }
 
+    override suspend fun quality(uri: String): AudioQuality? {
+        val stream = read(uri) { fd ->
+            val extractor = MediaExtractor()
+            try {
+                extractor.setDataSource(fd.fileDescriptor, fd.startOffset, fd.length)
+                (0 until extractor.trackCount).firstNotNullOfOrNull { index ->
+                    val format = extractor.getTrackFormat(index)
+                    val mime = format.getString(MediaFormat.KEY_MIME) ?: return@firstNotNullOfOrNull null
+                    if (!mime.startsWith("audio/")) return@firstNotNullOfOrNull null
+                    fun positive(key: String) = format.getInteger(key, 0).takeIf { it > 0 }
+                    AudioQuality(codecName(mime), positive(MediaFormat.KEY_BIT_RATE),
+                        positive(MediaFormat.KEY_SAMPLE_RATE), null, positive(MediaFormat.KEY_CHANNEL_COUNT))
+                }
+            } finally {
+                extractor.release()
+            }
+        } ?: return null
+        return retrieve(uri) { tags ->
+            fun number(key: Int) = tags.extractMetadata(key)?.toIntOrNull()?.takeIf { it > 0 }
+            stream.copy(
+                bitrate = stream.bitrate ?: number(MediaMetadataRetriever.METADATA_KEY_BITRATE),
+                bitDepth = if (Build.VERSION.SDK_INT >= 31)
+                    sourceDepth(stream.format, number(MediaMetadataRetriever.METADATA_KEY_BITS_PER_SAMPLE))
+                else null,
+            )
+        } ?: stream
+    }
+
     override suspend fun cover(uri: String, edge: Int): ByteArray? = retrieve(uri) { tags ->
         val embedded = tags.embeddedPicture ?: return@retrieve null
         resizeCover(embedded, edge)
@@ -84,6 +116,19 @@ internal class AndroidAudioFiles(private val resolver: ContentResolver) : AudioF
             null
         }
     }
+}
+
+internal fun codecName(mime: String) = when (mime) {
+    "audio/mpeg" -> "MP3"
+    "audio/mp4a-latm" -> "AAC"
+    "audio/raw" -> "PCM"
+    "audio/x-flac" -> "FLAC"
+    else -> mime.substringAfter('/').uppercase()
+}
+
+// A lossy codec's decoded PCM precision does not describe the source recording.
+internal fun sourceDepth(codec: String, bits: Int?) = bits?.takeIf {
+    it in 1..64 && (codec == "PCM" || codec == "FLAC" || codec == "ALAC")
 }
 
 private fun String?.cleanTag(): String =

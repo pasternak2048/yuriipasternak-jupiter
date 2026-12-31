@@ -34,6 +34,12 @@ Local playback offers optional ReplayGain (Track or Album with Track fallback) a
 - Sort tracks in either direction by title, artist, date added, duration, plays or year. Maintenance surfaces possible duplicate files and missing tags for read-only review.
 - Both editions support explicit, unencrypted JSON export and replacement after preview. Include ordered playlists, favorites, favorite folders, listening history, language, sound, library ordering and display settings. Exclude audio, queue state, recent searches, folder grants and device-specific Bluetooth calibration.
 
+## Home screen and audio details
+
+Both editions provide resizable Compact and Wide widgets. Show artwork, title, artist and play/pause, with previous and next when space permits. Open Jupiter from the widget and allow explicit resume after process death. Refreshing a widget must never start playback.
+
+Track info reads the local source format, bitrate, sample rate, bit depth and channels on demand. Omit unknown measurements. Never infer source depth from decoded PCM precision.
+
 ## Optional edition
 
 Google Cast is approved only for the optional Jupiter Cast build. The standard build remains offline and telemetry-free. Cast uses Google Play services, Google SDK diagnostics and the local network to serve the current track to the selected receiver. Miracast is outside this feature.

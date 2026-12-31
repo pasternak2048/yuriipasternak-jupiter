@@ -50,6 +50,19 @@ class MobileFlowTest {
         }
     }
 
+    @Test fun trackInfoRowsKeepEvenSpacing() {
+        val song = first.copy(mimeType = "audio/flac", albumArtist = "Atlas", fileName = "Avalon.flac", year = 2025)
+        compose.setContent { JupiterTheme { TrackInfo(fixture.model, song) {} } }
+        val labels = listOf(R.string.type, R.string.album, R.string.album_artist, R.string.genre,
+            R.string.folder, R.string.maintenance_file, R.string.maintenance_year, R.string.duration)
+        val positions = labels.map { text(it).fetchSemanticsNode().positionInRoot }
+        assertEquals(1, positions.map { it.x }.distinct().size)
+        val steps = positions.zipWithNext { a, b -> b.y - a.y }
+        assertTrue("Uneven rows: $steps", steps.min() > 0 && steps.max() - steps.min() <= 1f)
+        text(R.string.duration).performScrollTo().assertIsDisplayed()
+        text(R.string.close).assertIsDisplayed()
+    }
+
     @Test fun backupAndRestore() {
         start()
         action(R.string.settings).performClick()

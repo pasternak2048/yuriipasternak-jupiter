@@ -181,6 +181,10 @@ internal class RoomCatalog(
 
     override suspend fun track(id: TrackId): Track? = dao.track(id.value)?.track()
 
+    override suspend fun audioQuality(id: TrackId) = withContext(Dispatchers.IO) {
+        localUri(id)?.let { audio.quality(it) }
+    }
+
     override suspend fun localUri(id: TrackId): String? = withContext(Dispatchers.IO) {
         dao.candidates(id.value).firstOrNull { source ->
             source.identityEvidence.isNotEmpty() && audio.evidence(source.uri) == source.identityEvidence

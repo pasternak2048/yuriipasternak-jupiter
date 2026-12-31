@@ -32,7 +32,17 @@ fun interface MissingArtwork {
     fun render(track: Track, maxPixels: Int): ByteArray
 }
 
+/** Source audio stream. Bitrate in bits per second, sample rate in Hz. */
+data class AudioQuality(
+    val format: String,
+    val bitrate: Int?,
+    val sampleRate: Int?,
+    val bitDepth: Int?,
+    val channels: Int?,
+)
+
 interface Catalog {
+    suspend fun audioQuality(id: TrackId): AudioQuality? = null
     /** Distinct available tracks matching sampled file content. Not proof of identical files. */
     val duplicateCandidates: Flow<List<List<TrackId>>> get() = kotlinx.coroutines.flow.flowOf(emptyList())
     /** Lightweight metadata only. Open artwork lazily for visible items. */

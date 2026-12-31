@@ -159,8 +159,7 @@ private fun Notices(close: () -> Unit) {
     ThemedDialog(stringResource(R.string.about_licenses), close, actions = {
         TextButton(onClick = close) { Text(stringResource(R.string.close)) }
     }) {
-        Text(text, Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
-            style = MaterialTheme.typography.bodySmall)
+        PopupBody { Text(text, style = MaterialTheme.typography.bodySmall) }
     }
 }
 

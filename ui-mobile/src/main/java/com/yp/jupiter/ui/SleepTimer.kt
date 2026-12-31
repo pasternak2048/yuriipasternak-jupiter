@@ -81,7 +81,7 @@ internal fun SleepTimerDialog(model: MobileModel, dismiss: () -> Unit) {
         PopupBody {
             if (deadline != null) {
                 DialogAction(stringResource(R.string.timer_stop), destructive = true) { setTimer(null) }
-                HorizontalDivider(Modifier.padding(vertical = 4.dp), color = MaterialTheme.colorScheme.outlineVariant)
+                GroupDivider()
             }
             for (value in listOf(15, 30, 45, 60)) {
                 DialogAction(stringResource(R.string.timer_minutes, value)) { setTimer(value) }

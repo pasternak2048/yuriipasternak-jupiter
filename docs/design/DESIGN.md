@@ -38,6 +38,12 @@ On tapping the search field, show up to ten local searches in a dropdown aligned
 
 Use the For you chart action for rankings. Keep smart cards aligned with short labels and separate them from personal playlists. Long track, artist and playlist names scroll only on overflow when animation is enabled. Use the shared popup for sorting, with separate field and direction controls. Keep maintenance read-only with category pills and counts. Backup shows the last local export time, matched and missing tracks and explicit replacement confirmation.
 
+## Widgets and dialogs in v0.3.1
+
+Use a dark rounded widget surface, Orbit fallback artwork, two text lines and 48 dp transport targets. Compact and Wide share the same controls above 280 dp, switching to play/pause only below that width.
+
+Track info uses 56 dp minimum metadata rows with 4 dp between label and value. Allow long values to wrap. Action rows use a 48 dp minimum, hairline group dividers and consistent 12 dp header and footer gaps.
+
 ## Original prototype interactions
 Bottom navigation: Для тебе, Пошук, Бібліотека, Колекція. Home: continue listening, recently played, recently added, most played; local history only. Track cards include artwork and play action. Library pills: artists, albums, tracks, genres, folders. Collection: two-column playlist grid, non-deletable Favorites first, no play overlays. Mini-player above navigation; tap opens full player, swipe down collapses. Playback continues across navigation. Track context menu: favorites, playlist, queue, info. Queue reorder and removal. Full player: square album art, waveform (superseded by the particle spectrum above), seek and transport controls. Settings: theme, accent, crossfade, manual scan. Cover empty library, denied permission, scan progress/cancel/error/success, empty queue and playlists.
 

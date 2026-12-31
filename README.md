@@ -15,6 +15,7 @@
 <p align="center">
   <a href="#install">Install</a> &nbsp;·&nbsp;
   <a href="#your-library">Library</a> &nbsp;·&nbsp;
+  <a href="#home-screen-widgets">Widgets</a> &nbsp;·&nbsp;
   <a href="#listening-statistics">Statistics</a> &nbsp;·&nbsp;
   <a href="#backup-and-restore">Backup</a> &nbsp;·&nbsp;
   <a href="#sound">Sound</a> &nbsp;·&nbsp;
@@ -52,6 +53,17 @@ Both apps appear as **Jupiter** and can coexist. Each has its own library and se
 3. Open **Library**, choose a track and tap the mini-player to expand it. Swipe sideways on the cover to change tracks.
 
 Run another scan after adding, moving or deleting files. Jupiter updates the index incrementally and distinguishes a missing file from a temporarily unavailable source.
+
+## Home screen widgets
+
+Long-press an empty area of your Android home screen, open **Widgets** and choose **Jupiter**. Pick **Compact** for artwork, track details and play/pause, or **Wide** to add previous and next. Resize either widget to switch layouts. Tap the artwork or title to open Jupiter.
+
+<p align="center">
+  <a href="docs/screenshots/widget-compact.png"><img src="docs/screenshots/widget-compact.png" width="35%" alt="Compact Jupiter widget with cover, title, artist and pause button"></a>
+  <a href="docs/screenshots/widget-wide.png"><img src="docs/screenshots/widget-wide.png" width="55%" alt="Wide Jupiter widget with previous, pause and next buttons"></a>
+</p>
+
+Each widget controls the edition it belongs to. If Jupiter is closed, tap play to resume your saved queue. Adding a widget never starts music automatically.
 
 ## Your library
 
@@ -139,6 +151,19 @@ For live albums and continuous mixes, enable **Gapless playback** under **Settin
   <a href="docs/screenshots/player-landscape.png"><img src="docs/screenshots/player-landscape.png" width="49%" alt="Now playing with album artwork beside the controls"></a>
   <a href="docs/screenshots/artists-landscape.png"><img src="docs/screenshots/artists-landscape.png" width="49%" alt="Artist browser with tracks in the second pane"></a>
 </p>
+
+### Audio quality
+
+Choose **⋮ → Track info** to see the file’s format, bitrate, sample rate, bit depth and channels. Jupiter reads these details when you open the dialog. It leaves out unavailable fields, including bit depth when the source doesn’t report it reliably.
+
+<details>
+<summary>View Track info for a sample WAV file</summary>
+
+<p align="center">
+  <a href="docs/screenshots/track-info.png"><img src="docs/screenshots/track-info.png" width="280" alt="Track info showing mono PCM audio at 128 kbps, 8000 Hz and 16 bit"></a>
+</p>
+
+</details>
 
 ### While listening
 

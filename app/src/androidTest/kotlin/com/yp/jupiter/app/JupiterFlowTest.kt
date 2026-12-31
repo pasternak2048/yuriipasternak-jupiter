@@ -1,6 +1,7 @@
 package com.yp.jupiter.app
 
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.graphics.asAndroidBitmap
 import android.content.BroadcastReceiver
@@ -24,6 +25,7 @@ import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import com.yp.jupiter.core.PlaybackCommand
 import com.yp.jupiter.core.ScanState
+import com.yp.jupiter.ui.R as UiR
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
@@ -113,6 +115,113 @@ class JupiterFlowTest {
         compose.onNodeWithText(label).performClick()
     }
 
+    private fun grantFixture(app: MainActivity, large: Boolean) {
+        val fixtureTree = DocumentsContract.buildTreeDocumentUri("com.yp.jupiter.tests.audio", "root")
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val grant = CompletableDeferred<Unit>()
+        app.sendOrderedBroadcast(
+            Intent().setComponent(ComponentName(instrumentation.context.packageName, FixtureProvider.Grant::class.java.name))
+                .putExtra("large", large),
+            null, object : BroadcastReceiver() {
+                override fun onReceive(context: Context, intent: Intent) { grant.complete(Unit) }
+            }, null, 0, null, null,
+        )
+        runBlocking {
+            withTimeout(10_000) {
+                grant.await()
+                assertTrue("Test folder grant failed", app.indexer.addFolder(fixtureTree.toString()))
+                assertTrue(app.indexer.folders.first().single().available)
+                assertEquals(ScanState.Idle, app.indexer.state.value)
+            }
+        }
+    }
+
+    @Test fun audioQualityAndWidgetControls() {
+        val app = compose.activity
+        assumeTrue(app.packageName == "com.yp.jupiter.instrumented")
+        InstrumentationRegistry.getArguments().getString("expectedOrientation")?.let {
+            assertEquals(it.toInt(), app.resources.configuration.orientation)
+        }
+        grantFixture(app, false)
+        val songs = runBlocking {
+            app.indexer.scan()
+            withTimeout(15_000) { app.indexer.state.first { it !is ScanState.Running } }
+            app.catalog.tracks.first().filter { it.available }.sortedBy { it.title }
+        }
+        assertEquals(listOf("Alpha", "Beta"), songs.map { it.title })
+        val quality = runBlocking { app.catalog.audioQuality(songs.first().id) }
+        assertEquals("PCM", quality?.format)
+        assertEquals(8000, quality?.sampleRate)
+        assertEquals(1, quality?.channels)
+        compose.waitUntil(5000) { compose.onAllNodesWithText(app.getString(UiR.string.recently_added)).fetchSemanticsNodes().isNotEmpty() }
+        tap(app.getString(UiR.string.tab_library))
+        tap(app.getString(UiR.string.tracks))
+        compose.onNodeWithContentDescription(app.getString(UiR.string.track_actions, "Alpha")).performClick()
+        compose.onNodeWithText(app.getString(UiR.string.track_info)).performScrollTo().performClick()
+        val rate = app.getString(UiR.string.audio_hz, 8000)
+        compose.waitUntil(5000) { compose.onAllNodesWithText(rate).fetchSemanticsNodes().isNotEmpty() }
+        val export = InstrumentationRegistry.getArguments().getString("screenshots") == "true"
+        fun save(name: String, bitmap: android.graphics.Bitmap) {
+            java.io.File(app.filesDir, "$name.png").outputStream().use {
+                check(bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it))
+            }
+        }
+        if (export) save("track-info", compose.onNode(isDialog()).captureToImage().asAndroidBitmap())
+        listOf("PCM", rate, app.getString(UiR.string.audio_mono)).forEach {
+            compose.onNodeWithText(it).performScrollTo().assertIsDisplayed()
+        }
+        tap(app.getString(UiR.string.close))
+        val manager = android.appwidget.AppWidgetManager.getInstance(app)
+        val widgets = (app.application as JupiterApplication).widgets.get()
+        val cover = if (export) runBlocking { app.catalog.artwork(songs.first().id, 192) }
+            ?.let { android.graphics.BitmapFactory.decodeByteArray(it, 0, it.size) } else null
+        fun show(wide: Boolean): android.appwidget.AppWidgetHostView = compose.runOnUiThread {
+            val type = if (wide) WideWidget::class.java else CompactWidget::class.java
+            val info = manager.installedProviders.first { it.provider == ComponentName(app, type) }
+            val host = android.appwidget.AppWidgetHostView(app)
+            host.setAppWidget(123, info)
+            val state = app.playback.state.value
+            val track = if (export) state.track?.copy(title = "Afterglow", artist = "Vela North") else state.track
+            val views = widgets.views(track, cover, state.playWhenReady, wide)
+            val dp = app.resources.displayMetrics.density
+            fun exact(size: Int) = android.view.View.MeasureSpec.makeMeasureSpec((size * dp).toInt(), android.view.View.MeasureSpec.EXACTLY)
+            host.measure(exact(if (wide) 360 else 230), exact(88))
+            host.layout(0, 0, host.measuredWidth, host.measuredHeight)
+            host.updateAppWidget(views)
+            host.measure(exact(if (wide) 360 else 230), exact(88))
+            host.layout(0, 0, host.measuredWidth, host.measuredHeight)
+            assertEquals(track?.title ?: "Jupiter", host.findViewById<android.widget.TextView>(R.id.widget_title).text.toString())
+            assertEquals(wide, host.findViewById<android.view.View>(R.id.widget_next) != null)
+            if (export && state.playing && state.track == songs.first()) {
+                val bitmap = android.graphics.Bitmap.createBitmap(host.width, host.height, android.graphics.Bitmap.Config.ARGB_8888)
+                host.draw(android.graphics.Canvas(bitmap))
+                save(if (wide) "widget-wide" else "widget-compact", bitmap)
+            }
+            host
+        }
+        fun click(wide: Boolean, id: Int) {
+            val host = show(wide)
+            compose.runOnUiThread { assertTrue(host.findViewById<android.view.View>(id).performClick()) }
+        }
+        fun waitFor(title: String, playing: Boolean) {
+            compose.waitUntil(8000) { app.playback.state.value.let { it.track?.title == title && it.playing == playing } }
+        }
+        compose.runOnUiThread { app.playback.send(PlaybackCommand.Start(songs.map { it.id })) }
+        try {
+            waitFor("Alpha", true)
+            click(false, R.id.widget_toggle)
+            waitFor("Alpha", false)
+            click(false, R.id.widget_toggle)
+            waitFor("Alpha", true)
+            click(true, R.id.widget_next)
+            waitFor("Beta", true)
+            click(true, R.id.widget_previous)
+            waitFor("Alpha", true)
+        } finally {
+            compose.runOnUiThread { app.playback.send(PlaybackCommand.Clear) }
+        }
+    }
+
     @Test fun manualFolderScanToRoomToPlayerAndPausedCheckpoint() {
         val app = compose.activity
         assumeTrue(app.packageName == "com.yp.jupiter.instrumented")
@@ -137,24 +246,8 @@ class JupiterFlowTest {
             assertEquals(2, runBlocking { app.store.statistics.first() }.sumOf { it.starts })
             return
         }
-        val fixtureTree = DocumentsContract.buildTreeDocumentUri("com.yp.jupiter.tests.audio", "root")
         val instrumentation = InstrumentationRegistry.getInstrumentation()
-        val grant = CompletableDeferred<Unit>()
-        app.sendOrderedBroadcast(
-            Intent().setComponent(ComponentName(instrumentation.context.packageName, FixtureProvider.Grant::class.java.name))
-                .putExtra("large", large),
-            null, object : BroadcastReceiver() {
-                override fun onReceive(context: Context, intent: Intent) { grant.complete(Unit) }
-            }, null, 0, null, null,
-        )
-        runBlocking {
-            withTimeout(10_000) {
-                grant.await()
-                assertTrue("Test folder grant failed", app.indexer.addFolder(fixtureTree.toString()))
-                assertTrue(app.indexer.folders.first().single().available)
-                assertEquals(ScanState.Idle, app.indexer.state.value)
-            }
-        }
+        grantFixture(app, large)
         if (runBlocking { app.catalog.tracks.first().isEmpty() }) tap(app.getString(com.yp.jupiter.ui.R.string.open_scan))
         else {
             compose.onNodeWithContentDescription(app.getString(com.yp.jupiter.ui.R.string.settings)).performClick()

@@ -21,6 +21,7 @@ internal data class AudioFile(
 internal fun tagYear(value: String) = value.take(4).toIntOrNull()?.takeIf { it in 1000..9999 }
 
 internal interface AudioFiles {
+    suspend fun quality(uri: String): com.yp.jupiter.core.AudioQuality? = null
     suspend fun evidence(uri: String): String?
     suspend fun metadata(file: AudioFile): TrackRow?
     suspend fun cover(uri: String, edge: Int): ByteArray?

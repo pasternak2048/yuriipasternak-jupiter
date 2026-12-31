@@ -131,10 +131,10 @@ private fun RestorePreview(preview: BackupPreview, cancel: () -> Unit, replace: 
             }
             Spacer(Modifier.height(12.dp))
             Surface(shape = MaterialTheme.shapes.small, color = colors.surfaceContainerHigh) {
-                Column(Modifier.padding(horizontal = 12.dp, vertical = 6.dp)) {
+                Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
                     BackupCount(R.string.backup_playlists, preview.playlists)
                     BackupCount(R.string.backup_favorites, preview.favorites)
-                    HorizontalDivider(Modifier.padding(vertical = 4.dp))
+                    GroupDivider()
                     BackupCount(R.string.backup_matched, preview.matched)
                     BackupCount(R.string.backup_missing, preview.missing)
                 }
@@ -145,7 +145,8 @@ private fun RestorePreview(preview: BackupPreview, cancel: () -> Unit, replace: 
 
 @Composable
 private fun BackupCount(label: Int, count: Int) {
-    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().heightIn(min = 36.dp).padding(vertical = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(stringResource(label), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
         Label(count.toString())
     }

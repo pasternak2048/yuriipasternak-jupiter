@@ -22,6 +22,7 @@ import com.yp.jupiter.core.PlaybackCommand
 import com.yp.jupiter.core.Playlist
 import com.yp.jupiter.core.Track
 import java.text.Normalizer
+import kotlin.math.roundToInt
 
 internal fun validName(name: String, playlists: List<Playlist>): Boolean {
     fun key(s: String) = Normalizer.normalize(s.trim(), Normalizer.Form.NFC).lowercase()
@@ -201,11 +202,6 @@ private fun TrackHeader(model: MobileModel, track: Track) {
 }
 
 @Composable
-internal fun GroupDivider() {
-    HorizontalDivider(Modifier.padding(vertical = 4.dp), color = MaterialTheme.colorScheme.outlineVariant)
-}
-
-@Composable
 internal fun DialogAction(
     label: String,
     checked: Boolean = false,
@@ -216,7 +212,7 @@ internal fun DialogAction(
     onClick: () -> Unit,
 ) {
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 48.dp).focusOutline().semantics { selected = checked }
+        Modifier.fillMaxWidth().heightIn(min = PopupActionHeight).focusOutline().semantics { selected = checked }
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .padding(vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(16.dp),
@@ -237,6 +233,9 @@ internal fun DialogAction(
 @Composable
 internal fun TrackInfo(model: MobileModel, track: Track, onDismiss: () -> Unit) {
     val colors = MaterialTheme.colorScheme
+    val quality by produceState<com.yp.jupiter.core.AudioQuality?>(null, track) {
+        value = if (track.available) model.catalog.audioQuality(track.id) else null
+    }
     ThemedDialog(stringResource(R.string.track_info), onDismiss, actions = {
         TextButton(onClick = onDismiss) { Text(stringResource(R.string.close)) }
     }) {
@@ -250,14 +249,27 @@ internal fun TrackInfo(model: MobileModel, track: Track, onDismiss: () -> Unit) 
                     Text(track.artistLabel(), Modifier.slowMarquee(), maxLines = 1, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
                 }
             }
-            HorizontalDivider(Modifier.padding(top = 16.dp), color = colors.outlineVariant)
+            Spacer(Modifier.height(12.dp))
+            GroupDivider()
+            InfoLine(R.string.type, quality?.format ?: track.mimeType)
+            quality?.let { audio ->
+                audio.bitrate?.let { InfoLine(R.string.audio_bitrate, stringResource(R.string.audio_kbps, (it / 1000.0).roundToInt())) }
+                audio.sampleRate?.let { InfoLine(R.string.audio_rate, stringResource(R.string.audio_hz, it)) }
+                audio.bitDepth?.let { InfoLine(R.string.audio_depth, stringResource(R.string.audio_bits, it)) }
+                audio.channels?.let {
+                    InfoLine(R.string.audio_channels, when (it) {
+                        1 -> stringResource(R.string.audio_mono)
+                        2 -> stringResource(R.string.audio_stereo)
+                        else -> it.toString()
+                    })
+                }
+            }
             InfoLine(R.string.album, track.album)
             InfoLine(R.string.album_artist, track.albumArtist)
             InfoLine(R.string.genre, track.genre)
             InfoLine(R.string.folder, track.folder)
             if (track.fileName.isNotBlank()) InfoLine(R.string.maintenance_file, track.fileName)
             if (track.year > 0) InfoLine(R.string.maintenance_year, track.year.toString())
-            InfoLine(R.string.type, track.mimeType)
             if (track.durationMs > 0) InfoLine(R.string.duration, timeLabel(track.durationMs))
             if (track.discNumber > 0) InfoLine(R.string.disc_number, track.discNumber.toString())
             if (track.trackNumber > 0) InfoLine(R.string.track_number, track.trackNumber.toString())
@@ -268,11 +280,16 @@ internal fun TrackInfo(model: MobileModel, track: Track, onDismiss: () -> Unit) 
 @Composable
 private fun InfoLine(label: Int, text: String) {
     if (text.isBlank()) return
-    Text(
-        stringResource(label), Modifier.padding(top = 10.dp),
-        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
-    androidx.compose.foundation.text.selection.SelectionContainer { Text(text) }
+    Column(
+        Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
+    ) {
+        Text(stringResource(label), style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant)
+        androidx.compose.foundation.text.selection.SelectionContainer {
+            Text(text, style = MaterialTheme.typography.bodyMedium)
+        }
+    }
 }
 
 
@@ -293,7 +310,7 @@ internal fun PlaylistPicker(model: MobileModel, tracks: List<Track>, onDismiss: 
         LazyColumn(Modifier.fillMaxWidth()) {
             if (tracks.size == 1) item {
                 TrackHeader(model, tracks.first())
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(12.dp))
             }
             item {
                 DialogAction(stringResource(R.string.new_playlist), icon = JupiterIcons.Plus) { creating = true }

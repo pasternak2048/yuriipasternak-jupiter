@@ -141,7 +141,7 @@ private fun SortDialog(category: Category, order: LibraryOrder, close: () -> Uni
                 Pill(stringResource(R.string.sort_descending), descending) { descending = true }
             }
             SortField.entries.filter { it.ascending.supports(category) }.forEach { option ->
-                Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).selectable(
+                Row(Modifier.fillMaxWidth().heightIn(min = PopupActionHeight).selectable(
                     selected = field == option, role = Role.RadioButton, onClick = { field = option }
                 ), verticalAlignment = Alignment.CenterVertically) {
                     Text(stringResource(option.title), Modifier.weight(1f))

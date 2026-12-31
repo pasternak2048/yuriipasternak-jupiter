@@ -9,11 +9,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -198,7 +196,7 @@ private fun CustomColor(initial: Int, onDismiss: () -> Unit, onApply: (Int) -> U
             Text(stringResource(R.string.apply))
         }
     }) {
-        Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
+        PopupBody {
             PaletteField(color) { input = "#" + it.hex() }
             OutlinedTextField(
                 input, { input = it }, Modifier.fillMaxWidth(),

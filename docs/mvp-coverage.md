@@ -1,6 +1,6 @@
 # Mobile MVP coverage
 
-**Acceptance map · v0.3.0.** Each row is required unless explicitly identified as a prototype aid. See the [implementation record](../tasks/implementation.md) for executed checks. The [product baseline](product.md) and [design contract](design/DESIGN.md) apply alongside [v0.0.1 HTML](design/Jupiter-prototype-v0.0.1.html) and [tokens](design/tokens.json). Line numbers refer to the [recorded prototype](../tasks/architecture-discovery.md). See the [architecture](architecture.md) for ownership and [audio plan](audio-validation.md) for signal tests.
+**Acceptance map · v0.3.1.** Each row is required unless explicitly identified as a prototype aid. See the [implementation record](../tasks/implementation.md) for executed checks. The [product baseline](product.md) and [design contract](design/DESIGN.md) apply alongside [v0.0.1 HTML](design/Jupiter-prototype-v0.0.1.html) and [tokens](design/tokens.json). Line numbers refer to the [recorded prototype](../tasks/architecture-discovery.md). See the [architecture](architecture.md) for ownership and [audio plan](audio-validation.md) for signal tests.
 
 ## Surfaces and behavior
 
@@ -26,6 +26,11 @@
 - Check starts, listening time and qualified plays separately. Open tracks, artists and albums from rankings and verify all four smart playlists against local history.
 - Test both directions for date, duration, plays and year. Missing years stay last. Check one rescan after upgrade, missing title fallback, duplicate aliases and unavailable sources.
 - Round-trip a backup with new local IDs, missing tracks and an empty playlist. Cancel before confirming, reject invalid or stale previews, and verify paused playback cannot reinsert old history.
+
+## Widgets and audio quality in v0.3.1
+
+- Verify both home widget sizes, resizing, synchronized controls, explicit cold-start resume and idle behavior in both editions.
+- Check Track info with a known audio source, missing fields and long metadata. Preserve readable spacing and reachable actions in both orientations.
 
 ## Additional acceptance checks
 

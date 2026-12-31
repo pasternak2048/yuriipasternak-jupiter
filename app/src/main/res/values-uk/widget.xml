@@ -1,0 +1,5 @@
+<resources>
+    <string name="widget_compact">Jupiter · Компактний</string>
+    <string name="widget_wide">Jupiter · Широкий</string>
+    <string name="widget_idle">Відкрити бібліотеку</string>
+</resources>

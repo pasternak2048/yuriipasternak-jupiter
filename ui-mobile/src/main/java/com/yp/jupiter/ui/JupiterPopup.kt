@@ -12,6 +12,13 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 
+internal val PopupActionHeight = 48.dp
+
+@Composable
+internal fun GroupDivider() {
+    HorizontalDivider(thickness = androidx.compose.ui.unit.Dp.Hairline, color = MaterialTheme.colorScheme.outlineVariant)
+}
+
 @Composable
 fun ThemedDialog(
     title: String,
@@ -48,7 +55,8 @@ fun JupiterPopup(
             }
             if (actions != null) {
                 FlowRow(
-                    Modifier.fillMaxWidth().padding(top = 8.dp),
+                    Modifier.fillMaxWidth().padding(top = 12.dp),
+                    itemVerticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp, androidx.compose.ui.Alignment.End),
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) { actions() }

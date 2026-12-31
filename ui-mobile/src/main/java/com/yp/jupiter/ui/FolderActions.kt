@@ -70,7 +70,7 @@ internal fun FolderDialog(
         }
     }
     PlaylistNameDialog(model, playlists, initial = ids.orEmpty(), folderName = name, options = {
-        Row(Modifier.fillMaxWidth().toggleable(nested, role = Role.Switch) { nested = it },
+        Row(Modifier.fillMaxWidth().heightIn(min = PopupActionHeight).toggleable(nested, role = Role.Switch) { nested = it },
             verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f).padding(end = 8.dp)) {
                 Text(stringResource(R.string.folder_nested))

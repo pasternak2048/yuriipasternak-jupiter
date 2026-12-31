@@ -52,14 +52,15 @@ internal fun AddPlaylistTracks(model: MobileModel, library: LibraryView, list: P
                 trailingIcon = {
                     if (search.isNotEmpty()) ActionIcon(JupiterIcons.X, stringResource(R.string.clear_search)) { search = "" }
                 })
+            Spacer(Modifier.height(8.dp))
             LazyColumn(Modifier.weight(1f, fill = false).fillMaxWidth()) {
                 if (matches.isEmpty()) item { Caption(stringResource(R.string.search_empty)) }
                 items(matches, key = { it.id.value }) { track ->
                     val id = track.id.value
-                    Row(Modifier.fillMaxWidth().heightIn(min = 54.dp).focusOutline()
+                    Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).focusOutline()
                         .toggleable(id in checked, role = Role.Checkbox) {
                             ids = (if (it) checked + id else checked - id).toLongArray()
-                        }, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        }.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         Checkbox(id in checked, null)
                         TrackText(track.title, track.artistLabel(), Modifier.weight(1f))
                     }

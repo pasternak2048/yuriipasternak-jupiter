@@ -1,0 +1,5 @@
+<resources>
+    <string name="widget_compact">Jupiter · Compact</string>
+    <string name="widget_wide">Jupiter · Wide</string>
+    <string name="widget_idle">Open your library</string>
+</resources>
