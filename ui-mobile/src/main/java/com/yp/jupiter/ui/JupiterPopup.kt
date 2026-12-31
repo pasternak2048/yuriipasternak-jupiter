@@ -49,15 +49,15 @@ fun JupiterPopup(
         Column(modifier.fillMaxWidth().padding(horizontal = 20.dp)
             .padding(top = if (bottom) 0.dp else 20.dp, bottom = 12.dp)) {
             header()
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(JupiterSpacing.card))
             ProvideTextStyle(MaterialTheme.typography.bodyMedium) {
                 Column(Modifier.fillMaxWidth().weight(1f, fill = false), content = content)
             }
             if (actions != null) {
                 FlowRow(
-                    Modifier.fillMaxWidth().padding(top = 12.dp),
+                    Modifier.fillMaxWidth().padding(top = JupiterSpacing.card),
                     itemVerticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp, androidx.compose.ui.Alignment.End),
+                    horizontalArrangement = Arrangement.spacedBy(JupiterSpacing.related, androidx.compose.ui.Alignment.End),
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) { actions() }
             }

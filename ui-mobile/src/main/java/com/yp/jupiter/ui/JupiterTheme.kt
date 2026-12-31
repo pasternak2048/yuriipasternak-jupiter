@@ -23,6 +23,16 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
+internal object JupiterSpacing {
+    val section @Composable get() = if (LocalWideLayout.current) 20.dp else 28.dp
+    val card = 12.dp
+    val related = 8.dp
+    val subtitle = 3.dp
+
+    // A 48 dp action row already adds 12 dp around its 24 dp title.
+    val actionHeadingTop @Composable get() = section - 12.dp
+}
+
 internal val DefaultAccent = Color(DEFAULT_ACCENT)
 internal val ColorScheme.isLight get() = surface == Color(0xFFF8F9FB)
 

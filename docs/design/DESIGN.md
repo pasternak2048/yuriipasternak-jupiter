@@ -5,6 +5,10 @@ Original approved iteration: v0.12. HTML reference: [Jupiter Prototype v0.0.1](J
 ## Visual contract
 Neutral dark and light themes; customizable accent. Cards, mini-player and large artwork: 6 dp radius; small artwork: 4 dp. Preserve circular controls and pills. Official Lucide icons, nominal 24 dp, 2 dp stroke. All 22 named prototype SVG icons use official Lucide 0.456.0 geometry, sourced from https://github.com/lucide-icons/lucide/tree/0.456.0/icons. Adapt to Android viewport without changing relative layout.
 
+## Content spacing
+
+Use `JupiterSpacing` for new Compose content. Separate major sections by 28 dp in portrait and 20 dp in the wide layout. Use 12 dp between a heading and its content or between related cards, 8 dp between related controls, and 3–4 dp between title and subtitle. Account for spacing already inside touch targets. Keep dense list rows and touch targets intact.
+
 ## Shipped refinements through v0.2.14
 
 These owner-approved changes take precedence over the original HTML for the affected controls. See the [Pixel examples](../../README.md#screenshots) and [acceptance map](../mvp-coverage.md).
@@ -32,15 +36,17 @@ A single planet tap replays the original tilt. Five taps within 1.6 seconds open
 
 ## Search
 
-On tapping the search field, show up to ten local searches in a dropdown aligned to the results margins. Tap to repeat, remove one or clear all. Hide the dropdown while typing. Save a term only on submission or opening a result. Group matches by tracks, artists, albums, folders and genres. Use normal row typography without match highlighting. Keep the full track order when playing from a preview. Back from a group returns to results.
+Focusing or clearing Search replaces results with up to ten recent terms. Use 52 dp rows with 20 dp history icons in one column or two in wide layouts. Fade between views over 200 ms. Tap to repeat, remove one or clear all. Keep the rail stationary and hide the mini-player during landscape keyboard input in Search. Group matches by tracks, artists, albums, folders and genres. Use normal row typography without match highlighting. Keep the full track order when playing from a preview. Back from a group returns to results.
 
 ## Library refinements in v0.3.0
 
 Use the For you chart action for rankings. Keep smart cards aligned with short labels and separate them from personal playlists. Long track, artist and playlist names scroll only on overflow when animation is enabled. Use the shared popup for sorting, with separate field and direction controls. Keep maintenance read-only with category pills and counts. Backup shows the last local export time, matched and missing tracks and explicit replacement confirmation.
 
-## Widgets and dialogs in v0.3.1
+## Statistics, widgets and dialogs
 
-Use a dark rounded widget surface, Orbit fallback artwork, two text lines and 48 dp transport targets. Compact and Wide share the same controls above 280 dp, switching to play/pause only below that width.
+Use a dark rounded widget surface, Orbit fallback artwork, two text lines and 48 dp transport targets. Use Compact below 280 dp, Wide from 280 dp and Large from 280 × 128 dp. Wide gains the favorite control at 344 dp. Large separates artwork, timeline and controls.
+
+Statistics uses Overview and Rankings tabs with independent scrolling and one period filter. Show one activity chart at a time. Keep ranking rows unnumbered.
 
 Track info uses 56 dp minimum metadata rows with 4 dp between label and value. Allow long values to wrap. Action rows use a 48 dp minimum, hairline group dividers and consistent 12 dp header and footer gaps.
 

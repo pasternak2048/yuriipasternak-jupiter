@@ -28,7 +28,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
@@ -232,10 +236,10 @@ private fun JupiterNavigation(model: MobileModel, output: @Composable () -> Unit
         else if (entry == Entry.Shelf && shelf == Shelf.Statistics) stringResource(shelf.title)
         else stringResource(if (wide && options) R.string.settings else entry?.title ?: tab.title)
         val searching = entry == null && tab == Tab.Search && hasMusic
+        var showHistory by rememberSaveable(searching) { mutableStateOf(false) }
         val home = tab == Tab.ForYou && entry == null && hasMusic
         val browsing = tab == Tab.Library && overlay == null && hasMusic
         if (!browsing) Header(
-            scrollTitle = entry == Entry.Playlist,
             title = title,
             onBack = if (entry != null) ::back else null,
             onSettings = if (options || entry == Entry.About || entry == Entry.Maintenance || entry == Entry.Backup || entry == Entry.Queue) null else ({
@@ -248,7 +252,7 @@ private fun JupiterNavigation(model: MobileModel, output: @Composable () -> Unit
                 Entry.Player -> ({ PlayerTimer(model) })
                 else -> null
             },
-            search = if (searching) ({ SearchField(model, history, width - 40.dp) }) else null,
+            search = if (searching) ({ SearchField(model, history) { showHistory = it } }) else null,
         ) {
             if (home) ActionIcon(JupiterIcons.Statistics, stringResource(R.string.listening_statistics)) {
                 screens.removeState(Entry.Shelf.name)
@@ -323,7 +327,7 @@ private fun JupiterNavigation(model: MobileModel, output: @Composable () -> Unit
                                 }
                             }
                             if (wide) {
-                                Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+                                Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(JupiterSpacing.section)) {
                                     Column(Modifier.weight(.42f).verticalScroll(settingsRail)) { overview() }
                                     Column(Modifier.weight(.58f).verticalScroll(rememberScrollState())) { detail() }
                                 }
@@ -363,7 +367,7 @@ private fun JupiterNavigation(model: MobileModel, output: @Composable () -> Unit
                                 albumId = album
                                 details = details + tab
                             }
-                            else -> SearchScreen(model, history) { destination, key ->
+                            else -> SearchScreen(model, history, showHistory, { showHistory = it }) { destination, key ->
                                 goTo(Tab.Library)
                                 searchDestination = key
                                 category = destination
@@ -378,9 +382,10 @@ private fun JupiterNavigation(model: MobileModel, output: @Composable () -> Unit
                 }
             }
         }
+        val typingInSearch = searching && wide && WindowInsets.ime.getBottom(androidx.compose.ui.platform.LocalDensity.current) > 0
         if (entry == Entry.Queue && !wide) {
             MiniPlayer(model, width >= 360.dp, ::back)
-        } else if (!fullScreen && hasMusic && !home) {
+        } else if (!fullScreen && hasMusic && !home && !typingInSearch) {
             MiniPlayer(model, width >= 360.dp, ::openPlayer)
         }
     }
@@ -393,7 +398,7 @@ private fun NavigationFrame(
     onSelect: (Tab) -> Unit,
     content: @Composable ColumnScope.(androidx.compose.ui.unit.Dp) -> Unit,
 ) {
-    BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
+    BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.systemBars.union(WindowInsets.displayCutout))) {
         val wide = maxWidth >= 640.dp && maxWidth > maxHeight
         val rail = wide && !fullScreen
         val width = maxWidth - if (rail) 86.dp else 0.dp
@@ -407,7 +412,7 @@ private fun NavigationFrame(
                         Tab.entries.forEach { NavigationItem(it, selected, onSelect, Modifier.fillMaxWidth()) }
                     }
                 }
-                Column(Modifier.weight(1f).fillMaxHeight()) {
+                Column(Modifier.weight(1f).fillMaxHeight().imePadding()) {
                     content(width)
                     if (!fullScreen && !wide) BottomNavigation(selected, onSelect)
                 }
@@ -472,7 +477,6 @@ internal fun Header(
     onQueue: (() -> Unit)?,
     search: (@Composable () -> Unit)?,
     subtitle: (@Composable () -> Unit)? = null,
-    scrollTitle: Boolean = false,
     tools: @Composable () -> Unit = {},
 ) {
     val wide = LocalWideLayout.current
@@ -487,7 +491,7 @@ internal fun Header(
             Box(Modifier.weight(1f)) { search() }
         } else {
             Column(Modifier.weight(1f)) {
-                Text(title, Modifier.semantics { heading() }.then(if (scrollTitle) Modifier.slowMarquee() else Modifier), style = MaterialTheme.typography.titleLarge,
+                Text(title, Modifier.semantics { heading() }.slowMarquee(), style = MaterialTheme.typography.titleLarge,
                     maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                 subtitle?.invoke()
             }

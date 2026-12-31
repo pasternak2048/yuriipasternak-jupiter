@@ -102,7 +102,7 @@ internal fun CollectionScreen(model: MobileModel, selectedId: Long? = null, smar
     LaunchedEffect(search, order) {
         if (!search.isNullOrBlank() || order != CollectionOrder.Name) grid.scrollToItem(0)
     }
-    Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+    Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(JupiterSpacing.section)) {
         Column(Modifier.weight(if (wide) .39f else 1f)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 if (search != null) {
@@ -150,8 +150,8 @@ internal fun CollectionScreen(model: MobileModel, selectedId: Long? = null, smar
             }
             LazyVerticalGrid(
                 state = grid, columns = GridCells.Fixed(if (wide) 1 else 2),
-                horizontalArrangement = Arrangement.spacedBy(14.dp),
-                verticalArrangement = Arrangement.spacedBy(if (wide) 6.dp else 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(JupiterSpacing.card),
+                verticalArrangement = Arrangement.spacedBy(JupiterSpacing.card),
                 contentPadding = PaddingValues(top = 6.dp, bottom = 18.dp),
             ) {
                 if (favoritesMatch) item(key = "favorites", span = { GridItemSpan(maxLineSpan) }) {
@@ -160,13 +160,15 @@ internal fun CollectionScreen(model: MobileModel, selectedId: Long? = null, smar
                 }
                 if (wide) personalPlaylists()
                 if (mixes.isNotEmpty()) item("smart", span = { GridItemSpan(maxLineSpan) }) {
-                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Column(Modifier.padding(top = JupiterSpacing.section - JupiterSpacing.card,
+                        bottom = if (wide) 0.dp else JupiterSpacing.section - JupiterSpacing.card),
+                        verticalArrangement = Arrangement.spacedBy(JupiterSpacing.card)) {
                         Text(stringResource(R.string.smart_lists), style = MaterialTheme.typography.titleMedium)
                         val scale = androidx.compose.ui.platform.LocalDensity.current.fontScale
                         val columns = if (wide || scale > 1.15f ||
                             androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 360) 1 else 2
                         mixes.chunked(columns).forEach { group ->
-                            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(JupiterSpacing.card)) {
                                 group.forEach { mix ->
                                     val active = wide && smart == mix
                                     val colors = MaterialTheme.colorScheme
@@ -178,7 +180,7 @@ internal fun CollectionScreen(model: MobileModel, selectedId: Long? = null, smar
                                             horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                             MixArt(mix, Modifier.size(if (wide) 40.dp else 34.dp), active)
                                             Column(Modifier.weight(1f)) {
-                                                Text(stringResource(mix.title), style = MaterialTheme.typography.labelLarge,
+                                                Text(stringResource(mix.title), Modifier.slowMarquee(), style = MaterialTheme.typography.labelLarge,
                                                     maxLines = 1, overflow = TextOverflow.Ellipsis)
                                                 Text(trackCount(mix.tracks(home).size), style = MaterialTheme.typography.bodySmall,
                                                     maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -216,20 +218,20 @@ private fun PlaylistCard(
     if (wide || favorite) {
         Row(
             card.background(if (active) colors.primaryContainer else colors.surfaceContainer).padding(if (wide) 8.dp else 12.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
         ) {
             PlaylistCover(model, tracks, favorite, Modifier.size(if (wide) 48.dp else 68.dp))
-            Column(Modifier.weight(1f)) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(JupiterSpacing.subtitle)) {
                 val ink = if (active) colors.onPrimaryContainer else colors.onSurface
-                Text(name, Modifier.slowMarquee(), fontWeight = FontWeight.Bold, color = ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(playlistSummary(ids.size, tracks), color = if (active) ink else colors.onSurfaceVariant,
+                Text(name, Modifier.slowMarquee(), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold, color = ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(playlistSummary(ids.size, tracks), Modifier.slowMarquee(), maxLines = 1, overflow = TextOverflow.Ellipsis, color = if (active) ink else colors.onSurfaceVariant,
                     style = MaterialTheme.typography.bodySmall)
             }
             if (!wide) Icon(JupiterIcons.ChevronRight, null)
         }
     } else Column(card) {
         PlaylistCover(model, tracks, false, Modifier.fillMaxWidth())
-        Text(name, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis,
+        Text(name, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(top = 8.dp, bottom = 3.dp).slowMarquee())
         Caption(playlistSummary(ids.size, tracks))
     }
@@ -290,13 +292,12 @@ internal fun PlaylistScreen(model: MobileModel, library: LibraryView, id: Long?,
     if (adding && list != null) AddPlaylistTracks(model, library, list) { adding = false }
     TrackList(model, tracks, playlist = list, playlistTools = if (list == null) null else { select ->
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            TextButton(onClick = { adding = true }, modifier = Modifier.weight(1f)) {
-                Icon(JupiterIcons.Plus, null, Modifier.size(18.dp))
-                Spacer(Modifier.width(4.dp))
-                Text(stringResource(R.string.collection_add_tracks))
-            }
-            if (tracks.isNotEmpty()) TextButton(onClick = select) {
-                Text(stringResource(R.string.collection_select))
+            Text(playlistSummary(tracks.size, tracks), Modifier.weight(1f).slowMarquee(),
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1, overflow = TextOverflow.Ellipsis)
+            ActionIcon(JupiterIcons.Plus, stringResource(R.string.collection_add_tracks)) { adding = true }
+            if (tracks.isNotEmpty()) {
+                ActionIcon(JupiterIcons.Check, stringResource(R.string.browse_select_tracks), onClick = select)
             }
         }
     }) {
@@ -304,8 +305,10 @@ internal fun PlaylistScreen(model: MobileModel, library: LibraryView, id: Long?,
             Column(Modifier.fillMaxWidth().padding(vertical = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 if (smart != null) MixArt(smart, Modifier.fillMaxWidth(.34f))
                 else PlaylistCover(model, tracks, id == null, Modifier.fillMaxWidth(.4f))
-                Spacer(Modifier.height(10.dp))
-                Caption(playlistSummary(tracks.size, tracks))
+                if (list == null) {
+                    Spacer(Modifier.height(10.dp))
+                    Caption(playlistSummary(tracks.size, tracks))
+                }
             }
         }
         if (tracks.isNotEmpty()) FlowRow(

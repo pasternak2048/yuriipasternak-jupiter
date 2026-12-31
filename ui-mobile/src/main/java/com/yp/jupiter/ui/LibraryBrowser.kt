@@ -133,7 +133,7 @@ internal fun LibraryScreen(
                     Breadcrumbs(groupKey, { onSelect(Category.Folders) }, onGroup)
                 } else if (groupKey == null || split) {
                     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).selectableGroup(),
-                        horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                        horizontalArrangement = Arrangement.spacedBy(JupiterSpacing.related)) {
                         Category.entries.forEach { item ->
                             Pill(stringResource(item.title), category == item, true) { onSelect(item) }
                         }
@@ -152,7 +152,7 @@ internal fun LibraryScreen(
                     } else {
                         val tracks = category == Category.Tracks
                         val showGroups = !tracks && (split || groupKey == null)
-                        Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                        Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(JupiterSpacing.section)) {
                             if (showGroups) Box(Modifier.weight(if (split) .38f else 1f)) {
                                 states.SaveableStateProvider("groups-$category-$parentKey") {
                                     key(query, order) {
@@ -225,7 +225,7 @@ private fun GroupList(model: MobileModel, groups: List<Group>, category: Categor
         val state = rememberLazyGridState()
         FastScroll(labels, { state.firstVisibleItemIndex }, { state.requestScrollToItem(it) }) {
             LazyVerticalGrid(GridCells.Adaptive(if (split) 100.dp else 136.dp), state = state,
-                horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(16.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(JupiterSpacing.card),
                 contentPadding = PaddingValues(vertical = 8.dp)) {
                 items(groups, key = { it.key }) { album ->
                     val track = album.tracks.first()
@@ -242,7 +242,7 @@ private fun GroupList(model: MobileModel, groups: List<Group>, category: Categor
                                 tint = colors.onPrimaryContainer)
                         }
                         TrackText(track.album.ifBlank { stringResource(R.string.unknown_album) },
-                            track.albumArtist.ifBlank { track.artistLabel() }, Modifier.padding(top = 6.dp), active)
+                            track.albumArtist.ifBlank { track.artistLabel() }, Modifier.padding(top = JupiterSpacing.related), active)
                     }
                 }
             }

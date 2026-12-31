@@ -77,7 +77,7 @@ internal fun HomeFeature(model: MobileModel, track: Track, wide: Boolean, onOpen
                     Row(
                         Modifier.fillMaxWidth().padding(vertical = 4.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(JupiterSpacing.related),
                     ) {
                         Spacer(
                             Modifier.weight(1f).height(4.dp).background(colors.onSurface.copy(alpha = .16f), CircleShape)
@@ -125,7 +125,7 @@ internal fun HomeFeature(model: MobileModel, track: Track, wide: Boolean, onOpen
             val edge = (maxWidth - 156.dp).coerceIn(48.dp, 120.dp)
             Row(
                 Modifier.align(Alignment.Center), verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalArrangement = Arrangement.spacedBy(JupiterSpacing.card),
             ) {
                 cover(edge)
                 details()

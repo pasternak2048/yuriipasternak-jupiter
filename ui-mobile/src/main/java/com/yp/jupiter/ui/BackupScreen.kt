@@ -75,7 +75,7 @@ internal fun BackupScreen(model: MobileModel) {
                     DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME or DateUtils.FORMAT_SHOW_YEAR)))
         }
         if (wide) {
-            Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(JupiterSpacing.card)) {
                 Box(Modifier.weight(1f)) { export() }
                 Box(Modifier.weight(1f)) { restore() }
             }

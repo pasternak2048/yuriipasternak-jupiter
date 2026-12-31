@@ -62,9 +62,9 @@ internal fun MaintenanceScreen(model: MobileModel) {
         if (tags && report.pending) Caption(stringResource(R.string.maintenance_pending))
         if (!tags && report.groups.isNotEmpty()) Caption(stringResource(R.string.maintenance_hint))
     }
-    Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+    Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(JupiterSpacing.section)) {
         if (wide) Column(Modifier.weight(.35f).verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(10.dp)) { filters() }
+            verticalArrangement = Arrangement.spacedBy(JupiterSpacing.card)) { filters() }
         Column(Modifier.weight(.65f)) {
             if (!wide) filters()
             LazyColumn(state = if (tags) missingState else duplicatesState,
@@ -102,10 +102,9 @@ private fun ReviewTrack(model: MobileModel, track: Track, detail: String, groupe
             verticalAlignment = Alignment.CenterVertically) {
             Artwork(model.artwork, track, Modifier.size(42.dp), thumbnail = true)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text(track.title, Modifier.slowMarquee(), style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(track.artistLabel(), Modifier.slowMarquee(), maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall)
+                TrackText(track.title, track.artistLabel())
                 val path = listOf(track.folder.trimEnd('/'), track.fileName).filter { it.isNotEmpty() }.joinToString("/")
-                if (path.isNotBlank()) Text(path, maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (path.isNotBlank()) Text(path, Modifier.slowMarquee(), maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text(detail, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
             }
             Icon(JupiterIcons.ChevronRight, null, Modifier.size(18.dp))

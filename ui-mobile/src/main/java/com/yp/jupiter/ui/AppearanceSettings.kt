@@ -50,8 +50,8 @@ internal fun AppearanceSettings(model: MobileModel) {
     SettingsCard {
         Label(stringResource(R.string.theme))
         Row(
-            Modifier.fillMaxWidth().selectableGroup().padding(top = 10.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            Modifier.fillMaxWidth().selectableGroup().padding(top = JupiterSpacing.card),
+            horizontalArrangement = Arrangement.spacedBy(JupiterSpacing.related),
         ) {
             ThemeSample(R.string.theme_system, system, null) { system = true }
             ThemeSample(R.string.light, !system && settings.lightTheme, true) { explicitTheme(true) }
@@ -100,7 +100,7 @@ internal fun AppearanceSettings(model: MobileModel) {
         ) {
             Row(
                 Modifier.fillMaxWidth().padding(8.dp),
-                horizontalArrangement = Arrangement.spacedBy(9.dp),
+                horizontalArrangement = Arrangement.spacedBy(JupiterSpacing.related),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 val track = song

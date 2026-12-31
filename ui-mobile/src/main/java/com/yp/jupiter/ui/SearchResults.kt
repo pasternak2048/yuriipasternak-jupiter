@@ -3,6 +3,9 @@ package com.yp.jupiter.ui
 import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
@@ -17,7 +20,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import androidx.core.content.edit
 import com.yp.jupiter.core.Track
 
@@ -73,7 +75,7 @@ internal class SearchHistory(context: Context) {
 
 @Composable
 private fun SearchHeading(label: String, action: String?, count: Int? = null, toggle: () -> Unit) {
-    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().padding(top = JupiterSpacing.actionHeadingTop).heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
         Row(Modifier.weight(1f).semantics(mergeDescendants = true) { heading() },
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(label, Modifier.weight(1f, fill = false), style = MaterialTheme.typography.titleMedium)
@@ -137,7 +139,7 @@ private fun SearchGroupRow(
     model: MobileModel, category: Category, group: SearchGroup, open: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
-    Row(Modifier.fillMaxWidth().focusOutline().clickable(role = Role.Button, onClick = open).padding(vertical = 8.dp),
+    Row(Modifier.fillMaxWidth().focusOutline().clickable(role = Role.Button, onClick = open).padding(vertical = trackRowPadding()),
         horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
         if (group.cover != null) Artwork(model.artwork, group.cover, Modifier.size(48.dp), thumbnail = true)
         else Icon(when (category) {
@@ -147,34 +149,41 @@ private fun SearchGroupRow(
         }, null, Modifier.size(48.dp).background(colors.surfaceContainer, MaterialTheme.shapes.small).padding(12.dp),
             tint = colors.primary)
         val detail = if (category == Category.Folders) group.key.trimEnd('/') else trackCount(group.count)
-        TrackText(group.name, detail, Modifier.weight(1f), scrollTitle = category == Category.Artists)
+        TrackText(group.name, detail, Modifier.weight(1f))
         Icon(JupiterIcons.ChevronRight, null, tint = colors.onSurfaceVariant)
     }
 }
 
 @Composable
-internal fun RecentDropdown(history: SearchHistory, width: androidx.compose.ui.unit.Dp, dismiss: () -> Unit, choose: (String) -> Unit) {
-    JupiterMenu(
-        expanded = history.entries.isNotEmpty(), onDismissRequest = dismiss,
-        properties = androidx.compose.ui.window.PopupProperties(focusable = false),
-        modifier = Modifier.width(width).heightIn(max = 300.dp),
-    ) {
-        Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+internal fun RecentSearches(history: SearchHistory, choose: (String) -> Unit) {
+    val columns = if (LocalWideLayout.current) 2 else 1
+    val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.recent_searches), Modifier.weight(1f).semantics { heading() },
-                style = MaterialTheme.typography.labelLarge)
-            TextButton(onClick = { history.clear(); dismiss() }) { Text(stringResource(R.string.search_clear_all)) }
+                style = MaterialTheme.typography.titleSmall)
+            TextButton(onClick = history::clear) { Text(stringResource(R.string.search_clear_all)) }
         }
-        history.entries.forEach { entry ->
-            key(entry) {
-                Row(Modifier.fillMaxWidth().clickable(role = Role.Button) { choose(entry) }.padding(start = 16.dp),
-                    verticalAlignment = Alignment.CenterVertically) {
-                    Icon(JupiterIcons.Clock, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text(entry, Modifier.weight(1f).padding(horizontal = 12.dp), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    ActionIcon(JupiterIcons.X, stringResource(R.string.search_remove, entry)) {
-                        history.remove(entry)
-                        if (history.entries.isEmpty()) dismiss()
+        history.entries.chunked(columns).forEach { entries ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+                entries.forEach { entry ->
+                    key(entry) {
+                        Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+                            Row(Modifier.weight(1f).clickable(role = Role.Button) { choose(entry) }
+                                .heightIn(min = 52.dp),
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                verticalAlignment = Alignment.CenterVertically) {
+                                Icon(JupiterIcons.Clock, null, Modifier.size(20.dp), tint = muted)
+                                Text(entry, Modifier.weight(1f).slowMarquee(), maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium)
+                            }
+                            ActionIcon(JupiterIcons.X, stringResource(R.string.search_remove, entry)) {
+                                history.remove(entry)
+                            }
+                        }
                     }
                 }
+                if (entries.size < columns) Spacer(Modifier.weight(1f))
             }
         }
     }

@@ -83,9 +83,9 @@ internal fun QueueItem(
                     }
                     .semantics { selected = active }
                     .clickable(role = Role.Button, onClickLabel = stringResource(R.string.play), onClick = onPlay)
-                    .padding(vertical = if (LocalWideLayout.current) 6.dp else 11.dp),
+                    .padding(vertical = trackRowPadding()),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 if (track != null) Artwork(model.artwork, track, Modifier.size(48.dp), thumbnail = true)
                 else Icon(JupiterIcons.Music, null, Modifier.size(48.dp).padding(12.dp))

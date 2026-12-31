@@ -200,7 +200,7 @@ internal fun ScanScreen(model: MobileModel, onLibrary: () -> Unit) {
         }
     }
     if (wide) {
-        Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+        Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(JupiterSpacing.section)) {
             LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(bottom = 12.dp)) {
                 item { controls() }
             }

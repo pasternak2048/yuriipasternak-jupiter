@@ -56,9 +56,16 @@ Run another scan after adding, moving or deleting files. Jupiter updates the ind
 
 ## Home screen widgets
 
-Long-press an empty area of your Android home screen, open **Widgets** and choose **Jupiter**. Pick **Compact** for artwork, track details and play/pause, or **Wide** to add previous and next. Resize either widget to switch layouts. Tap the artwork or title to open Jupiter.
+Long-press an empty area of the home screen, open **Widgets** and choose **Jupiter**. Drag the resize handles to change layouts. Tap the artwork or title to open the app.
+
+| Layout | Controls |
+| --- | --- |
+| **Compact** | Cover, title, artist and play/pause |
+| **Wide** | Adds previous, next, a progress bar and a favorite button when space permits |
+| **Large · 4×2** | Full playback controls, favorite, elapsed time and time remaining |
 
 <p align="center">
+  <a href="docs/screenshots/widget-large.png"><img src="docs/screenshots/widget-large.png" width="55%" alt="Large widget with playback controls and timeline"></a><br>
   <a href="docs/screenshots/widget-compact.png"><img src="docs/screenshots/widget-compact.png" width="35%" alt="Compact Jupiter widget with cover, title, artist and pause button"></a>
   <a href="docs/screenshots/widget-wide.png"><img src="docs/screenshots/widget-wide.png" width="55%" alt="Wide Jupiter widget with previous, pause and next buttons"></a>
 </p>
@@ -77,20 +84,24 @@ Each widget controls the edition it belongs to. If Jupiter is closed, tap play t
 | Where | What you can do |
 | --- | --- |
 | **For you** | Resume playback, revisit recent listens and see newly added albums and most-played tracks. Suggestions use local listening history. |
-| **Search** | Find tracks, artists, albums, folders and genres. Tap the field to repeat one of your last ten searches. Remove individual entries or clear the history. |
+| **Search** | Find tracks, artists, albums, folders and genres. Tap the field to revisit your last ten searches in one column in portrait or two in landscape. Tap a term to search again, remove one or clear all. |
 | **Library** | Sort tracks by name, artist, date added, duration, play count or year in either direction. Drag along the right edge to jump through long lists. |
 | **Folders** | Browse subfolders, pin favorites and play the files in the current folder. Create a playlist from a folder with the option to include subfolders. |
 | **Collection** | Add multiple tracks, arrange them by dragging, duplicate a playlist or undo a removal. Playlist edits leave the files on disk untouched. |
 
 ### Listening statistics
 
-Tap the chart icon in **For you** to see how long you’ve listened and which tracks, artists and albums you return to most. Tap a track to play the ranking, or open an artist or album to explore the rest of your library.
+Open the chart in **For you**. Choose today, this week, month, year or all time. The period stays selected as you switch tabs.
 
-Jupiter counts every start separately. A track earns one play after **30 seconds or half its duration**, whichever comes first. Listening time reflects the time you actually spent playing music.
+- **Overview** shows listening time, plays, unique tracks and streaks. Switch from activity to the listening clock to find your busiest hours. Personal records highlight your longest listening day and most-played track for the period.
+- **Rankings** lists top tracks, artists and albums by plays. Genre bars show the share of listening time. Tap a track to play the ranking, or open an artist, album or genre in your library.
+
+A play counts after **30 seconds or half the track**, whichever comes first. Repeats count toward plays, but each qualifying track counts once toward unique tracks. Time is grouped by the local hour when playback began.
 
 <p align="center">
-  <a href="docs/screenshots/statistics.png"><img src="docs/screenshots/statistics.png" width="24%" alt="All-time listening time and ranked tracks"></a>
-  <a href="docs/screenshots/statistics-landscape.png"><img src="docs/screenshots/statistics-landscape.png" width="65%" alt="Listening totals and top artists side by side"></a>
+  <a href="docs/screenshots/statistics.png"><img src="docs/screenshots/statistics.png" width="24%" alt="Weekly listening overview and streaks"></a>
+  <a href="docs/screenshots/rankings.png"><img src="docs/screenshots/rankings.png" width="24%" alt="Most-played tracks and artists"></a>
+  <a href="docs/screenshots/statistics-landscape.png"><img src="docs/screenshots/statistics-landscape.png" width="48%" alt="Weekly activity and comparison in landscape"></a>
 </p>
 
 ### Smart playlists

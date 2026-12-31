@@ -1,6 +1,14 @@
 # Implementation
 
-## v0.4.0 — Listening trends and adaptive widgets (unpublished)
+## v0.4.0 — Listening Trends and Adaptive Widgets
+
+Refreshed English Pixel 9a screenshots in both orientations with isolated test data, including the new Rankings tab and Large widget. Both About captures use the 0.4.0 build.
+
+Search history replaces results on focus or clear. Shared 52 dp rows use one column in portrait and two in wide landscape. Search and full-library lists retain separate scroll states. Five Pixel search checks passed in each orientation, including column placement and Back.
+
+Applied the shared content spacing scale across mobile screens. Pixel 9a runs covered 13 layout checks followed by seven focused checks per orientation, including repeat checks after player and settings adjustments.
+
+Aligned playlist Add and Select with the Library action icons. Reused track typography, overflow scrolling and row insets in browsing, search, queue, maintenance and Track info. The playlist flow checks selection, cancellation and adding tracks through accessible icon labels.
 
 Statistics separates Overview and Rankings with a shared period and independent scroll positions. Overview switches between activity and hourly data in one chart. Rankings groups tracks, artists, albums and genre shares without numbered rows.
 

@@ -15,7 +15,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yp.jupiter.core.PlaybackCommand
@@ -232,7 +231,6 @@ internal fun DialogAction(
 
 @Composable
 internal fun TrackInfo(model: MobileModel, track: Track, onDismiss: () -> Unit) {
-    val colors = MaterialTheme.colorScheme
     val quality by produceState<com.yp.jupiter.core.AudioQuality?>(null, track) {
         value = if (track.available) model.catalog.audioQuality(track.id) else null
     }
@@ -242,11 +240,8 @@ internal fun TrackInfo(model: MobileModel, track: Track, onDismiss: () -> Unit) 
         PopupBody {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Artwork(model.artwork, track, Modifier.size(56.dp), thumbnail = true)
-                Column(Modifier.weight(1f)) {
-                    androidx.compose.foundation.text.selection.SelectionContainer {
-                        Text(track.title, Modifier.slowMarquee(), maxLines = 1, fontWeight = FontWeight.Bold)
-                    }
-                    Text(track.artistLabel(), Modifier.slowMarquee(), maxLines = 1, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                androidx.compose.foundation.text.selection.SelectionContainer(Modifier.weight(1f)) {
+                    TrackText(track.title, track.artistLabel())
                 }
             }
             Spacer(Modifier.height(12.dp))

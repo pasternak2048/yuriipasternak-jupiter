@@ -44,7 +44,7 @@ internal fun SectionTitle(title: String) {
     Text(
         title,
         style = MaterialTheme.typography.titleMedium,
-        modifier = Modifier.padding(top = 18.dp, bottom = 12.dp).semantics { heading() },
+        modifier = Modifier.padding(top = JupiterSpacing.section, bottom = JupiterSpacing.card).semantics { heading() },
     )
 }
 
@@ -60,8 +60,11 @@ fun Modifier.slowMarquee(): Modifier =
     ) else this
 
 @Composable
+internal fun trackRowPadding() = if (LocalWideLayout.current) 6.dp else 11.dp
+
+@Composable
 internal fun TrackText(title: String, secondary: String, modifier: Modifier = Modifier, active: Boolean = false, scrollTitle: Boolean = false) {
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(JupiterSpacing.subtitle)) {
         Text(
             title, modifier = if (scrollTitle) Modifier.playbackTitle() else Modifier.slowMarquee(),
             style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold,
@@ -193,7 +196,7 @@ internal fun TrackList(
                             else { onResult(); model.play(tracks, index) }
                         },
                     )
-                    .padding(vertical = if (wide) 6.dp else 11.dp),
+                    .padding(vertical = trackRowPadding()),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
@@ -206,7 +209,7 @@ internal fun TrackList(
                     val muted = MaterialTheme.colorScheme.onSurfaceVariant
                     Text(
                         track.album.ifBlank { stringResource(R.string.unknown_album) },
-                        Modifier.weight(.68f), maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        Modifier.weight(.68f).slowMarquee(), maxLines = 1, overflow = TextOverflow.Ellipsis,
                         color = muted, style = MaterialTheme.typography.bodySmall,
                     )
                     Text(

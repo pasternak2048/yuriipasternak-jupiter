@@ -88,7 +88,7 @@ internal fun SoundOptions(model: MobileModel) {
             playback.setSound(sound.copy(preventClipping = it))
         }
     }
-    Spacer(Modifier.height(12.dp))
+    Spacer(Modifier.height(JupiterSpacing.card))
     SettingsCard {
         val preset = presets.entries.find { it.value == sound.bands }?.key ?: R.string.eq_custom
         SettingSwitch(stringResource(R.string.equalizer), null, sound.equalizer) {
@@ -112,7 +112,7 @@ internal fun SoundOptions(model: MobileModel) {
             }
         }
     }
-    Spacer(Modifier.height(12.dp))
+    Spacer(Modifier.height(JupiterSpacing.card))
     Caption(stringResource(R.string.sound_local_only))
 }
 
@@ -153,7 +153,7 @@ private fun Equalizer(bands: List<Int>, change: (Int, Int) -> Unit) {
     val colors = MaterialTheme.colorScheme
     val textStyle = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum")
     val minWidth = 48.dp * maxOf(1f, LocalDensity.current.fontScale) * bands.size
-    BoxWithConstraints(Modifier.fillMaxWidth().padding(top = 14.dp)) {
+    BoxWithConstraints(Modifier.fillMaxWidth().padding(top = JupiterSpacing.card)) {
         val width = maxOf(minWidth, maxWidth)
         val scroll = if (minWidth > maxWidth) Modifier.horizontalScroll(rememberScrollState()) else Modifier
         Column(scroll.width(width)) {

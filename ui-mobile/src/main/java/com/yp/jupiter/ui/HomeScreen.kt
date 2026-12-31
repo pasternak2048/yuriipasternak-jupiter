@@ -114,7 +114,7 @@ internal fun HomeScreen(
                                     model.play(home.popular, index)
                                 }.padding(vertical = 7.dp),
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                horizontalArrangement = Arrangement.spacedBy(JupiterSpacing.card),
                             ) {
                                 Text((index + 1).toString(), color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 Artwork(model.artwork, track, Modifier.size(48.dp), thumbnail = true)
@@ -164,7 +164,7 @@ private fun Covers(
     tile: @Composable (Int, Dp) -> Unit,
 ) {
     BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val gap = 14.dp
+        val gap = JupiterSpacing.card
         val width = ((maxWidth - gap * 2) / 2.3f).coerceIn(96.dp, 154.dp)
         Column {
             ShelfHeader(shelf, grouped || (width + gap) * count - gap > this@BoxWithConstraints.maxWidth, onAll)
@@ -192,7 +192,7 @@ private fun CoverTile(model: MobileModel, track: Track, width: Dp, album: Boolea
 @Composable
 private fun ShelfHeader(shelf: Shelf, more: Boolean, onAll: () -> Unit) {
     val title = stringResource(shelf.title)
-    Row(Modifier.fillMaxWidth().padding(top = 14.dp, bottom = 3.dp).heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().padding(top = JupiterSpacing.actionHeadingTop).heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(title, Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleSmall)
         if (more) {
             Row(

@@ -300,6 +300,31 @@ class MobileFlowTest {
         }
     }
 
+    @Test fun adaptiveSearchHistory() {
+        val history = SearchHistory(InstrumentationRegistry.getInstrumentation().targetContext)
+        history.clear()
+        history.record("Blue")
+        history.record("Gold")
+        try {
+            start()
+            tab(R.string.tab_search).performClick()
+            awaitText(first.title)
+            action(R.string.search_hint).performClick()
+            awaitText(label(R.string.recent_searches))
+            compose.onNodeWithText(first.title).assertDoesNotExist()
+            val a = compose.onNodeWithText("Gold").fetchSemanticsNode().boundsInRoot
+            val b = compose.onNodeWithText("Blue").fetchSemanticsNode().boundsInRoot
+            if (compose.activity.resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE) {
+                assertTrue(b.left > a.left && a.top == b.top)
+            } else assertTrue(b.top > a.top && a.left == b.left)
+            back()
+            awaitText(first.title)
+            text(R.string.recent_searches).assertDoesNotExist()
+        } finally {
+            history.clear()
+        }
+    }
+
     @Test fun groupedSearchUsesPlainTextAndReturnsToResults() {
         start()
         tab(R.string.tab_search).performClick()
@@ -314,8 +339,6 @@ class MobileFlowTest {
         back()
         awaitText(first.album)
         action(R.string.clear).performClick()
-        text(R.string.recent_searches).assertDoesNotExist()
-        action(R.string.search_hint).performClick()
         awaitText(label(R.string.recent_searches))
         compose.onNodeWithText("NoRtH").performClick()
         awaitText(first.album)
@@ -344,8 +367,7 @@ class MobileFlowTest {
         }
         val history = SearchHistory(InstrumentationRegistry.getInstrumentation().targetContext)
         assertEquals(listOf("ambient", "live", "atlas"), history.entries.take(3))
-        text(R.string.recent_searches).assertDoesNotExist()
-        action(R.string.search_hint).performClick()
+        awaitText(label(R.string.recent_searches))
         text(R.string.search_clear_all).performClick()
     }
 
@@ -360,8 +382,7 @@ class MobileFlowTest {
         compose.onNodeWithText(songs.first().title).performClick()
         compose.runOnIdle { assertEquals(PlaybackCommand.Start(songs.map { it.id }, 0), fixture.commands.single()) }
         action(R.string.clear).performClick()
-        text(R.string.recent_searches).assertDoesNotExist()
-        action(R.string.search_hint).performClick()
+        awaitText(label(R.string.recent_searches))
         text(R.string.search_clear_all).performClick()
         text(R.string.recent_searches).assertDoesNotExist()
     }
@@ -483,7 +504,10 @@ class MobileFlowTest {
         compose.onNodeWithText("Other").assertDoesNotExist()
         awaitText("Road")
         compose.onNodeWithText("Road").performClick()
-        text(R.string.collection_add_tracks).performScrollTo().performClick()
+        action(R.string.browse_select_tracks).performScrollTo().performClick()
+        text(R.string.remove_from_playlist).assertIsDisplayed()
+        action(R.string.cancel).performClick()
+        action(R.string.collection_add_tracks).performScrollTo().performClick()
         compose.onNode(hasText(second.title) and hasAnyAncestor(isDialog())).performClick()
         compose.onNodeWithText(label(R.string.collection_add_count, 1)).performClick()
         compose.waitUntil(6000) { fixture.playlists.value.first { it.id == list.id }.tracks == music.map { it.id } }
@@ -585,6 +609,7 @@ class MobileFlowTest {
         val artists = listOf("Vela North", "Lumen Field", "Arden Vale", "Iris Lake", "Night Atlas")
         val songs = names.mapIndexed { i, title ->
             first.copy(id = TrackId(i + 1L), title = title, album = "Vol. ${i + 1}", artist = artists[i % artists.size],
+                genre = listOf("Ambient", "Electronic", "Indie", "Jazz")[i % 4],
                 durationMs = 244000, fileName = "$title.flac", year = if (i % 3 == 0) 0 else 2025 - i,
                 trackNumber = if (i % 2 == 0) 0 else i + 1)
         }
@@ -608,7 +633,7 @@ class MobileFlowTest {
         start(songs)
         compose.runOnIdle {
             fixture.statistics.value = songs.take(7).mapIndexed { index, song ->
-                TrackStats(song.id, System.currentTimeMillis() - index * 604800000L,
+                TrackStats(song.id, System.currentTimeMillis() - index * 90000000L,
                     29L - index * 3, 26L - index * 3, (26L - index * 3) * 184000L)
             }
             fixture.model.play(songs)
@@ -628,7 +653,10 @@ class MobileFlowTest {
         if (export) {
             action(R.string.listening_statistics).performClick()
             awaitText(label(R.string.stat_time))
+            text(R.string.stat_week).performClick()
             capture("statistics")
+            text(R.string.stat_rankings).performClick()
+            capture("rankings")
             back()
             compose.waitForIdle()
         }

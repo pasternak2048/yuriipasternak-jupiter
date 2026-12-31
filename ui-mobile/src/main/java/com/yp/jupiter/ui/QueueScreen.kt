@@ -160,7 +160,7 @@ internal fun QueueScreen(model: MobileModel, library: LibraryView, onBack: () ->
         ) player.send(pending)
         undo = null
     }
-    Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+    Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(JupiterSpacing.section)) {
         if (LocalWideLayout.current && queue.order.isNotEmpty()) currentTrack?.let { track ->
             Box(Modifier.fillMaxWidth(.36f).fillMaxHeight().padding(bottom = 12.dp)) {
                 HomeFeature(model, track, wide = true, onOpen = onBack)

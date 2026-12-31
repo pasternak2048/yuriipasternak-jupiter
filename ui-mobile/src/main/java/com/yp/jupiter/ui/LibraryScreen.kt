@@ -41,7 +41,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yp.jupiter.core.Track
 
@@ -119,7 +118,7 @@ internal fun Pill(label: String, selected: Boolean, showCheck: Boolean = false, 
         ) {
             if (showCheck && selected) Icon(JupiterIcons.Check, null, Modifier.size(16.dp), tint = ink.value)
             Text(
-                label, fontSize = 13.sp, lineHeight = 16.sp, maxLines = 1,
+                label, style = MaterialTheme.typography.labelMedium, maxLines = 1,
                 color = ink.value,
                 fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
             )
@@ -142,7 +141,7 @@ internal fun GroupRow(group: Group, category: Category, folderTools: FolderTools
             .focusOutline().selectable(active, role = Role.Button, onClick = onClick)
             .padding(horizontal = 10.dp, vertical = 9.dp)
         else row.focusOutline().clickable(role = Role.Button, onClick = onClick).padding(vertical = 11.dp),
-        horizontalArrangement = Arrangement.spacedBy(if (split) 10.dp else 13.dp),
+        horizontalArrangement = Arrangement.spacedBy(if (split) 10.dp else 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
@@ -157,12 +156,11 @@ internal fun GroupRow(group: Group, category: Category, folderTools: FolderTools
                 .background(if (active) colors.primaryContainer else colors.surfaceContainer, shape)
                 .padding(if (split) 8.dp else 12.dp),
         )
-        Column(Modifier.weight(1f)) {
-            Text(group.name.ifBlank { stringResource(category.fallback) }, fontWeight = FontWeight.Bold,
-                modifier = if (category == Category.Artists) Modifier.slowMarquee() else Modifier,
-                maxLines = if (category == Category.Artists) 1 else 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-            Text(if (pinned) group.key.trimEnd('/') else trackCount(group.tracks.size), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
-        }
+        TrackText(
+            group.name.ifBlank { stringResource(category.fallback) },
+            if (pinned) group.key.trimEnd('/') else trackCount(group.tracks.size),
+            Modifier.weight(1f),
+        )
         if (category == Category.Folders) {
             ActionIcon(JupiterIcons.EllipsisVertical, stringResource(R.string.folder_actions, group.name)) {
                 folderTools.open(group.key)
@@ -173,29 +171,18 @@ internal fun GroupRow(group: Group, category: Category, folderTools: FolderTools
 }
 
 @Composable
-internal fun SearchField(model: MobileModel, history: SearchHistory, contentWidth: androidx.compose.ui.unit.Dp) {
+internal fun SearchField(model: MobileModel, history: SearchHistory, showHistory: (Boolean) -> Unit) {
     val query by model.query.collectAsStateWithLifecycle()
-    var showing by remember { mutableStateOf(false) }
-    val focus = LocalFocusManager.current
-    fun submit(term: String) {
-        showing = false
-        history.record(term)
-        model.query.value = term
-        focus.clearFocus()
-    }
-    androidx.activity.compose.BackHandler(showing) { showing = false }
-    Box(Modifier.fillMaxWidth()) {
-        InlineFilter(query, stringResource(R.string.search_hint), stringResource(R.string.clear),
-            modifier = Modifier.onFocusChanged { showing = it.isFocused && history.entries.isNotEmpty() }
-                .pointerInput(history) {
-                    awaitEachGesture {
-                        awaitFirstDown(requireUnconsumed = false)
-                        showing = history.entries.isNotEmpty()
-                    }
-                },
-            onQuery = { showing = false; model.query.value = it }, onSubmit = { submit(query) })
-        if (showing) RecentDropdown(history, contentWidth, { showing = false }, ::submit)
-    }
+    InlineFilter(query, stringResource(R.string.search_hint), stringResource(R.string.clear),
+        modifier = Modifier.onFocusChanged { if (it.isFocused) showHistory(true) }
+            .pointerInput(history) {
+                awaitEachGesture {
+                    awaitFirstDown(requireUnconsumed = false)
+                    showHistory(true)
+                }
+            },
+        onQuery = { showHistory(it.isEmpty()); model.query.value = it },
+        onSubmit = { showHistory(false); history.record(query) })
 }
 
 @Composable
@@ -233,22 +220,37 @@ internal fun InlineFilter(
 }
 
 @Composable
-internal fun SearchScreen(model: MobileModel, history: SearchHistory, open: (Category, String) -> Unit) {
+internal fun SearchScreen(
+    model: MobileModel, history: SearchHistory, showing: Boolean,
+    showHistory: (Boolean) -> Unit, open: (Category, String) -> Unit,
+) {
     val results by model.results.collectAsStateWithLifecycle()
-    // Keep keyed rows mounted until the next search completes.
     val query = results.query
-    val list = androidx.compose.foundation.lazy.rememberLazyListState()
+    val allTracks = androidx.compose.foundation.lazy.rememberLazyListState()
+    val matches = androidx.compose.foundation.lazy.rememberLazyListState()
+    val list = if (query.isBlank()) allTracks else matches
     val focus = LocalFocusManager.current
     val dragging by list.interactionSource.collectIsDraggedAsState()
     LaunchedEffect(dragging) { if (dragging) focus.clearFocus() }
     var previous by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(query) }
     LaunchedEffect(query) {
-        if (previous != query) list.requestScrollToItem(0)
+        if (previous != query && query.isNotBlank()) matches.requestScrollToItem(0)
         previous = query
     }
+    val recent = showing && history.entries.isNotEmpty()
+    androidx.activity.compose.BackHandler(recent) {
+        showHistory(false)
+        focus.clearFocus()
+    }
     val colors = MaterialTheme.colorScheme
-    Column {
-        if (results.isEmptyFor(query)) {
+    androidx.compose.animation.Crossfade(recent, animationSpec = androidx.compose.animation.core.tween(200),
+        label = "Search history") { visible ->
+        if (visible) RecentSearches(history) { term ->
+            showHistory(false)
+            history.record(term)
+            model.query.value = term
+            focus.clearFocus()
+        } else if (results.isEmptyFor(query)) {
             Column(
                 Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(vertical = 20.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -256,7 +258,7 @@ internal fun SearchScreen(model: MobileModel, history: SearchHistory, open: (Cat
             ) {
                 Text(stringResource(R.string.search_empty), style = MaterialTheme.typography.titleMedium)
                 Text(stringResource(R.string.search_tip), color = colors.onSurfaceVariant)
-                androidx.compose.material3.TextButton(onClick = { model.query.value = "" }) {
+                androidx.compose.material3.TextButton(onClick = { model.query.value = ""; showHistory(true) }) {
                     Text(stringResource(R.string.clear_search))
                 }
             }

@@ -123,9 +123,9 @@ private fun ProjectInfo() {
         ProjectLink(stringResource(R.string.about_licenses), external = false) { licenses = true }
         address?.let { url -> SelectionContainer { Text(url, Modifier.padding(16.dp)) } }
     }
-    Text(stringResource(R.string.about_offline), Modifier.padding(top = 18.dp),
+    Text(stringResource(R.string.about_offline), Modifier.padding(top = JupiterSpacing.section),
         style = MaterialTheme.typography.titleSmall)
-    Text(stringResource(R.string.about_privacy), Modifier.padding(top = 6.dp, bottom = 16.dp),
+    Text(stringResource(R.string.about_privacy), Modifier.padding(top = JupiterSpacing.related, bottom = JupiterSpacing.card),
         style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
     if (licenses) Notices { licenses = false }
 }

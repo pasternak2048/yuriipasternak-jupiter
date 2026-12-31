@@ -104,7 +104,7 @@ internal fun SettingsScreen(
     val sound = selected == R.string.sound
     val appearance = selected == R.string.appearance
     val language = selected == R.string.language
-    Column(verticalArrangement = Arrangement.spacedBy(if (wide) 10.dp else 16.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(JupiterSpacing.section)) {
         SettingsGroup(R.string.settings_audio) {
             SettingsLink(stringResource(R.string.playback_settings), playback,
                 JupiterIcons.Music, onPlayback, wide && !appearance && !language && !sound)
@@ -137,7 +137,7 @@ internal fun SettingsScreen(
 
 @Composable
 private fun SettingsGroup(title: Int, content: @Composable () -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(JupiterSpacing.card)) {
         Text(stringResource(title), Modifier.padding(start = 12.dp).semantics { heading() },
             style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         SettingsCard { content() }
@@ -269,7 +269,7 @@ internal fun PlaybackSettings(model: MobileModel) {
             }
         }
     }
-    Spacer(Modifier.height(12.dp))
+    Spacer(Modifier.height(JupiterSpacing.card))
     SettingsCard {
         SettingSwitch(
             stringResource(R.string.gapless),

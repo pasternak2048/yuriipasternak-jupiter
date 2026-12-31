@@ -162,13 +162,13 @@ private fun StatisticsContent(model: MobileModel, report: ListeningReport, ranki
                     Rankings(model, R.string.stat_albums, data.albums, browse)
                     GenreRankings(model, report, browse)
                 } else if (data.listenedMs > 0) {
-                    if (!wide) Spacer(Modifier.height(8.dp))
+                    if (!wide && report.period != ListeningPeriod.Today) Spacer(Modifier.height(JupiterSpacing.section - 16.dp))
                     ActivityChart(report)
                     if (!wide) Records(report)
                 }
             }
             if (wide) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(JupiterSpacing.section)) {
                     Column(Modifier.weight(1f)) { primary() }
                     Column(Modifier.weight(1f)) { groups() }
                 }
@@ -217,16 +217,10 @@ private fun Metric(label: Int, value: String, modifier: Modifier) {
 }
 
 @Composable
-private fun StatisticsHeading(title: String) {
-    Spacer(Modifier.height(6.dp))
-    SectionTitle(title)
-}
-
-@Composable
 private fun Rankings(model: MobileModel, title: Int, entries: List<RankedTrack>, browse: (Track, Category) -> Unit) {
     if (entries.isEmpty()) return
     Column {
-        StatisticsHeading(stringResource(title))
+        SectionTitle(stringResource(title))
         entries.forEach { (track, count) ->
             Row(
                 Modifier.fillMaxWidth().focusOutline().clip(MaterialTheme.shapes.small)
@@ -262,7 +256,7 @@ private fun Rankings(model: MobileModel, title: Int, entries: List<RankedTrack>,
 private fun ActivityChart(report: ListeningReport) {
     var hourly by rememberSaveable { mutableStateOf(false) }
     val today = report.period == ListeningPeriod.Today
-    if (today) StatisticsHeading(stringResource(R.string.stat_clock))
+    if (today) SectionTitle(stringResource(R.string.stat_clock))
     else Row(Modifier.padding(top = 16.dp, bottom = 12.dp).horizontalScroll(rememberScrollState()),
         horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Pill(stringResource(R.string.stat_activity), !hourly) { hourly = false }
@@ -328,9 +322,9 @@ private fun Peak(hours: List<Long>) {
 @Composable
 private fun Records(report: ListeningReport) {
     val locale = LocalConfiguration.current.locales[0]
-    StatisticsHeading(stringResource(R.string.stat_records))
+    SectionTitle(stringResource(R.string.stat_records))
     Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainer,
-        MaterialTheme.shapes.small).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        MaterialTheme.shapes.small).padding(16.dp), verticalArrangement = Arrangement.spacedBy(JupiterSpacing.card)) {
         report.longestDay?.let { (day, ms) ->
             val date = day.format(java.time.format.DateTimeFormatter.ofLocalizedDate(
                 java.time.format.FormatStyle.MEDIUM).withLocale(locale))
@@ -355,7 +349,7 @@ private fun Records(report: ListeningReport) {
 private fun GenreRankings(model: MobileModel, report: ListeningReport, browse: (Track, Category) -> Unit) {
     val total = report.summary.listenedMs
     if (total <= 0 || report.genreTimes.isEmpty()) return
-    StatisticsHeading(stringResource(R.string.stat_distribution))
+    SectionTitle(stringResource(R.string.stat_distribution))
     val locale = LocalConfiguration.current.locales[0]
     val percent = remember(locale) { java.text.NumberFormat.getPercentInstance(locale) }
     val other = total - report.genreTimes.sumOf { it.second }

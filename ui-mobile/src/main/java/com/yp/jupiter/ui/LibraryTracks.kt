@@ -153,14 +153,14 @@ internal fun LibraryTracks(
                                         else -> model.play(tracks, index)
                                     }
                                 },
-                            ).padding(vertical = if (wide) 6.dp else 11.dp),
+                            ).padding(vertical = trackRowPadding()),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 12.dp),
                     ) {
                         Artwork(model.artwork, track, Modifier.size(48.dp), thumbnail = true)
                         TrackText(track.title, track.artistLabel(), Modifier.weight(1f), active = active && !checked)
                         if (wide && !compact) {
-                            Text(track.album, Modifier.weight(.68f), maxLines = 1, overflow = TextOverflow.Ellipsis,
+                            Text(track.album.ifBlank { stringResource(R.string.unknown_album) }, Modifier.weight(.68f).slowMarquee(), maxLines = 1, overflow = TextOverflow.Ellipsis,
                                 color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
                         }
                         if (!selecting && (!wide || !compact)) {

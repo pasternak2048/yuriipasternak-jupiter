@@ -149,7 +149,7 @@ internal fun MiniPlayer(model: MobileModel, expanded: Boolean, onOpen: () -> Uni
             .clickable(role = Role.Button, onClick = onOpen)
             .padding(horizontal = 8.dp, vertical = if (LocalWideLayout.current) 2.dp else 7.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(if (expanded) 3.dp else 9.dp),
+        horizontalArrangement = Arrangement.spacedBy(if (expanded) JupiterSpacing.subtitle else JupiterSpacing.related),
     ) {
         Artwork(model.artwork, song, Modifier.size(44.dp), thumbnail = true, animateCover = true)
         if (expanded) Spacer(Modifier.width(5.dp))
@@ -210,10 +210,10 @@ internal fun PlayerScreen(model: MobileModel, onBack: () -> Unit, browse: (Track
                 val compact = maxHeight < 300.dp
                 // Keep the cover clear of the gesture edge without shrinking the transport pane.
                 val inset = (maxHeight * .045f).coerceAtMost(16.dp)
-                val edge = minOf(maxHeight - inset * 2, (maxWidth - 32.dp) * .46f, 440.dp)
+                val edge = minOf(maxHeight - inset * 2, (maxWidth - JupiterSpacing.section) * .46f, 440.dp)
                 Row(
                     Modifier.widthIn(max = 960.dp).fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(32.dp, Alignment.CenterHorizontally),
+                    horizontalArrangement = Arrangement.spacedBy(JupiterSpacing.section, Alignment.CenterHorizontally),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     PlayerCover(model, track, edge, onBack, onPalette)
@@ -239,14 +239,15 @@ internal fun PlayerScreen(model: MobileModel, onBack: () -> Unit, browse: (Track
                 // Keep the controls within reach on short screens. Large text can still scroll.
                 val scroll = rememberScrollState()
                 val visualHeight = if (!showSpectrum) 0.dp else (maxHeight * .11f).coerceIn(40.dp, 86.dp)
-                val edge = minOf(maxWidth, (maxHeight - 260.dp - visualHeight).coerceAtLeast(144.dp), 560.dp)
+                val detailGap = if (showSpectrum) JupiterSpacing.card else JupiterSpacing.section
+                val edge = minOf(maxWidth, (maxHeight - 246.dp - detailGap - visualHeight).coerceAtLeast(144.dp), 560.dp)
                 Column(
                     Modifier.widthIn(max = 560.dp).fillMaxSize().verticalScroll(scroll).padding(bottom = 8.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Spacer(Modifier.weight(if (showSpectrum) .48f else .26f))
                     PlayerCover(model, track, edge, onBack, onPalette) { scroll.value == 0 }
-                    Spacer(Modifier.height(if (showSpectrum) 14.dp else 22.dp))
+                    Spacer(Modifier.height(detailGap))
                     TrackDetails(model, track, browse, openSound)
                     Spacer(Modifier.weight(if (showSpectrum) 1f else .52f))
                     if (showSpectrum) PlayerVisualization(model.playback, state, visualHeight, palette)
