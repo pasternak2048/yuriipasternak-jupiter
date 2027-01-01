@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 
 /** One main-looper command stream, including completion of asynchronous Room operations. */
 internal class PlaybackCoordinator(
@@ -30,7 +31,9 @@ internal class PlaybackCoordinator(
     private val abandonFocus: () -> Unit,
     private val clock: () -> Long,
     private val queueDispatcher: CoroutineDispatcher = Dispatchers.Default,
-    private val publish: (PlaybackState, Boolean) -> Unit,
+    private val foreground: () -> Boolean = { true },
+    private val backgroundProgress: () -> Boolean = { false },
+    private val publish: (state: PlaybackState, progressOnly: Boolean) -> Unit,
 ) : PlaybackEngine.Listener {
     private val policy = QueuePolicy()
     private val inbox = Channel<suspend () -> Unit>(Channel.UNLIMITED)
@@ -50,6 +53,12 @@ internal class PlaybackCoordinator(
     private var pendingPauses = 0
     private var sleepDeadlineMs: Long? = null
     private var focusGain = 1f
+    private val resumeTicks = Channel<Unit>(Channel.CONFLATED)
+    private var ticking = false
+
+    fun refreshProgress() {
+        if (ticking) resumeTicks.trySend(Unit)
+    }
 
     fun start(commands: ReceiveChannel<PlaybackCommand>) {
         engine.listener = this
@@ -116,8 +125,30 @@ internal class PlaybackCoordinator(
         }
         scope.launch {
             while (isActive) {
-                delay(250)
+                if (!ticking) {
+                    if (resumeTicks.receiveCatching().isClosed) break
+                    continue
+                }
+                val now = clock()
+                val remaining = sleepDeadlineMs?.takeIf { it > 0L }?.minus(now)
+                val interval = when {
+                    foreground() || (remaining != null && remaining <= FADE_OUT_MS) -> 250L
+                    engine.remote || backgroundProgress() -> 1_000L
+                    else -> CHECKPOINT_INTERVAL_MS
+                }
+                val untilSave = lastSave + CHECKPOINT_INTERVAL_MS - now
+                val untilTimer = when {
+                    remaining == null -> interval
+                    remaining > FADE_OUT_MS -> remaining - FADE_OUT_MS
+                    else -> remaining.coerceAtLeast(0L)
+                }
+                val wait = minOf(interval, untilTimer, untilSave.takeIf { it > 0L } ?: interval)
+                // Engine callbacks still deliver transitions. Wake early for a
+                // returning UI or widget instead of showing a stale playhead.
+                if (interval == 250L) delay(wait)
+                else withTimeoutOrNull(wait) { resumeTicks.receiveCatching() }
                 if (closed) break
+                if (!ticking) continue
                 val sampledAt = clock()
                 val deadline = sleepDeadlineMs
                 if (deadline != null && deadline > 0L) {
@@ -134,7 +165,7 @@ internal class PlaybackCoordinator(
                     if (entry != queue.current) return@forActiveGeneration
                     sync(sampledAt, playing)
                     if (sampledAt - lastSave >= CHECKPOINT_INTERVAL_MS) save()
-                    show()
+                    show(progressOnly = true)
                 }
             }
         }
@@ -158,12 +189,16 @@ internal class PlaybackCoordinator(
         if (!closed) inbox.trySend(action)
     }
 
-    private fun show() {
+    private fun show(progressOnly: Boolean = false) {
         val attached = engine.current?.entry == queue.current && queue.current != null
         val intent = attached && engine.playWhenReady
-        publish(PlaybackState(queue, track, position, attached && engine.playing,
+        val state = PlaybackState(queue, track, position, attached && engine.playing,
             attached && engine.buffering, failure, intent, remote = engine.remote,
-            sleepDeadlineMs = sleepDeadlineMs), intent)
+            sleepDeadlineMs = sleepDeadlineMs)
+        val wasTicking = ticking
+        ticking = state.playing || state.buffering || intent || (sleepDeadlineMs ?: 0L) > 0
+        if (ticking && !wasTicking) resumeTicks.trySend(Unit)
+        publish(state, progressOnly)
     }
 
     // Scale the two local decks together, preserving both their mix and focus ducking.
@@ -185,6 +220,7 @@ internal class PlaybackCoordinator(
         }
         applyGain()
         if (wasEndOfTrack != (sleepDeadlineMs == 0L)) prepareNext()
+        if (!foreground()) refreshProgress()
         show()
     }
 
@@ -500,6 +536,7 @@ internal class PlaybackCoordinator(
 
     fun close() {
         closed = true
+        resumeTicks.close()
         preparation?.cancel()
         engine.listener = null
         engine.release()

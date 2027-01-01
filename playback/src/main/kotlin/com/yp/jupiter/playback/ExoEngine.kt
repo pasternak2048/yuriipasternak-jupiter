@@ -209,6 +209,17 @@ internal class ExoEngine @Inject constructor(private val factory: DeckFactory) :
         }
         plan.window = window
         if (tail != null || plan.stage == Stage.CUED) return
+        // Keep the successor resolved, but don't hold a second decoder and
+        // AudioTrack for the entire song. Allow 15 s before the earliest fade,
+        // even if the incoming file turns out to be longer than its tags say.
+        if (active.playbackState != Player.STATE_ENDED) {
+            val waitMs = end - plan.settings.seconds * 1_000L - active.currentPosition - 15_000L
+            if (waitMs > 0 && (active.duration > 0 || active.playbackState == Player.STATE_BUFFERING)) {
+                // Pause, seek, queue edits and timeline changes all reconcile again.
+                if (active.isPlaying) schedule(waitMs)
+                return
+            }
+        }
         val deck = other ?: createDeck().also { other = it }
         plan.stage = Stage.CUED
         deck.pause()
@@ -275,7 +286,11 @@ internal class ExoEngine @Inject constructor(private val factory: DeckFactory) :
                 val lead = anchor.leadNs(clocks[next]?.prefillNs(now) ?: 0L)
                 (onset - now - lead) / 1_000_000L
             } else window.startMs - active.currentPosition
-            if (!ended && delay > 0) return schedule(delay.coerceAtMost(1_000))
+            // Refresh the route clock before the final second. Keep the original
+            // onset calculation and 8 ms gain cadence throughout the overlap.
+            if (!ended && delay > 0) return schedule(
+                if (delay > 2_000) minOf(delay - 1_000, 5_000) else minOf(delay, 1_000)
+            )
             if (next.playbackState != Player.STATE_READY) {
                 lastFadeIssue = FadeIssue.NOT_READY
                 return // Wait for a state change, never run a muted deck to simulate readiness.
@@ -365,8 +380,9 @@ internal class ExoEngine @Inject constructor(private val factory: DeckFactory) :
             retireTail()
             return
         }
-        outgoing.playWhenReady = active.isPlaying
-        if (!active.isPlaying) return
+        val playing = active.isPlaying
+        if (outgoing.playWhenReady != playing) outgoing.playWhenReady = playing
+        if (!playing) return
         val outgoingMs = if (fading.onsetNs != 0L) clocks[outgoing]?.anchor(now)?.positionMs(now) else null
         incomingGain = fading.window.incomingGain(outgoingMs ?: outgoing.currentPosition, elapsed, incomingGain)
         applyGains()

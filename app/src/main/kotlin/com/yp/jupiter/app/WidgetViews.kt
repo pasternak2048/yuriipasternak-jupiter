@@ -28,7 +28,6 @@ internal fun widgetViews(
     next: PendingIntent,
     favorite: Boolean,
     toggleFavorite: PendingIntent,
-    positionMs: Long,
     tint: Int,
     showFavorite: Boolean = true,
 ): RemoteViews {
@@ -49,16 +48,8 @@ internal fun widgetViews(
         if (size != WidgetSize.Compact) {
             val duration = track?.durationMs ?: 0L
             val progress = if (duration > 0) View.VISIBLE else View.GONE
-            val position = positionMs.coerceIn(0L, duration.coerceAtLeast(0L))
             setViewVisibility(R.id.widget_progress, progress)
-            if (duration > 0) setProgressBar(R.id.widget_progress, 1000, (position * 1000.0 / duration).toInt(), false)
-            if (size == WidgetSize.Large) {
-                setViewVisibility(R.id.widget_timeline, progress)
-                if (duration > 0) {
-                    setTextViewText(R.id.widget_elapsed, widgetTime(position / 1000))
-                    setTextViewText(R.id.widget_remaining, "−" + widgetTime(duration / 1000 - position / 1000))
-                }
-            }
+            if (size == WidgetSize.Large) setViewVisibility(R.id.widget_timeline, progress)
             val like = track != null && (size == WidgetSize.Large || showFavorite)
             setViewVisibility(R.id.widget_favorite, if (like) View.VISIBLE else View.GONE)
             if (like) {
@@ -79,5 +70,15 @@ internal fun widgetViews(
             setOnClickPendingIntent(R.id.widget_previous, previous)
             setOnClickPendingIntent(R.id.widget_next, next)
         }
+    }
+}
+
+internal fun RemoteViews.setWidgetProgress(size: WidgetSize, duration: Long, positionMs: Long) {
+    if (size == WidgetSize.Compact || duration <= 0L) return
+    val position = positionMs.coerceIn(0L, duration)
+    setProgressBar(R.id.widget_progress, 1000, (position * 1000.0 / duration).toInt(), false)
+    if (size == WidgetSize.Large) {
+        setTextViewText(R.id.widget_elapsed, widgetTime(position / 1000))
+        setTextViewText(R.id.widget_remaining, "−" + widgetTime(duration / 1000 - position / 1000))
     }
 }

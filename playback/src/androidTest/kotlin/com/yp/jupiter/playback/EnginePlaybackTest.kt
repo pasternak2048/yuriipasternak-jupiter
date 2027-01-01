@@ -50,6 +50,21 @@ class EnginePlaybackTest {
     private val gapless = TransitionSettings(crossfade = false)
     private val fade = TransitionSettings(seconds = 1)
 
+    @Test fun longTrackDefersSecondDecoderUntilLeadInAndStillFades() = runBlocking {
+        val a = files.wav(files.tone(19_000, 440))
+        val b = files.wav(files.tone(3_000, 660))
+        EngineRun.run {
+            engine.load(a, 0, play = true)
+            engine.plan(b, fade)
+            await("steady playback") { engine.positionMs >= 500 }
+            assertEquals(1, decks.size)
+            await("preloaded successor") { decks.size == 2 && decks[1].isNotEmpty() }
+            assertTrue(decks[1].all { it.firstPlayNs == 0L })
+            await("scheduled overlap", 20_000) { engine.overlapPlaying }
+            assertEquals(b.entry, engine.current?.entry)
+        }
+    }
+
     @After fun cleanUp() = files.close()
 
     @Test fun stereoHandoffKeepsOutputFed() = runBlocking {

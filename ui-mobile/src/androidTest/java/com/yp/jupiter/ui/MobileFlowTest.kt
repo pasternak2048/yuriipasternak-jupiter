@@ -1113,6 +1113,13 @@ class MobileFlowTest {
         bar.performTouchInput { up() }
         preview.assertDoesNotExist()
         compose.runOnIdle { assertEquals(1, fixture.commands.count { it is PlaybackCommand.Seek }) }
+        compose.runOnIdle {
+            fixture.playbackState.value = fixture.playbackState.value.copy(positionMs = 90_000L)
+        }
+        val range = androidx.compose.ui.semantics.SemanticsProperties.ProgressBarRangeInfo
+        assertEquals(.75f, bar.fetchSemanticsNode().config[range].current, .001f)
+        bar.performTouchInput { click(center) }
+        compose.runOnIdle { assertTrue(fixture.playbackState.value.positionMs in 59_000L..61_000L) }
     }
 
     @Test

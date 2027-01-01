@@ -86,6 +86,9 @@ class PlaybackCoordinatorTest {
         val b = TrackId(2)
         val commands = Channel<PlaybackCommand>(Channel.UNLIMITED)
         var state = PlaybackState()
+        var foreground = true
+        var backgroundProgress = false
+        var ticks = 0
         var focus = true
         override val settings = MutableStateFlow(UserSettings())
         override suspend fun saveSettings(settings: UserSettings) { this.settings.value = settings }
@@ -98,8 +101,11 @@ class PlaybackCoordinatorTest {
             return "content://test/${id.value}"
         }
         val coordinator = PlaybackCoordinator(test.backgroundScope, deck, this, this, store,
-            this, { focus }, {}, { test.currentTime }, StandardTestDispatcher(test.testScheduler)
-        ) { value, _ -> state = value }
+            this, { focus }, {}, { test.currentTime }, StandardTestDispatcher(test.testScheduler), { foreground }, { backgroundProgress }
+        ) { value, progress ->
+            state = value
+            if (progress) ticks++
+        }
         init {
             coordinator.start(commands)
             test.runCurrent()
@@ -112,6 +118,36 @@ class PlaybackCoordinatorTest {
             test.advanceTimeBy(ms)
             test.runCurrent()
         }
+    }
+
+    @Test fun withoutProgressConsumersWaitsForCheckpointAndWakesForUi() = runTest {
+        val f = Fixture(this)
+        f.foreground = false
+        f.send(Start(listOf(f.a)))
+        f.waitFor(5_000)
+        assertEquals(1, f.ticks)
+        assertEquals(5_000L, f.store.saved.event?.listenedMs)
+        f.foreground = true
+        f.coordinator.refreshProgress()
+        f.waitFor(250)
+        assertEquals(3, f.ticks)
+    }
+
+    @Test fun progressSleepsWhileIdleAndPreservesBackgroundCheckpoints() = runTest {
+        val f = Fixture(this)
+        f.foreground = false
+        f.backgroundProgress = true
+        f.send(Start(listOf(f.a)))
+        f.waitFor(5_000)
+        assertEquals(5, f.ticks)
+        assertEquals(5_000L, f.store.saved.event?.listenedMs)
+        f.send(Toggle)
+        f.waitFor(10_000)
+        assertEquals(5, f.ticks)
+        f.foreground = true
+        f.send(Toggle)
+        f.waitFor(1_000)
+        assertEquals(9, f.ticks)
     }
 
     @Test fun restoreWhilePausedDropsThePreviousListeningEvent() = runTest {
@@ -153,6 +189,22 @@ class PlaybackCoordinatorTest {
         assertEquals(0L, f.deck.positionMs)
         f.send(ToggleRepeat)
         assertNull(f.deck.next)
+    }
+
+    @Test fun backgroundTimerUsesCheckpointsUntilFadeAndKeepsDeadline() = runTest {
+        val f = Fixture(this)
+        f.foreground = false
+        f.send(Start(listOf(f.a)))
+        f.waitFor(750)
+        f.send(SetSleepTimer(1))
+        val start = f.ticks
+        f.waitFor(50_000)
+        assertTrue(f.ticks - start <= 11)
+        f.waitFor(5_000)
+        assertEquals(.5f, f.deck.gainValue, .001f)
+        f.waitFor(5_000)
+        assertFalse(f.state.playWhenReady)
+        assertNull(f.state.sleepDeadlineMs)
     }
 
     @Test fun sleepDeadlineUsesElapsedTimePreservesDuckingAndSavesPausedPosition() = runTest {

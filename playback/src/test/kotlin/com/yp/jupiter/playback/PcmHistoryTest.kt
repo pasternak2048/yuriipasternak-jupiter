@@ -6,6 +6,17 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class PcmHistoryTest {
+    @Test fun oversizedDirectWriteKeepsOnlyAcceptedStereoTail() {
+        val history = PcmHistory(8000, 2, false, historyFrames = 400)
+        val data = ByteBuffer.allocateDirect(5000).order(ByteOrder.nativeOrder())
+        repeat(2500) { data.putShort(it.toShort()) }
+        data.position(4600)
+        history.write(data, 100)
+        assertEquals(4600, data.position())
+        assertEquals(5000, data.limit())
+        assertArrayEquals(ShortArray(640) { (1660 + it).toShort() }, history.read(1125))
+    }
+
     @Test fun disabledCaptureSkipsSamplesButPreservesHeadAlignment() {
         val history = PcmHistory(8000, 1, false)
         val pcm = ByteBuffer.allocate(640).order(ByteOrder.nativeOrder())

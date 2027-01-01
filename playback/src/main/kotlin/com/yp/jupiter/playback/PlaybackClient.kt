@@ -96,12 +96,22 @@ internal class PlaybackClient @Inject constructor(
     override val spectrum: kotlinx.coroutines.flow.Flow<List<Float>> = frames
     private var controller: ListenableFuture<MediaController>? = null
     private var bindings = 0
+    internal val hasBindings get() = bindings > 0
+    internal var needsWidgetProgress = false
+        private set
+
+    override fun setWidgetProgressNeeded(needed: Boolean) {
+        if (needsWidgetProgress == needed) return
+        needsWidgetProgress = needed
+        if (needed && !hasBindings) coordinator?.refreshProgress()
+    }
     val commands = Channel<PlaybackCommand>(Channel.UNLIMITED)
 
     fun publish(state: PlaybackState) { latest.value = state }
 
     override fun connect() {
         bindings++
+        if (bindings == 1) coordinator?.refreshProgress()
         bind()
     }
 

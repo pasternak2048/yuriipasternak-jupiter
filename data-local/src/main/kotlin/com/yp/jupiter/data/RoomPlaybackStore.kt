@@ -97,6 +97,9 @@ internal interface PlaybackDao {
     @Upsert
     suspend fun putSession(row: SessionRow)
 
+    @Query("UPDATE session SET sequence = :sequence, positionMs = :position WHERE id = 1")
+    suspend fun advanceSession(sequence: Long, position: Long)
+
     @Query("SELECT * FROM queue_entries ORDER BY baseOrder")
     suspend fun entries(): List<QueueRow>
 
@@ -111,6 +114,10 @@ internal interface PlaybackDao {
 
     @Upsert
     suspend fun putPlay(row: PlayRow)
+
+    @Query("""UPDATE play_events SET listenedMs = :listened, durationMs = :duration,
+        qualified = :qualified, positionMs = :position WHERE playId = :id""")
+    suspend fun advancePlay(id: String, listened: Long, duration: Long, qualified: Boolean, position: Long)
 
     @Query("""
         SELECT trackId, MAX(startedAtMs) AS lastStartMs, COUNT(*) AS starts,
@@ -195,10 +202,11 @@ internal class RoomPlaybackStore(private val database: JupiterDatabase) : Playba
         ) {
             return@withTransaction false
         }
+        val prior = checkpoint.event?.let { dao.play(it.id.value) }
         val play = checkpoint.event?.let { event ->
             val current = queue.current ?: return@withTransaction false
             if (event.track != queue.currentTrack) return@withTransaction false
-            event.row(current, checkpoint.positionMs, dao.play(event.id.value)) ?: return@withTransaction false
+            event.row(current, checkpoint.positionMs, prior) ?: return@withTransaction false
         }
 
         if (saved?.revision == queue.revision) {
@@ -216,15 +224,21 @@ internal class RoomPlaybackStore(private val database: JupiterDatabase) : Playba
             dao.clearEntries()
             dao.insertEntries(rows)
         }
-        if (play != null) dao.putPlay(play)
-        dao.putSession(
-            SessionRow(
-                sequence = checkpoint.sequence, revision = queue.revision,
-                currentEntryId = queue.current?.value, shuffle = queue.shuffle, repeat = queue.repeat,
-                repeatOne = queue.repeatOne,
-                positionMs = checkpoint.positionMs, playId = play?.playId,
-            ),
+        // The transaction validated the immutable event and queue above. Avoid
+        // upsert conflicts and rewriting indexed keys for position checkpoints.
+        if (play != null && play != prior) {
+            if (prior == null) dao.putPlay(play)
+            else dao.advancePlay(play.playId, play.listenedMs, play.durationMs, play.qualified, play.positionMs)
+        }
+        val session = SessionRow(
+            sequence = checkpoint.sequence, revision = queue.revision,
+            currentEntryId = queue.current?.value, shuffle = queue.shuffle, repeat = queue.repeat,
+            repeatOne = queue.repeatOne,
+            positionMs = checkpoint.positionMs, playId = play?.playId,
         )
+        if (saved?.copy(sequence = session.sequence, positionMs = session.positionMs) == session) {
+            dao.advanceSession(session.sequence, session.positionMs)
+        } else dao.putSession(session)
         true
     }.also { if (it) committed = checkpoint }
 }

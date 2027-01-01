@@ -1,5 +1,11 @@
 # Audio engine decision and validation plan
 
+## v0.4.1 background playback
+
+For long tracks, Jupiter resolves the next source early and prepares the second decoder 15 seconds before the earliest possible crossfade. Pause, seek and queue changes trigger a fresh timing check. The gain ramp and five-second playback checkpoints remain unchanged.
+
+The Pixel 9a passed 20 device checks, including delayed preload, crossfade and 60 gapless joins. In two one-hour KOSS runs, the phone lost two percentage points of charge each time. These tests showed no measurable battery or temperature improvement. Use process CPU counters for comparisons because Android battery accounting can attribute additional screen-off work to wake-lock holders. See the [measurement record](../tasks/implementation.md) for test conditions and limitations.
+
 **Integrated validation · 2026-12-22 · preliminary device evidence.** The owner authorized Media3/ExoPlayer inside `:playback`. Both gapless and adjustable crossfade are mandatory. Keep rendering replaceable until the required cases pass.
 
 ## Crossfade retest · Pixel 9a · 2026-12-27

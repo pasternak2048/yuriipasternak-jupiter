@@ -22,6 +22,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import com.yp.jupiter.core.Playback
 import com.yp.jupiter.core.PlaybackState
 import androidx.compose.runtime.withFrameNanos
@@ -86,16 +88,21 @@ internal fun PlayerVisualization(
     LaunchedEffect(playback, waves, state.playing, visible, lifecycle) {
         if (visible) {
             lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-                var levels = emptyList<Float>()
-                if (state.playing) launch { playback.spectrum.collect { levels = it } }
+                val levels = MutableStateFlow(emptyList<Float>())
+                if (state.playing) launch { playback.spectrum.collect { levels.value = it } }
                 var previous = 0L
                 while (state.playing || waves.moving) {
+                    // Once the envelope settles, wait for sound instead of requesting display frames.
+                    if (!waves.moving && levels.value.none { it > 0f }) {
+                        levels.first { frame -> frame.any { it > 0f } }
+                        previous = 0L
+                    }
                     val now = if (state.playing) withInfiniteAnimationFrameNanos { it }
                         else withFrameNanos { it }
                     if (previous != 0L && now - previous < 15_000_000L) continue
                     val dt = if (previous == 0L) .016f else ((now - previous) / 1e9f).coerceIn(0f, .05f)
                     previous = now
-                    waves.accept(levels, dt, state.playing)
+                    waves.accept(levels.value, dt, state.playing)
                 }
             }
         }

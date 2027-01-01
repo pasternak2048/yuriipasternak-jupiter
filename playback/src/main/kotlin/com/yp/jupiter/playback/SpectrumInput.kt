@@ -76,6 +76,8 @@ internal class SpectrumInput private constructor(
 }
 
 internal fun mixBands(inputs: List<Pair<SpectrumInput, Float>>, route: BluetoothSync? = null): List<Float> {
+    // The normal single-deck path is already normalized.
+    if (inputs.size == 1 && inputs[0].second == 1f) return inputs[0].first.levels(route) ?: quietBands
     val bands = FloatArray(8)
     for ((input, gain) in inputs) {
         val values = input.levels(route) ?: continue
@@ -83,6 +85,8 @@ internal fun mixBands(inputs: List<Pair<SpectrumInput, Float>>, route: Bluetooth
     }
     return List(8) { bands[it].coerceIn(0f, 1f) }
 }
+
+private val quietBands = List(8) { 0f }
 
 internal class PcmHistory(rate: Int, private val channels: Int, private val floating: Boolean, historyFrames: Int = rate / 2) {
     private val capacity = historyFrames * channels
@@ -120,12 +124,22 @@ internal class PcmHistory(rate: Int, private val channels: Int, private val floa
             val data = ring ?: ShortArray(capacity).also { ring = it }
             val source = buffer.duplicate().order(ByteOrder.nativeOrder())
             var index = (written % capacity).toInt()
-            for (i in 0 until count) {
-                val offset = start + i * bytes
-                data[index] = if (floating) {
-                    (source.getFloat(offset).coerceIn(-1f, 1f) * 32767f).toInt().toShort()
-                } else source.getShort(offset)
-                if (++index == capacity) index = 0
+            if (floating) {
+                for (i in 0 until count) {
+                    data[index] = (source.getFloat(start + i * bytes).coerceIn(-1f, 1f) * 32767f).toInt().toShort()
+                    if (++index == capacity) index = 0
+                }
+            } else {
+                // Copy only the accepted PCM16 span, even for a partial AudioTrack write.
+                // A large prefill only needs the last ringful of samples.
+                val kept = minOf(count, capacity)
+                val skipped = count - kept
+                source.position(start + skipped * bytes)
+                val samples = source.asShortBuffer()
+                index = ((written + skipped) % capacity).toInt()
+                val first = minOf(kept, capacity - index)
+                samples.get(data, index, first)
+                if (first < kept) samples.get(data, 0, kept - first)
             }
         }
         written += count

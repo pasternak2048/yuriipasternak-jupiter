@@ -41,25 +41,47 @@ internal class BandAnalyzer(sampleRate: Int, private val channels: Int) {
         }
 
         power.fill(0.0)
-        for (channel in 0 until channels) {
-            val start = (end - frames) * channels + channel
-            var sum = 0.0
-            for (i in 0 until frames) sum += pcm[start + i * channels]
-            val mean = sum / frames
+        // Pack two real channels into one complex FFT. Summing mirrored bins
+        // cancels the cross terms, preserving power even for anti-phase stereo.
+        for (channel in 0 until channels step 2) {
             real.fill(0.0)
             imaginary.fill(0.0)
-            for (i in 0 until frames) {
-                real[reversed[i]] = (pcm[start + i * channels] - mean) * window[i] / 32768.0
-            }
+            val left = prepare(pcm, (end - frames) * channels + channel, frames, real)
+            val right = channel + 1 < channels &&
+                prepare(pcm, (end - frames) * channels + channel + 1, frames, imaginary)
+            if (!left && !right) continue
             transform()
-            // Sum power, not signed samples, so opposite-phase stereo stays visible.
             for (i in band.indices) {
                 val index = band[i]
                 if (index < 0) continue
-                val energy = real[i] * real[i] + imaginary[i] * imaginary[i]
-                power[index] += if (i == size / 2) energy else energy * 2
+                power[index] += energy(i)
+                if (i != 0 && i != size / 2) power[index] += energy(size - i)
             }
         }
+        return levels(frames)
+    }
+
+    private fun energy(i: Int) = real[i] * real[i] + imaginary[i] * imaginary[i]
+
+    private fun prepare(pcm: ShortArray, start: Int, frames: Int, target: DoubleArray): Boolean {
+        var sum = 0.0
+        var variation = 0
+        val initial = pcm[start].toInt()
+        for (i in 0 until frames) {
+            val sample = pcm[start + i * channels].toInt()
+            sum += sample
+            variation = variation or (sample xor initial)
+        }
+        // DC removal makes a constant channel exactly zero. Other channels still contribute.
+        if (variation == 0) return false
+        val mean = sum / frames
+        for (i in 0 until frames) {
+            target[reversed[i]] = (pcm[start + i * channels] - mean) * window[i] / 32768.0
+        }
+        return true
+    }
+
+    private fun levels(frames: Int): List<Float> {
         // Parseval normalization including periodic Hann mean square (3/8).
         val scale = size * 0.375 * frames * channels
         return List(8) { i ->

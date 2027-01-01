@@ -6,6 +6,21 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class BandAnalyzerTest {
+    @Test fun distinctStereoBandsMatchIndependentChannels() {
+        val left = tone(125)
+        val right = tone(8000)
+        val stereo = ShortArray(left.size * 2) { if (it % 2 == 0) left[it / 2] else right[it / 2] }
+        val mixed = BandAnalyzer(48000, 2).analyze(stereo, stereo.size)
+        val mono = BandAnalyzer(48000, 1)
+        val a = mono.analyze(left, left.size)
+        val b = mono.analyze(right, right.size)
+        for (i in mixed.indices) {
+            val peak = maxOf(a[i], b[i])
+            if (peak > .2f) assertEquals(peak - .050172f, mixed[i], .001f) // −3.01 dB
+            else assertTrue(mixed[i] <= peak + .001f)
+        }
+    }
+
     private fun tone(hz: Int, rate: Int = 48000, amplitude: Int = 20000) =
         ShortArray(rate / 25) { (amplitude * sin(2 * PI * hz * it / rate)).toInt().toShort() }
 

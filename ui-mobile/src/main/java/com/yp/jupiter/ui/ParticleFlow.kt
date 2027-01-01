@@ -1,12 +1,17 @@
 package com.yp.jupiter.ui
 
-import androidx.compose.foundation.Canvas
-import androidx.compose.ui.graphics.Brush
+import android.graphics.Paint
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.ui.draw.drawWithCache
+import android.graphics.LinearGradient
+import android.graphics.Shader
 import kotlin.random.Random
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.toArgb
 import kotlin.math.*
 
 /** Eight mirrored frequency zones. Fast particles lead, slower ones trail each attack. */
@@ -83,70 +88,79 @@ internal class ParticleField {
 }
 
 // Stable vertical strands keep every particle attached to its own frequency.
-private class Strand(random: Random) {
-    private var lastDistance = -1f
-    private var peak = 0f
-    fun envelope(distance: Float): Float {
-        if (distance != lastDistance) {
-            lastDistance = distance
-            peak = .32f + .68f * abs(cos(distance * 7.6f * PI.toFloat())).pow(5)
-        }
-        return peak
-    }
-
-    val reach = .74f + .26f * random.nextFloat()
+private class Strand(random: Random, index: Int, half: Int, width: Float, height: Float, density: Float) {
+    private val reach = .74f + .26f * random.nextFloat()
     val response = .4f + .6f * random.nextFloat()
-    val spacing = .84f + .32f * random.nextFloat()
+    private val spacing = .84f + .32f * random.nextFloat()
     val lower = .48f + .31f * random.nextFloat()
-    val seed = random.nextFloat()
+    private val seed = random.nextFloat()
+    val distance = abs(index).toFloat() / half
+    val x = width * .5f * (1f + index.toFloat() / half)
+    val fade = minOf(1f, (1f - distance) * 12f)
+    val colorIndex = (distance * 7.6f).roundToInt().coerceAtMost(7)
+    val radius = density * (.79f + seed * .49f)
+    val pitch = density * 2.32f * spacing
+    val start = .64f + .72f * seed
+    val amplitude = height * .54f * (.32f + .68f * abs(cos(distance * 7.6f * PI.toFloat())).pow(5)) * reach
 }
 
 @Composable
 internal fun ParticleFlow(field: ParticleField, palette: List<Color>, modifier: Modifier) {
-    val strands = remember {
-        val random = Random(73)
-        Array(385) { Strand(random) }
-    }
     val tint = remember(palette) { palette.maxBy { it.red + it.green + it.blue } }
-    val line = remember(tint) {
-        Brush.horizontalGradient(
-            0f to Color.Transparent, .25f to tint.copy(alpha = .55f), .5f to tint,
-            .75f to tint.copy(alpha = .55f), 1f to Color.Transparent,
-        )
+    // Reuse anti-aliased paints so each dot only changes alpha, never converts its color.
+    val dots = remember(palette) {
+        palette.map { color -> Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color.toArgb() } }
     }
-    Canvas(modifier) {
-        field.revision
+    val centerDot = remember(tint) { Paint(Paint.ANTI_ALIAS_FLAG).apply { color = tint.toArgb() } }
+    // A spectrum frame and a playhead tick should never redraw one another.
+    Spacer(modifier.graphicsLayer().drawWithCache {
         val half = (size.width / (4.6f * density)).toInt().coerceIn(40, 192)
+        val random = Random(73)
+        val strands = Array(2 * half + 1) { Strand(random, it - half, half, size.width, size.height, density) }
         val y = size.height * .56f
-        val light = field.brightness
-        val start = Offset(0f, y)
-        val end = Offset(size.width, y)
-        for (layer in 1..8) {
-            drawLine(line, start, end, size.height * layer * .067f,
-                alpha = (.026f + .105f * light) * (9 - layer) / 8f)
+        val edge = tint.copy(alpha = .55f).toArgb()
+        val line = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            shader = LinearGradient(0f, 0f, size.width, 0f,
+                intArrayOf(0, edge, tint.toArgb(), edge, 0), null, Shader.TileMode.CLAMP)
         }
-        drawLine(line, start, end, density * (.85f + 1.05f * light), alpha = .26f + .72f * light)
-        for (i in -half..half) {
-            val strand = strands[i + half]
-            val distance = abs(i).toFloat() / half
-            val x = center.x * (1f + i.toFloat() / half)
-            val level = field.amplitude(distance, strand.response)
-            val height = size.height * .54f * level * (1.52f - .52f * level) * strand.envelope(distance) * strand.reach
-            val fade = minOf(1f, (1f - distance) * 12f)
-            val color = palette[(distance * 7.6f).roundToInt().coerceAtMost(7)]
-            val radius = density * (.79f + strand.seed * .49f)
-            drawCircle(tint, radius, Offset(x, y), alpha = fade * (.32f + .46f * level))
-            for (sign in -1..1 step 2) {
-                val extent = if (sign < 0) height else height * strand.lower
-                val spacing = density * 2.32f * strand.spacing * (.82f + .28f * level)
-                var offset = spacing * (.64f + .72f * strand.seed)
-                while (offset < extent) {
-                    val t = offset / extent
-                    drawCircle(color, radius * (1f - .62f * t), Offset(x, y + sign * offset),
-                        alpha = fade * (1f - t * t) * .94f)
-                    offset += spacing
+        val glowWidth = size.height * .067f
+        onDrawBehind {
+            field.revision
+            val light = field.brightness
+            val canvas = drawContext.canvas.nativeCanvas
+            for (layer in 1..8) {
+                line.strokeWidth = glowWidth * layer
+                line.alpha = ((.026f + .105f * light) * (9 - layer) * 255f / 8f).roundToInt()
+                canvas.drawLine(0f, y, size.width, y, line)
+            }
+            line.strokeWidth = density * (.85f + 1.05f * light)
+            line.alpha = ((.26f + .72f * light) * 255f).roundToInt()
+            canvas.drawLine(0f, y, size.width, y, line)
+            // The two outermost strands have zero opacity.
+            for (i in 1 until strands.lastIndex) {
+                val strand = strands[i]
+                val x = strand.x
+                val level = field.amplitude(strand.distance, strand.response)
+                val height = strand.amplitude * level * (1.52f - .52f * level)
+                val fade = strand.fade
+                val paint = dots[strand.colorIndex]
+                val radius = strand.radius
+                centerDot.alpha = (fade * (.32f + .46f * level) * 255f).roundToInt()
+                canvas.drawCircle(x, y, radius, centerDot)
+                val spacing = strand.pitch * (.82f + .28f * level)
+                val first = spacing * strand.start
+                if (first >= height) continue
+                for (sign in -1..1 step 2) {
+                    val extent = if (sign < 0) height else height * strand.lower
+                    var offset = first
+                    while (offset < extent) {
+                        val t = offset / extent
+                        paint.alpha = (fade * (1f - t * t) * .94f * 255f).roundToInt()
+                        canvas.drawCircle(x, y + sign * offset, radius * (1f - .62f * t), paint)
+                        offset += spacing
+                    }
                 }
             }
         }
-    }
+    })
 }

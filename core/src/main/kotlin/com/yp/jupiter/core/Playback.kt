@@ -142,6 +142,8 @@ interface Playback {
     /** Eight normalized frequency bands from bass to treble, independent of queue updates. */
     val spectrum: Flow<List<Float>> get() = kotlinx.coroutines.flow.emptyFlow()
     val state: StateFlow<PlaybackState>
+    /** The widget host requests second-by-second progress only for layouts displaying it. */
+    fun setWidgetProgressNeeded(needed: Boolean) = Unit
     fun connect()
     fun disconnect()
     fun send(command: PlaybackCommand)

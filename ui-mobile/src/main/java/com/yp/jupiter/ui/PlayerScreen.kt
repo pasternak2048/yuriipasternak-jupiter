@@ -19,8 +19,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.semantics.text
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
@@ -229,7 +238,7 @@ internal fun PlayerScreen(model: MobileModel, onBack: () -> Unit, browse: (Track
                         } else {
                             Spacer(Modifier.weight(.37f))
                         }
-                        SeekControl(playback, model.playback::send)
+                        SeekControl(playback, state, model.playback::send)
                         if (!showSpectrum) Spacer(Modifier.weight(.22f))
                         Transport(state, model.playback::send, compact = compact)
                         if (!showSpectrum) Spacer(Modifier.weight(.23f))
@@ -251,7 +260,7 @@ internal fun PlayerScreen(model: MobileModel, onBack: () -> Unit, browse: (Track
                     TrackDetails(model, track, browse, openSound)
                     Spacer(Modifier.weight(if (showSpectrum) 1f else .52f))
                     if (showSpectrum) PlayerVisualization(model.playback, state, visualHeight, palette)
-                    SeekControl(playback, model.playback::send)
+                    SeekControl(playback, state, model.playback::send)
                     if (!showSpectrum) Spacer(Modifier.weight(.22f))
                     Transport(state, model.playback::send)
                 }
@@ -375,21 +384,25 @@ internal fun timeLabel(ms: Long): String {
 }
 
 @Composable
-private fun SeekControl(playback: State<PlaybackState>, send: (PlaybackCommand) -> Unit) {
-    val state = playback.value
+private fun SeekControl(playback: State<PlaybackState>, state: PlaybackState, send: (PlaybackCommand) -> Unit) {
     val entry = state.queue.current
     val duration = state.track?.durationMs ?: 0L
     var dragging by remember(entry) { mutableStateOf<Float?>(null) }
-    val position = dragging?.let { (it * duration).roundToLong() } ?: state.positionMs
-    val fraction = if (duration > 0L) (position.toFloat() / duration).coerceIn(0f, 1f) else 0f
+    val seconds by remember(playback, entry, duration) {
+        derivedStateOf(structuralEqualityPolicy()) {
+            (dragging?.let { (it * duration).roundToLong() } ?: playback.value.positionMs) / 1000L
+        }
+    }
+    // Read the clock only in the label, semantics and (while seeking) preview.
+    val elapsed = remember(playback, entry, duration) { derivedStateOf { timeLabel(seconds * 1000L) } }
+    val total = remember(duration) { timeLabel(duration) }
     val timeStyle = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum")
-    Box(Modifier.fillMaxWidth()) {
-        JupiterSlider(
-            value = dragging ?: fraction,
-            range = 0f..1f,
+    // Keep thumb and preview redraws local, including while scrubbing.
+    Box(Modifier.fillMaxWidth().graphicsLayer()) {
+        SeekSlider(
+            playback = playback, duration = duration, dragging = dragging,
             enabled = duration > 0 && entry != null,
-            label = stringResource(R.string.seek),
-            description = timeLabel(position),
+            description = elapsed,
             onChange = { dragging = it },
             onFinish = {
                 val final = dragging
@@ -400,7 +413,7 @@ private fun SeekControl(playback: State<PlaybackState>, send: (PlaybackCommand) 
         dragging?.let { progress ->
             // Overlay the slider without changing the player's height or intercepting touches.
             Text(
-                timeLabel(position),
+                elapsed.value,
                 modifier = Modifier.matchParentSize().layout { measurable, bounds ->
                     val bubble = measurable.measure(bounds.copy(minWidth = 0, minHeight = 0))
                     val radius = SeekThumbSize.toPx() / 2
@@ -417,9 +430,80 @@ private fun SeekControl(playback: State<PlaybackState>, send: (PlaybackCommand) 
         }
     }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        Text(timeLabel(position), color = MaterialTheme.colorScheme.onSurfaceVariant, style = timeStyle)
-        Text(timeLabel(duration), color = MaterialTheme.colorScheme.onSurfaceVariant, style = timeStyle)
+        ElapsedTime(elapsed, timeStyle)
+        Text(total, color = MaterialTheme.colorScheme.onSurfaceVariant, style = timeStyle)
     }
+}
+
+@Composable
+private fun ElapsedTime(elapsed: State<String>, style: androidx.compose.ui.text.TextStyle) {
+    // Tabular digits only change the label's width when the minute count grows.
+    val length by remember(elapsed) { derivedStateOf { elapsed.value.length } }
+    val measurer = rememberTextMeasurer()
+    val ink = MaterialTheme.colorScheme.onSurfaceVariant
+    Text("0".repeat(length - 3) + ":00", Modifier.graphicsLayer()
+        .clearAndSetSemantics { text = AnnotatedString(elapsed.value) }
+        .drawWithContent {
+            drawText(measurer, elapsed.value, style = style.copy(color = ink), maxLines = 1, softWrap = false)
+        }, style = style)
+}
+
+// Only the thumb and track need sub-second playback updates.
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun SeekSlider(
+    playback: State<PlaybackState>, duration: Long, dragging: Float?, enabled: Boolean,
+    description: State<String>, onChange: (Float) -> Unit, onFinish: () -> Unit,
+) {
+    fun progress() = if (duration > 0L) {
+        (playback.value.positionMs.toFloat() / duration).coerceIn(0f, 1f)
+    } else 0f
+    val slider = remember(playback, duration) { SliderState(dragging ?: progress()) }
+    slider.onValueChange = onChange
+    slider.onValueChangeFinished = onFinish
+    // Keep Material's gesture and key handling, but avoid laying out its thumb on
+    // every passive playback tick. Sync before input and while keyboard-focused.
+    var focused by remember { mutableStateOf(false) }
+    if (dragging != null) slider.value = dragging
+    else if (focused) LaunchedEffect(slider) {
+        snapshotFlow { progress() }.collect { slider.value = it }
+    }
+    val colors = MaterialTheme.colorScheme
+    val label = stringResource(R.string.seek)
+    Slider(
+        state = slider, enabled = enabled,
+        modifier = Modifier.fillMaxWidth().focusOutline()
+            .onFocusChanged { focused = it.isFocused }
+            .pointerInput(slider) {
+                awaitEachGesture {
+                    awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                    slider.value = progress()
+                }
+            }
+            .semantics {
+                contentDescription = label
+                stateDescription = description.value
+                progressBarRangeInfo = ProgressBarRangeInfo(dragging ?: progress(), 0f..1f)
+                setProgress { value ->
+                    if (!enabled || !value.isFinite()) return@setProgress false
+                    onChange(value.coerceIn(0f, 1f))
+                    onFinish()
+                    true
+                }
+            },
+        thumb = { Spacer(Modifier.size(SeekThumbSize)) },
+        track = {
+            Box(Modifier.fillMaxWidth().height(5.dp).drawBehind {
+                val radius = androidx.compose.ui.geometry.CornerRadius(size.height / 2)
+                drawRoundRect(colors.onSurfaceVariant.copy(alpha = .5f), cornerRadius = radius)
+                val width = size.width * (dragging ?: progress())
+                val rtl = layoutDirection == androidx.compose.ui.unit.LayoutDirection.Rtl
+                val x = if (rtl) size.width - width else 0f
+                drawRoundRect(colors.primary, Offset(x, 0f), size.copy(width = width), radius)
+                drawCircle(colors.primary, SeekThumbSize.toPx() / 2, Offset(if (rtl) x else width, center.y))
+            })
+        },
+    )
 }
 
 private val SeekThumbSize = 16.dp

@@ -19,7 +19,9 @@ internal class SessionPlayer(
     private val setPlaying: (Boolean) -> Unit,
 ) : SimpleBasePlayer(Looper.getMainLooper()) {
     private var snapshot = PlaybackState()
-    private var intent = false
+    private var anchorTime = 0L
+    private var anchorPosition = 0L
+    private var currentIndex = -1
     private var artwork: ByteArray? = null
 
     fun publishArtwork(track: Track, bytes: ByteArray?) {
@@ -28,10 +30,19 @@ internal class SessionPlayer(
         invalidateState()
     }
 
-    fun publish(state: PlaybackState, playWhenReady: Boolean) {
+    fun publish(state: PlaybackState, progressOnly: Boolean) {
+        val now = android.os.SystemClock.elapsedRealtime()
+        val previous = snapshot
+        if (previous.queue !== state.queue) currentIndex = state.queue.order.indexOf(state.queue.current)
         if (snapshot.track != state.track) artwork = null
         snapshot = state
-        intent = playWhenReady
+        // Media3 advances a playing position itself. Keep the latest snapshot for controller reads,
+        // but always publish explicit seeks, handoffs, pauses, failures and clock corrections.
+        if (progressOnly && state.playing && state.playWhenReady && !state.buffering &&
+            previous.queue === state.queue && previous.copy(positionMs = state.positionMs) == state &&
+            kotlin.math.abs(state.positionMs - anchorPosition - (now - anchorTime)) < 150L) return
+        anchorTime = now
+        anchorPosition = state.positionMs
         invalidateState()
     }
 
@@ -50,7 +61,7 @@ internal class SessionPlayer(
             }
         )
         if (current != null) {
-            val index = snapshot.queue.order.indexOf(snapshot.queue.current)
+            val index = currentIndex
             val previous = index > 0 || snapshot.queue.repeat
             val next = index < snapshot.queue.order.lastIndex || snapshot.queue.repeat
             if (previous) commands.addAll(COMMAND_SEEK_TO_PREVIOUS, COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM)
@@ -75,7 +86,7 @@ internal class SessionPlayer(
             state.setPlaylist(windows).setCurrentMediaItemIndex(if (previous) 1 else 0)
                 .setContentPositionMs(snapshot.positionMs)
                 .setPlaybackState(if (snapshot.buffering) STATE_BUFFERING else STATE_READY)
-                .setPlayWhenReady(intent, PLAY_WHEN_READY_CHANGE_REASON_USER_REQUEST)
+                .setPlayWhenReady(snapshot.playWhenReady, PLAY_WHEN_READY_CHANGE_REASON_USER_REQUEST)
         }
         return state.setAvailableCommands(commands.build()).build()
     }

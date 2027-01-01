@@ -1,6 +1,11 @@
 package com.yp.jupiter.playback
 
 import android.app.PendingIntent
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.os.PowerManager
 import android.os.Process
 import android.os.SystemClock
 import androidx.media3.common.util.UnstableApi
@@ -42,6 +47,11 @@ internal class JupiterService : MediaSessionService() {
     private lateinit var coordinator: PlaybackCoordinator
     private lateinit var session: MediaSession
     private lateinit var player: SessionPlayer
+    private val screenOn = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            if (intent.action == Intent.ACTION_SCREEN_ON && client.needsWidgetProgress) coordinator.refreshProgress()
+        }
+    }
 
     override fun onCreate() {
         super.onCreate()
@@ -63,14 +73,17 @@ internal class JupiterService : MediaSessionService() {
         }
         session = builder.build()
         val engine = outputEngine(this, renderer, catalog, scope, focus)
+        val power = getSystemService(PowerManager::class.java)
         coordinator = PlaybackCoordinator(
             scope, engine, catalog, resolver, store, preferences, { engine.remote || focus.acquire() }, focus::abandon,
-            SystemClock::elapsedRealtime,
-        ) { state, intent ->
+            SystemClock::elapsedRealtime, foreground = { client.hasBindings },
+            backgroundProgress = { client.needsWidgetProgress && power.isInteractive },
+        ) { state, progressOnly ->
             client.publish(state)
-            player.publish(state, intent)
+            player.publish(state, progressOnly)
         }
         coordinator.start(client.commands)
+        registerReceiver(screenOn, IntentFilter(Intent.ACTION_SCREEN_ON))
         client.coordinator = coordinator
         scope.launch {
             preferences.settings.map { it.visualizationEnabled }.distinctUntilChanged().collect {
@@ -131,6 +144,7 @@ internal class JupiterService : MediaSessionService() {
         session.takeIf { allowed(controllerInfo) }
 
     override fun onDestroy() {
+        unregisterReceiver(screenOn)
         if (client.coordinator === coordinator) client.coordinator = null
         coordinator.close()
         scope.cancel()

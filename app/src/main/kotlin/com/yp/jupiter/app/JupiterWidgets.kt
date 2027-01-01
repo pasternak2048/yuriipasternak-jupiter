@@ -64,6 +64,14 @@ class JupiterWidgets @Inject constructor(
     private var observer: Job? = null
     private data class Cover(val track: Track, val image: Bitmap?, val tint: Int)
     private var cached: Cover? = null
+    private data class WidgetGroup(val ids: IntArray, val size: WidgetSize, val render: (Long) -> RemoteViews)
+    private data class RenderPlan(
+        val track: Track?,
+        val playing: Boolean,
+        val configuration: Configuration,
+        val groups: List<WidgetGroup>,
+    )
+    private var plan: RenderPlan? = null
     private var showProgress = false
     private var favoriteIds: Set<TrackId>? = null
 
@@ -128,11 +136,35 @@ class JupiterWidgets @Inject constructor(
                     else -> -1L
                 }
                 Triple(state.track, state.playWhenReady, tick)
-            }.distinctUntilChanged().drop(1).collect { refresh() }
+            }.distinctUntilChanged().drop(1).collect { refresh(playbackOnly = true) }
         }
     }
 
-    private suspend fun refresh(): Unit = updates.withLock {
+    private suspend fun refresh(playbackOnly: Boolean = false): Unit = updates.withLock {
+        val current = playback.state.value
+        val previous = plan
+        val currentTrack = current.track
+        if (playbackOnly && previous != null && currentTrack != null &&
+            previous.track == currentTrack && previous.playing == current.playWhenReady &&
+            previous.configuration == context.resources.configuration) {
+            if (currentTrack.durationMs <= 0) return@withLock
+            withContext(Dispatchers.IO) {
+                previous.groups.forEach { group ->
+                    if (Build.VERSION.SDK_INT >= 31) {
+                        manager.updateAppWidget(group.ids, group.render(current.positionMs))
+                    } else if (group.size != WidgetSize.Compact) {
+                        val layout = if (group.size == WidgetSize.Large) R.layout.widget_large else R.layout.widget_wide
+                        val progress = RemoteViews(context.packageName, layout)
+                        progress.setWidgetProgress(group.size, currentTrack.durationMs, current.positionMs)
+                        manager.partiallyUpdateAppWidget(group.ids, progress)
+                    }
+                }
+            }
+            return@withLock
+        }
+        // Provider broadcasts (including resize and deletion) and favorites invalidate the plan.
+        plan = null
+        val configuration = Configuration(context.resources.configuration)
         val sizes = withContext(Dispatchers.IO) {
             listOf(CompactWidget::class.java, WideWidget::class.java, LargeWidget::class.java).flatMap { type ->
                 manager.getAppWidgetIds(ComponentName(context, type)).map { id ->
@@ -156,6 +188,11 @@ class JupiterWidgets @Inject constructor(
                 }
             }
         }
+        val progress = sizes.any { it.second != WidgetSize.Compact }
+        if (showProgress != progress) {
+            showProgress = progress
+            playback.setWidgetProgressNeeded(progress)
+        }
         if (sizes.isEmpty()) {
             observer?.cancel()
             observer = null
@@ -163,7 +200,6 @@ class JupiterWidgets @Inject constructor(
             cached = null
             return@withLock
         }
-        showProgress = sizes.any { it.second != WidgetSize.Compact }
         if (observer?.isActive != true) observe()
         val favorites = favoriteIds
         val state = playback.state.value
@@ -186,19 +222,26 @@ class JupiterWidgets @Inject constructor(
                 ?: collections.get().favorites.first().contains(track.id))
             val position = saved?.positionMs ?: state.positionMs
             val responsive = Build.VERSION.SDK_INT >= 31
-            val layouts = mutableMapOf<Pair<WidgetSize, Boolean>?, RemoteViews>()
-            sizes.forEach { (id, size, width) ->
-                val key = if (responsive) null else size to (width >= 344)
-                val remote = layouts.getOrPut(key) {
-                    views(track, art?.image, state.playWhenReady, size, liked, position, width, art?.tint ?: widgetTint(null))
-                }
-                manager.updateAppWidget(id, remote)
+            val groups = sizes.groupBy { (_, size, width) ->
+                if (responsive) null else size to (width >= 344)
+            }.values.map { group ->
+                val (_, size, width) = group.first()
+                val render = renderer(track, art?.image, state.playWhenReady, size, liked, width,
+                    art?.tint ?: widgetTint(null))
+                val ids = group.map { it.first }.toIntArray()
+                manager.updateAppWidget(ids, render(position))
+                WidgetGroup(ids, size, render)
             }
+            plan = RenderPlan(track, state.playWhenReady, configuration, groups)
         }
     }
 
     internal fun views(track: Track?, art: Bitmap?, playing: Boolean, size: WidgetSize, favorite: Boolean,
-        positionMs: Long, width: Int, tint: Int = widgetTint(art)): RemoteViews {
+        positionMs: Long, width: Int, tint: Int = widgetTint(art)): RemoteViews =
+        renderer(track, art, playing, size, favorite, width, tint)(positionMs)
+
+    private fun renderer(track: Track?, art: Bitmap?, playing: Boolean, size: WidgetSize, favorite: Boolean,
+        width: Int, tint: Int): (Long) -> RemoteViews {
         val open = PendingIntent.getActivity(context, 0, Intent(context, MainActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP),
             PendingIntent.FLAG_IMMUTABLE)
@@ -207,13 +250,26 @@ class JupiterWidgets @Inject constructor(
                 if (action == FAVORITE) identifier = track?.id?.value?.toString()
             }, PendingIntent.FLAG_IMMUTABLE)
         val localized = context.withJupiterLanguage()
-        fun layout(kind: WidgetSize, heart: Boolean = true) = widgetViews(localized, kind, track, art, playing,
-            open, control(PREVIOUS), control(TOGGLE), control(NEXT), favorite, control(FAVORITE), positionMs, tint, heart)
-        return if (Build.VERSION.SDK_INT >= 31) RemoteViews(mapOf(
+        val previous = control(PREVIOUS)
+        val toggle = control(TOGGLE)
+        val next = control(NEXT)
+        val like = control(FAVORITE)
+        // A partial update cannot reliably target every responsive variant. Keep pristine
+        // templates and copy before adding progress so actions never accumulate across ticks.
+        fun layout(kind: WidgetSize, heart: Boolean = true): (Long) -> RemoteViews {
+            val template = widgetViews(localized, kind, track, art, playing,
+                open, previous, toggle, next, favorite, like, tint, heart)
+            return { position ->
+                RemoteViews(template).apply { setWidgetProgress(kind, track?.durationMs ?: 0L, position) }
+            }
+        }
+        if (Build.VERSION.SDK_INT < 31) return layout(size, size == WidgetSize.Large || width >= 344)
+        val variants = mapOf(
             SizeF(1f, 1f) to layout(WidgetSize.Compact),
             SizeF(280f, 1f) to layout(WidgetSize.Wide, false),
             SizeF(344f, 1f) to layout(WidgetSize.Wide),
             SizeF(280f, 128f) to layout(WidgetSize.Large),
-        )) else layout(size, size == WidgetSize.Large || width >= 344)
+        )
+        return { position -> RemoteViews(variants.mapValues { it.value(position) }) }
     }
 }
