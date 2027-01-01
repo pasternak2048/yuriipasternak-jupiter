@@ -1,0 +1,11 @@
+<resources>
+    <string name="lyrics">Текст пісні</string>
+    <string name="lyrics_pick">Вибрати .lrc</string>
+    <string name="lyrics_auto">Автоматично</string>
+    <string name="lyrics_empty">Тексту не знайдено</string>
+    <string name="lyrics_error">Не вдалося прочитати файл із часовими мітками</string>
+    <string name="lyrics_current">До поточного рядка</string>
+    <string name="lyrics_delay">Синхронізація тексту</string>
+    <string name="lyrics_hint">Мінус показує рядки раніше, плюс — пізніше. Лише для цього треку.</string>
+    <string name="lyrics_save_failed">Не вдалося зберегти затримку</string>
+</resources>

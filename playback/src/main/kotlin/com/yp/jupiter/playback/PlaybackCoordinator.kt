@@ -45,6 +45,8 @@ internal class PlaybackCoordinator(
     private var lastSave = 0L
     private var listeningSince: Long? = null
     private var resumeOnGain = false
+    private var transientLoss = false
+    private var focusEpoch = 0L
     private var failure: PlaybackFailure? = null
     private var settings = TransitionSettings()
     private var preparation: Job? = null
@@ -255,6 +257,13 @@ internal class PlaybackCoordinator(
         return true
     }
 
+    private fun releaseFocus() {
+        focusEpoch++
+        transientLoss = false
+        resumeOnGain = false
+        abandonFocus()
+    }
+
     private fun fail(error: PlaybackFailure) {
         resumeOnGain = false
         failure = error
@@ -263,7 +272,7 @@ internal class PlaybackCoordinator(
         engine.pause()
         if (engine.current?.entry != queue.current) engine.stop()
         applyGain(1f)
-        abandonFocus()
+        releaseFocus()
         show()
     }
 
@@ -329,10 +338,10 @@ internal class PlaybackCoordinator(
         if (target == null) {
             engine.stop()
             applyGain(1f)
-            abandonFocus()
+            releaseFocus()
             if (current != null) failure = PlaybackFailure.UNAVAILABLE
         } else {
-            val requested = play && pendingPauses == 0
+            val requested = play && pendingPauses == 0 && !transientLoss
             val allowed = requested && acquireFocus()
             if (requested && !allowed) failure = PlaybackFailure.FOCUS
             engine.load(target, position, allowed)
@@ -416,17 +425,19 @@ internal class PlaybackCoordinator(
     // Silence both decks before waiting on any in-flight Room or provider call.
     private fun interrupt(transient: Boolean) {
         if (closed) return
+        focusEpoch++
+        transientLoss = transient
+        // Multiple interruptions can overlap. A second loss sees an already paused deck.
+        resumeOnGain = transient && (resumeOnGain || engine.playWhenReady)
         pendingPauses++
-        val playing = engine.playWhenReady
         val at = clock()
         engine.pause()
         enqueue {
             pendingPauses--
-            resumeOnGain = transient && playing
             sync(at, active = false)
             if (!transient) {
                 applyGain(1f)
-                abandonFocus()
+                releaseFocus()
             }
             show()
             save()
@@ -434,13 +445,13 @@ internal class PlaybackCoordinator(
     }
 
     private suspend fun changePlaying(play: Boolean) {
+        if (play && (pendingPauses != 0 || transientLoss)) return
         resumeOnGain = false
-        if (play && pendingPauses != 0) return
         if (!play) {
             sync(active = false)
             engine.pause()
             applyGain(1f)
-            abandonFocus()
+            releaseFocus()
             save()
         } else if (engine.current == null) {
             if (queue.current == null) {
@@ -463,13 +474,24 @@ internal class PlaybackCoordinator(
     }
 
     fun focusChanged(change: Int) {
+        if (closed || engine.remote) return
         when (change) {
-            AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> applyGain(0.2f)
+            AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> {
+                if (!transientLoss) {
+                    focusEpoch++
+                    applyGain(0.2f)
+                }
+            }
             AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> interrupt(transient = true)
-            AudioManager.AUDIOFOCUS_GAIN -> enqueue {
-                applyGain(1f)
-                if (resumeOnGain) changePlaying(true)
-                show()
+            AudioManager.AUDIOFOCUS_GAIN -> {
+                val epoch = focusEpoch
+                enqueue {
+                    if (epoch != focusEpoch || engine.remote) return@enqueue
+                    transientLoss = false
+                    applyGain(1f)
+                    if (resumeOnGain) changePlaying(true)
+                    show()
+                }
             }
             AudioManager.AUDIOFOCUS_LOSS -> interrupt(transient = false)
         }
@@ -519,7 +541,7 @@ internal class PlaybackCoordinator(
             engine.stop()
             sleepDeadlineMs = null
             applyGain(1f)
-            abandonFocus()
+            releaseFocus()
             position = 0
             event = null
             save()
@@ -540,7 +562,7 @@ internal class PlaybackCoordinator(
         preparation?.cancel()
         engine.listener = null
         engine.release()
-        abandonFocus()
+        releaseFocus()
         inbox.close()
     }
 

@@ -1,0 +1,18 @@
+<resources>
+    <string name="tags_edit">Edit tags</string>
+    <string name="tags_save">Save</string>
+    <string name="tags_saved">File updated</string>
+    <string name="tags_cover">Album artwork</string>
+    <string name="tags_change">Choose artwork</string>
+    <string name="tags_remove">Remove artwork</string>
+    <string name="tags_removed">No artwork</string>
+    <string name="tags_intro">Changes are written to the music file. Jupiter keeps the original in private app storage.</string>
+    <string name="tags_pause">Pause this track before saving.</string>
+    <string name="tags_permission">Allow write access to save changes.</string>
+    <string name="tags_changed">File changed. Rescan your library before editing.</string>
+    <string name="tags_recover">Write interrupted. Restore the original file.</string>
+    <string name="tags_restore">Restore original</string>
+    <string name="tags_confirm">Replace this file with the original? All tag and artwork edits will be lost.</string>
+    <string name="tags_invalid_image">Could not open this image. Choose another.</string>
+    <string name="tags_invalid_number">Use a four-digit year and positive numbers, or leave the fields blank.</string>
+</resources>

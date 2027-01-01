@@ -20,7 +20,7 @@ These owner-approved changes take precedence over the original HTML for the affe
 - **Listening** — Show active playback modes with a ring, the timer under the player title and remaining duration under Queue. The queue menu saves unique tracks in playback order. Keep the Sound shortcut in player actions.
 - **Sound** — Settings opens ReplayGain mode and clipping protection, then a five-band equalizer. Enabling EQ reveals segmented presets, five vertical ±12 dB sliders with a curve and zero line, and an EQ-only reset. ReplayGain details open on demand.
 - **Bluetooth sync** — Show below Visualization during local Bluetooth playback when visualization is enabled. Pair the current track preview with a slider and ±1 ms controls. Keep Apply full-width above Reset and Cancel so the Ukrainian label fits.
-- **Orbit** — Keep the launcher and About planet monochrome regardless of accent. Use the Crescent arrangement on the launcher, About and fallback covers. Ganymede sits at upper right, with Europa, Io and Callisto at lower left at 59%, 69% and 92% of its diameter. Retain the Android themed icon. Use neutral, album-specific fallback artwork in lists, the player and notifications. Embedded covers take priority.
+- **Orbit** — Keep the launcher and About planet monochrome regardless of accent. Use the Crescent arrangement on the launcher and About. Ganymede sits at upper right, with Europa, Io and Callisto at lower left at 59%, 69% and 92% of its diameter. Retain the Android themed icon. Use the empty playlist’s music note on a white disc with a neutral, album-specific gradient in lists, the player and notifications. Embedded covers take priority.
 - **Navigation** — Keep the Library header pinned in both orientations. Preserve tab and scroll state. Distinguish the selected artist, genre or folder in landscape. Keep the mini-player consistent across tabs.
 - **Player** — Animate the optional particle spectrum from decoded audio and cover colors. Collapse its space when disabled. Keep artwork stable across title wrapping. Show the seek timestamp while dragging. Open the queue around the current song, using artwork rows, drag handles and a visible active state even with white selected.
 - **Dialogs** — Use consistent themed track actions, playlist picker, information, naming and deletion confirmation dialogs. Cast device selection and connection controls belong only to the Cast edition.
@@ -44,7 +44,7 @@ Use the For you chart action for rankings. Keep smart cards aligned with short l
 
 ## Statistics, widgets and dialogs
 
-Use a dark rounded widget surface, Orbit fallback artwork, two text lines and 48 dp transport targets. Use Compact below 280 dp, Wide from 280 dp and Large from 280 × 128 dp. Wide gains the favorite control at 344 dp. Large separates artwork, timeline and controls.
+Use a dark rounded widget surface, music-note fallback artwork, two text lines and 48 dp transport targets. Use Compact below 280 dp, Wide from 280 dp and Large from 280 × 128 dp. Wide gains the favorite control at 344 dp. Large separates artwork, timeline and controls.
 
 Statistics uses Overview and Rankings tabs with independent scrolling and one period filter. Show one activity chart at a time. Keep ranking rows unnumbered.
 

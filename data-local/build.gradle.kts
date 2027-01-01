@@ -6,6 +6,7 @@ plugins {
 
 androidComponents.onVariants { variant ->
     variant.androidTest?.sources?.assets?.addStaticSourceDirectory("schemas")
+    variant.androidTest?.sources?.assets?.addStaticSourceDirectory("../playback/src/androidTest/assets")
 }
 
 android {
@@ -24,6 +25,7 @@ android {
 ksp { arg("room.schemaLocation", "$projectDir/schemas") }
 
 dependencies {
+    implementation("io.github.kyant0:taglib:1.0.6")
     implementation(project(":core"))
     implementation(libs.coroutines.android)
     implementation(libs.hilt)

@@ -14,6 +14,8 @@ import com.yp.jupiter.core.MissingArtwork
 import com.yp.jupiter.core.Catalog
 import com.yp.jupiter.core.SourceResolver
 import com.yp.jupiter.core.Track
+import com.yp.jupiter.core.TagEdit
+import com.yp.jupiter.core.TagResult
 import com.yp.jupiter.core.TrackId
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -159,6 +161,8 @@ internal interface CatalogDao {
 internal class RoomCatalog(
     private val dao: CatalogDao,
     private val audio: AudioFiles,
+    private val lyricsStore: LocalLyrics? = null,
+    private val editor: TagEditor? = null,
     private val fallback: MissingArtwork,
 ) : Catalog, SourceResolver {
     private data class CoverKey(val id: TrackId, val revision: Long, val edge: Int)
@@ -179,7 +183,26 @@ internal class RoomCatalog(
         .distinctUntilChanged()
         .flowOn(Dispatchers.Default)
 
+    override suspend fun editTags(edit: TagEdit) = editor?.edit(edit) ?: TagResult.Failed
+    override suspend fun restoreOriginal(id: TrackId) = editor?.restore(id) ?: TagResult.Failed
+    override suspend fun hasOriginal(id: TrackId) = editor?.hasOriginal(id) == true
+
     override suspend fun track(id: TrackId): Track? = dao.track(id.value)?.track()
+
+    override suspend fun lyrics(id: TrackId) = withContext(Dispatchers.IO) {
+        val name = track(id)?.fileName.orEmpty()
+        lyricsStore?.load(id, name, dao.candidates(id.value).filter {
+            it.identityEvidence.isNotEmpty() && audio.evidence(it.uri) == it.identityEvidence
+        }.map { it.uri }) ?: com.yp.jupiter.core.Lyrics(emptyList())
+    }
+
+    override suspend fun setLyricsDelay(id: TrackId, delayMs: Int) = withContext(Dispatchers.IO) {
+        lyricsStore?.saveDelay(id, delayMs) == true
+    }
+
+    override suspend fun setLyricsFile(id: TrackId, uri: String?) = withContext(Dispatchers.IO) {
+        lyricsStore?.save(id, uri) == true
+    }
 
     override suspend fun audioQuality(id: TrackId) = withContext(Dispatchers.IO) {
         localUri(id)?.let { audio.quality(it) }

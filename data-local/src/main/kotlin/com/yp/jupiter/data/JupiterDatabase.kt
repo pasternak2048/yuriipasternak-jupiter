@@ -31,6 +31,7 @@ import javax.inject.Singleton
     exportSchema = true,
 )
 internal abstract class JupiterDatabase : RoomDatabase() {
+    internal val catalogWriter = kotlinx.coroutines.sync.Mutex()
     abstract fun catalog(): CatalogDao
     abstract fun library(): LibraryDao
     abstract fun playback(): PlaybackDao
@@ -121,8 +122,9 @@ internal object StorageModule {
 
     @Provides
     @Singleton
-    fun roomCatalog(database: JupiterDatabase, audio: AudioFiles, fallback: MissingArtwork): RoomCatalog =
-        RoomCatalog(database.catalog(), audio, fallback)
+    fun roomCatalog(database: JupiterDatabase, audio: AudioFiles, fallback: MissingArtwork,
+                    @ApplicationContext context: Context): RoomCatalog =
+        RoomCatalog(database.catalog(), audio, LocalLyrics(context), TagEditor(context, database, audio), fallback)
 
     @Provides
     fun catalog(catalog: RoomCatalog): Catalog = catalog

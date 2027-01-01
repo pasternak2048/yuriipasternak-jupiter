@@ -94,6 +94,7 @@ private enum class Entry(@StringRes val title: Int) {
     Maintenance(R.string.maintenance),
     Backup(R.string.backup_title),
     Player(R.string.playing),
+    Lyrics(R.string.lyrics),
     Queue(R.string.queue),
     Shelf(R.string.tab_for_you),
     Group(R.string.tab_library),
@@ -160,7 +161,7 @@ private fun JupiterNavigation(model: MobileModel, output: @Composable () -> Unit
     ObserveAudioAccess(model, library)
     val denied by model.denied.collectAsStateWithLifecycle()
     val hasMusic = library.tracks.isNotEmpty() && !denied
-    val fullScreen = entry == Entry.Player || entry == Entry.Queue
+    val fullScreen = entry == Entry.Lyrics || entry == Entry.Player || entry == Entry.Queue
     fun acknowledgeScan() {
         if (entry == Entry.Scan && model.indexer.state.value is ScanState.Complete) {
             model.scanAcknowledged.value = true
@@ -194,7 +195,7 @@ private fun JupiterNavigation(model: MobileModel, output: @Composable () -> Unit
             }
             Entry.Shelf, Entry.Playlist -> details = details - tab
             Entry.Scan, Entry.About, Entry.Maintenance, Entry.Backup -> overlay = settingsOrigin
-            Entry.Queue -> overlay = if (model.playback.state.value.track == null) playerOrigin else Entry.Player
+            Entry.Queue, Entry.Lyrics -> overlay = if (model.playback.state.value.track == null) playerOrigin else Entry.Player
             Entry.Player -> overlay = playerOrigin
             Entry.Sound -> {
                 overlay = if (fromPlayer) Entry.Player else Entry.Settings
@@ -341,10 +342,11 @@ private fun JupiterNavigation(model: MobileModel, output: @Composable () -> Unit
                         Entry.Maintenance -> MaintenanceScreen(model)
                         Entry.Backup -> BackupScreen(model)
                         Entry.Scan -> ScanScreen(model) { goTo(Tab.Library) }
-                        Entry.Player -> PlayerScreen(model, ::back, ::browseTrack) {
+                        Entry.Lyrics -> LyricsScreen(model)
+                        Entry.Player -> PlayerScreen(model, ::back, ::browseTrack, openLyrics = { overlay = Entry.Lyrics }, openSound = {
                             fromPlayer = true
                             overlay = Entry.Sound
-                        }
+                        })
                         Entry.Queue -> QueueScreen(model, library, ::back)
                         Entry.Group -> EmptyLibrary(denied, ::openScan)
                         Entry.Shelf -> ShelfScreen(model, shelf, albumId, ::browseTrack)

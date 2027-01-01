@@ -1,0 +1,18 @@
+<resources>
+    <string name="tags_edit">Редагувати теги</string>
+    <string name="tags_save">Зберегти</string>
+    <string name="tags_saved">Файл оновлено</string>
+    <string name="tags_cover">Обкладинка</string>
+    <string name="tags_change">Вибрати обкладинку</string>
+    <string name="tags_remove">Видалити обкладинку</string>
+    <string name="tags_removed">Без обкладинки</string>
+    <string name="tags_intro">Зміни записуються в музичний файл. Jupiter зберігає оригінал у приватному сховищі застосунку.</string>
+    <string name="tags_pause">Спершу призупиніть цей трек.</string>
+    <string name="tags_permission">Дозвольте редагування файлу, щоб зберегти зміни.</string>
+    <string name="tags_changed">Файл змінився. Проскануйте бібліотеку знову.</string>
+    <string name="tags_recover">Не вдалося завершити запис. Відновіть оригінал.</string>
+    <string name="tags_restore">Відновити оригінал</string>
+    <string name="tags_confirm">Замінити цей файл оригіналом? Усі зміни тегів та обкладинки буде втрачено.</string>
+    <string name="tags_invalid_image">Не вдалося відкрити зображення. Виберіть інше.</string>
+    <string name="tags_invalid_number">Укажіть чотиризначний рік і додатні номери або залиште поля порожніми.</string>
+</resources>

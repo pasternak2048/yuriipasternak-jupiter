@@ -4,6 +4,9 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.graphics.asAndroidBitmap
+import android.media.AudioAttributes
+import android.media.AudioFocusRequest
+import android.media.AudioManager
 import android.content.BroadcastReceiver
 import android.content.ComponentName
 import android.content.Context
@@ -239,6 +242,89 @@ class JupiterFlowTest {
         }
     }
 
+    @Test fun silentPlaybackFocusAndRoute() {
+        val app = compose.activity
+        assumeTrue(app.packageName == "com.yp.jupiter.instrumented")
+        val ins = InstrumentationRegistry.getInstrumentation()
+        val bluetooth = InstrumentationRegistry.getArguments().getString("testHeadset")
+        val manager = app.getSystemService(AudioManager::class.java)
+        val client = app.playback
+        val state = client.state
+        fun send(command: PlaybackCommand) = ins.runOnMainSync { client.send(command) }
+        compose.runOnUiThread { app.window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
+        if (runBlocking { app.indexer.folders.first().isEmpty() }) grantFixture(app, false)
+        runBlocking {
+            app.indexer.scan()
+            withTimeout(15000) { app.indexer.state.first { it is ScanState.Complete } }
+            val silent = app.catalog.tracks.first().single { it.title == "Alpha" && it.fileName == "Alpha.wav" }
+            suspend fun playing() = withTimeout(8000) { state.first { it.playing && it.positionMs > 100 } }
+            suspend fun paused() = withTimeout(5000) { state.first { !it.playing && !it.playWhenReady } }
+            suspend fun headset() {
+                if (bluetooth != null) withTimeout(10000) {
+                    client.bluetoothSync.first { it?.name?.contains(bluetooth, true) == true }
+                }
+            }
+            suspend fun compete(gain: Int, usage: Int, during: suspend () -> Unit) {
+                val request = AudioFocusRequest.Builder(gain).setAudioAttributes(
+                    AudioAttributes.Builder().setUsage(usage).build()
+                ).setOnAudioFocusChangeListener {}.build()
+                try {
+                    assertEquals(AudioManager.AUDIOFOCUS_REQUEST_GRANTED, manager.requestAudioFocus(request))
+                    during()
+                } finally {
+                    manager.abandonAudioFocusRequest(request)
+                }
+            }
+            try {
+                send(PlaybackCommand.Start(listOf(silent.id)))
+                playing()
+                if (!state.value.queue.repeat) send(PlaybackCommand.ToggleRepeat)
+                headset()
+                compete(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK, AudioAttributes.USAGE_NOTIFICATION) {
+                    val start = state.value.positionMs
+                    delay(1000)
+                    assertTrue(state.value.playing && state.value.positionMs > start)
+                }
+                compete(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT, AudioAttributes.USAGE_VOICE_COMMUNICATION) {
+                    paused()
+                    delay(600)
+                    val at = state.value.positionMs
+                    delay(600)
+                    assertEquals(at, state.value.positionMs)
+                }
+                playing()
+                compete(AudioManager.AUDIOFOCUS_GAIN, AudioAttributes.USAGE_MEDIA) { paused() }
+                delay(800)
+                assertFalse(state.value.playWhenReady)
+                send(PlaybackCommand.Toggle)
+                playing()
+                if (bluetooth != null) {
+                    headset()
+                    android.util.Log.i("JupiterFocus", "Disconnect headset")
+                    withTimeout(120000) { state.first { !it.playWhenReady && !it.playing } }
+                    delay(600)
+                    val at = state.value.positionMs
+                    // The noisy broadcast can precede actual device removal by several seconds.
+                    fun connected() = manager.getDevices(AudioManager.GET_DEVICES_OUTPUTS).any {
+                        it.productName.toString().contains(bluetooth, true)
+                    }
+                    withTimeout(30000) { while (connected()) delay(300) }
+                    android.util.Log.i("JupiterFocus", "Paused. Reconnect headset")
+                    withTimeout(120000) { while (!connected()) delay(300) }
+                    delay(3000)
+                    assertFalse(state.value.playWhenReady)
+                    assertEquals(at, state.value.positionMs)
+                    android.util.Log.i("JupiterFocus", "Paused after reconnect. Press headset play")
+                    withTimeout(90000) { state.first { it.playing } }
+                    headset()
+                }
+            } finally {
+                send(PlaybackCommand.Clear)
+                withTimeout(5000) { state.first { it.track == null } }
+            }
+        }
+    }
+
     @Test fun manualFolderScanToRoomToPlayerAndPausedCheckpoint() {
         val app = compose.activity
         assumeTrue(app.packageName == "com.yp.jupiter.instrumented")
@@ -314,7 +400,7 @@ class JupiterFlowTest {
         val lockTest = timerTest || lockMode == "sleep"
         val keyguard = foreground.getSystemService(android.app.KeyguardManager::class.java)
         try {
-            val expectedArt = PlanetArtwork(foreground).render(requireNotNull(client.state.value.track), 512)
+            val expectedArt = MusicArtwork().render(requireNotNull(client.state.value.track), 512)
             compose.waitUntil(5_000) {
                 compose.runOnUiThread { expectedArt.contentEquals(controller.mediaMetadata.artworkData) }
             }

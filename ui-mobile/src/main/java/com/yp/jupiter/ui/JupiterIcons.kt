@@ -13,6 +13,10 @@ import androidx.compose.ui.unit.dp
  * as equivalent paths. The license ships in assets/licenses/lucide-0.456.0.txt.
  */
 internal object JupiterIcons {
+    val FileInput by icon("file-input", "M4 22h14a2 2 0 0 0 2-2V7l-5-5H6a2 2 0 0 0-2 2v4",
+        "M14 2v4a2 2 0 0 0 2 2h4", "M2 15h10", "m9 18 3-3-3-3")
+    val FileOutput by icon("file-output", "M14 2v4a2 2 0 0 0 2 2h4", "M4 7V4a2 2 0 0 1 2-2 2 2 0 0 0-2 2",
+        "M4.063 20.999a2 2 0 0 0 2 1L18 22a2 2 0 0 0 2-2V7l-5-5H6", "m5 11-3 3", "m5 17-3-3h10")
     val Rename by icon("rename", "M4 16 16 4a3 3 0 0 1 4 4L8 20l-5 1z", "M14 6l4 4")
     val Copy by icon("copy", "M8 8h12v12H8z", "M15 5V3H3v12h2")
     val Trash by icon("trash", "M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7")

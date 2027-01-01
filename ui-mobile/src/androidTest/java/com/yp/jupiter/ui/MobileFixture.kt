@@ -7,6 +7,11 @@ import kotlinx.coroutines.flow.map
 
 internal class MobileFixture : Catalog, Collections, Preferences, Indexer {
     override val tracks = MutableStateFlow(emptyList<Track>())
+    val savedEdit = MutableStateFlow<TagEdit?>(null)
+    override suspend fun editTags(edit: TagEdit): TagResult {
+        savedEdit.value = edit
+        return TagResult.Saved
+    }
     override val duplicateCandidates = MutableStateFlow(emptyList<List<TrackId>>())
     override val favorites = MutableStateFlow(emptyList<TrackId>())
     override val playlists = MutableStateFlow(emptyList<Playlist>())
@@ -16,6 +21,15 @@ internal class MobileFixture : Catalog, Collections, Preferences, Indexer {
     val statistics = MutableStateFlow(emptyList<TrackStats>())
     val playbackState = MutableStateFlow(PlaybackState())
     val bands = MutableStateFlow(listOf(.69f, .51f, .81f, .42f, .6f, .28f, .44f, .26f))
+    var lyricsDelay = 0
+    override suspend fun setLyricsDelay(id: TrackId, delayMs: Int): Boolean {
+        lyricsDelay = delayMs
+        return true
+    }
+    var sampleLyrics: Lyrics? = null
+    override suspend fun lyrics(id: TrackId) = sampleLyrics ?: Lyrics(
+        listOf(LyricLine(0L, "Opening cue"), LyricLine(2000L, "Next cue")) +
+            (2..40).map { LyricLine(2000L * it, "Line $it") }, delayMs = lyricsDelay)
     val commands = mutableListOf<PlaybackCommand>()
     var starts = 0
     private val policy = QueuePolicy()

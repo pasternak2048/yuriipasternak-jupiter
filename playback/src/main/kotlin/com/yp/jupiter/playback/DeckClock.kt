@@ -8,7 +8,7 @@ import androidx.media3.exoplayer.audio.ForwardingAudioOutput
 import java.nio.ByteBuffer
 
 /** The output worker observes the route clock. The main looper reads only immutable samples. */
-internal class DeckClock {
+internal class DeckClock(private val onRoute: ((android.media.AudioDeviceInfo) -> Unit)? = null) {
     @Volatile var captureSpectrum = true
     @Volatile var spectrum: SpectrumInput? = null
         private set
@@ -57,6 +57,14 @@ internal class DeckClock {
         owner = token
         val input = SpectrumInput.create(track)
         spectrum = input
+        val main = onRoute?.let { android.os.Handler(android.os.Looper.getMainLooper()) }
+        val route = onRoute?.let { callback ->
+            android.media.AudioRouting.OnRoutingChangedListener {
+                if (spectrum === input && track.playState == AudioTrack.PLAYSTATE_PLAYING) {
+                    track.routedDevice?.let(callback)
+                }
+            }.also { track.addOnRoutingChangedListener(it, main) }
+        }
         return object : ForwardingAudioOutput(output) {
             private val timestamp = AudioTimestamp()
             private var playNs = 0L
@@ -111,6 +119,7 @@ internal class DeckClock {
             override fun play() {
                 if (playNs == 0L) playNs = System.nanoTime()
                 super.play()
+                if (route != null) main?.post { route.onRoutingChanged(track) }
             }
 
             override fun write(buffer: ByteBuffer, encodedAccessUnitCount: Int, presentationTimeUs: Long): Boolean {
@@ -164,6 +173,7 @@ internal class DeckClock {
                 super.flush()
             }
             override fun release() {
+                if (route != null) track.removeOnRoutingChangedListener(route)
                 if (spectrum === input) spectrum = null
                 resetClock()
                 super.release()

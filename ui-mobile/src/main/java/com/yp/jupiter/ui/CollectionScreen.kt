@@ -102,6 +102,23 @@ internal fun CollectionScreen(model: MobileModel, selectedId: Long? = null, smar
     LaunchedEffect(search, order) {
         if (!search.isNullOrBlank() || order != CollectionOrder.Name) grid.scrollToItem(0)
     }
+    @Composable
+    fun playlistTools() {
+        ActionIcon(JupiterIcons.Search, stringResource(R.string.collection_search)) { search = "" }
+        Box {
+            var menu by remember { mutableStateOf(false) }
+            ActionIcon(JupiterIcons.ListFilter, stringResource(R.string.library_sort),
+                active = order != CollectionOrder.Name) { menu = true }
+            JupiterMenu(menu, { menu = false }) {
+                CollectionOrder.entries.forEach { choice ->
+                    DropdownMenuItem(text = { Text(stringResource(choice.label)) },
+                        modifier = Modifier.semantics { selected = order == choice },
+                        trailingIcon = { if (choice == order) Icon(JupiterIcons.Check, null) },
+                        onClick = { order = choice; menu = false })
+                }
+            }
+        }
+    }
     Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(JupiterSpacing.section)) {
         Column(Modifier.weight(if (wide) .39f else 1f)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -119,29 +136,19 @@ internal fun CollectionScreen(model: MobileModel, selectedId: Long? = null, smar
                     )
                 } else {
                     Text(stringResource(R.string.playlists), style = MaterialTheme.typography.titleMedium,
-                        modifier = Modifier.weight(1f).semantics { heading() })
-                    if (playlists.isNotEmpty()) {
-                        ActionIcon(JupiterIcons.Search, stringResource(R.string.collection_search)) { search = "" }
-                        Box {
-                            var menu by remember { mutableStateOf(false) }
-                            ActionIcon(JupiterIcons.ListFilter, stringResource(R.string.library_sort),
-                                active = order != CollectionOrder.Name) { menu = true }
-                            JupiterMenu(menu, { menu = false }) {
-                                CollectionOrder.entries.forEach { choice ->
-                                    DropdownMenuItem(text = { Text(stringResource(choice.label)) },
-                                        modifier = Modifier.semantics { selected = order == choice },
-                                        trailingIcon = { if (choice == order) Icon(JupiterIcons.Check, null) },
-                                        onClick = { order = choice; menu = false })
-                                }
-                            }
-                        }
-                    }
+                        modifier = Modifier.weight(1f).slowMarquee().semantics { heading() }, maxLines = 1)
+                    if (playlists.isNotEmpty() && !wide) playlistTools()
+                    ImportPlaylist(model, playlists)
                 }
                 ActionIcon(JupiterIcons.Plus, stringResource(R.string.new_playlist)) { creating = true }
             }
             fun LazyGridScope.personalPlaylists() {
                 if (results.isNotEmpty()) item("personal", span = { GridItemSpan(maxLineSpan) }) {
-                    Text(stringResource(R.string.my_playlists), style = MaterialTheme.typography.titleMedium)
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text(stringResource(R.string.my_playlists), Modifier.weight(1f).slowMarquee(),
+                            maxLines = 1, style = MaterialTheme.typography.titleMedium)
+                        if (wide && search == null) playlistTools()
+                    }
                 }
                 items(results, key = { it.id.value }) { list ->
                     PlaylistCard(model, library, list.name, list.tracks,

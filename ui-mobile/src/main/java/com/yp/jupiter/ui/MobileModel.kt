@@ -132,6 +132,7 @@ class MobileModel(
     internal val artwork by lazy { ArtworkCache(catalog) }
     private val sharing = SharingStarted.WhileSubscribed(5_000)
     private val settingsWriter = Mutex()
+    internal val playlistFiles = PlaylistFiles(viewModelScope, catalog, ::notifyUser)
     internal val backups = BackupController(viewModelScope, backup, playback, indexer, settingsWriter)
     internal val settings = preferences.settings.stateIn(viewModelScope, sharing, UserSettings())
     internal val favorites = collections.favorites.stateIn(viewModelScope, sharing, emptyList())

@@ -1,6 +1,6 @@
 # Mobile MVP coverage
 
-**Acceptance map · v0.4.1.** Each row is required unless explicitly identified as a prototype aid. See the [implementation record](../tasks/implementation.md) for executed checks. The [product baseline](product.md) and [design contract](design/DESIGN.md) apply alongside [v0.0.1 HTML](design/Jupiter-prototype-v0.0.1.html) and [tokens](design/tokens.json). Line numbers refer to the [recorded prototype](../tasks/architecture-discovery.md). See the [architecture](architecture.md) for ownership and [audio plan](audio-validation.md) for signal tests.
+**Acceptance map · v0.5.0.** Each row is required unless explicitly identified as a prototype aid. See the [implementation record](../tasks/implementation.md) for executed checks. The [product baseline](product.md) and [design contract](design/DESIGN.md) apply alongside [v0.0.1 HTML](design/Jupiter-prototype-v0.0.1.html) and [tokens](design/tokens.json). Line numbers refer to the [recorded prototype](../tasks/architecture-discovery.md). See the [architecture](architecture.md) for ownership and [audio plan](audio-validation.md) for signal tests.
 
 ## Surfaces and behavior
 
@@ -38,7 +38,8 @@
 
 - **Player and folder tools** — Check off → all → one → off, manual skips, repeat restoration and end-of-track timer priority. Verify countdown cancellation and timed pause. Open artist and album from Now playing. Check folder pinning, nested paths, duplicate names, and playlist contents with subfolders included and excluded.
 
-- **Appearance and About** — Preserve existing custom accents across upgrades. Check the white default, active icons and switches on both themes. Verify Orbit artwork for missing covers, system media controls and album consistency. Switch languages, copy version and edition details, and replay the planet animation by tapping once.
+- **Local music tools** — Check timed and plain lyrics, persisted LRC selection, line seeking, M3U/M3U8 round trips and interrupted tag recovery using disposable files. Verify manual resume after Bluetooth reconnection.
+- **Appearance and About** — Preserve existing custom accents across upgrades. Check the white default, active icons and switches on both themes. Verify music-note artwork for missing covers, system media controls and album consistency. Switch languages, copy version and edition details, and replay the planet animation by tapping once.
 - **Edition isolation** — Check the offline APK for absence of network permission and Cast dependencies. Install both editions side by side and verify independent settings. For Cast, test discovery, disclosure, connection controls, stall recovery, remote seeking and paused local return on disconnect.
 - **Audio** — Follow the [device matrix](audio-validation.md) for exact PCM, lossy frame counts, repeat, crossfade timing, listening checks and endurance. Distinguish measured results from outstanding acceptance checks.
 

@@ -41,7 +41,24 @@ data class AudioQuality(
     val channels: Int?,
 )
 
+/** Null keeps embedded pictures, empty removes them, otherwise replace the cover with JPEG. */
+data class TagEdit(val track: Track, val artwork: ByteArray? = null)
+
+sealed interface TagResult {
+    data object Saved : TagResult
+    data object Failed : TagResult
+    data object Changed : TagResult
+    data object RecoveryNeeded : TagResult
+    data class NeedPermission(val uri: String) : TagResult
+}
+
 interface Catalog {
+    suspend fun editTags(edit: TagEdit): TagResult = TagResult.Failed
+    suspend fun hasOriginal(id: TrackId): Boolean = false
+    suspend fun restoreOriginal(id: TrackId): TagResult = TagResult.Failed
+    suspend fun lyrics(id: TrackId): Lyrics = Lyrics(emptyList())
+    suspend fun setLyricsDelay(id: TrackId, delayMs: Int): Boolean = false
+    suspend fun setLyricsFile(id: TrackId, uri: String?): Boolean = false
     suspend fun audioQuality(id: TrackId): AudioQuality? = null
     /** Distinct available tracks matching sampled file content. Not proof of identical files. */
     val duplicateCandidates: Flow<List<List<TrackId>>> get() = kotlinx.coroutines.flow.flowOf(emptyList())

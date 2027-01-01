@@ -524,6 +524,45 @@ class PlaybackCoordinatorTest {
         assertTrue(f.store.saved.queue.order.isEmpty())
     }
 
+    @Test fun repeatedCallLossAndPlayDuringCallWaitForActualGain() = runTest {
+        val f = Fixture(this)
+        f.send(Start(listOf(f.a)))
+        f.deck.positionMs = 2300
+        f.coordinator.focusChanged(AudioManager.AUDIOFOCUS_LOSS_TRANSIENT)
+        f.coordinator.focusChanged(AudioManager.AUDIOFOCUS_LOSS_TRANSIENT)
+        f.coordinator.focusChanged(AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK)
+        runCurrent()
+        f.coordinator.setPlaying(true)
+        runCurrent()
+        assertFalse(f.deck.playWhenReady)
+        f.coordinator.focusChanged(AudioManager.AUDIOFOCUS_GAIN)
+        runCurrent()
+        assertTrue(f.deck.playing)
+        assertEquals(2300L, f.deck.positionMs)
+        assertEquals(1f, f.deck.gainValue)
+    }
+
+    @Test fun newInterruptionSupersedesQueuedGain() = runTest {
+        val f = Fixture(this)
+        f.send(Start(listOf(f.a)))
+        f.coordinator.focusChanged(AudioManager.AUDIOFOCUS_LOSS_TRANSIENT)
+        f.coordinator.focusChanged(AudioManager.AUDIOFOCUS_GAIN)
+        f.coordinator.focusChanged(AudioManager.AUDIOFOCUS_LOSS_TRANSIENT)
+        runCurrent()
+        assertFalse(f.deck.playWhenReady)
+        f.coordinator.focusChanged(AudioManager.AUDIOFOCUS_GAIN)
+        runCurrent()
+        assertTrue(f.deck.playing)
+        f.coordinator.focusChanged(AudioManager.AUDIOFOCUS_GAIN)
+        f.coordinator.focusChanged(AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK)
+        runCurrent()
+        assertEquals(.2f, f.deck.gainValue)
+        assertTrue(f.deck.playing)
+        f.coordinator.focusChanged(AudioManager.AUDIOFOCUS_GAIN)
+        runCurrent()
+        assertEquals(1f, f.deck.gainValue)
+    }
+
     @Test fun routeLossCancelsTransientResumeAndPreservesPosition() = runTest {
         val f = Fixture(this)
         f.send(Start(listOf(f.a)))

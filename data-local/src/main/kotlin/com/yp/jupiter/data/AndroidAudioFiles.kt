@@ -31,7 +31,7 @@ internal class AndroidAudioFiles(private val resolver: ContentResolver) : AudioF
         sampledIdentity(descriptor)
     }
 
-    override suspend fun metadata(file: AudioFile): TrackRow? = retrieve(file.uri) { tags ->
+    override suspend fun metadata(file: AudioFile): TrackRow? = retrieve(file.uri) { tags, fd ->
         fun tag(key: Int): String = tags.extractMetadata(key).cleanTag()
         val track = tag(MediaMetadataRetriever.METADATA_KEY_CD_TRACK_NUMBER)
         val disc = tag(MediaMetadataRetriever.METADATA_KEY_DISC_NUMBER)
@@ -45,7 +45,9 @@ internal class AndroidAudioFiles(private val resolver: ContentResolver) : AudioF
             albumArtist = tag(MediaMetadataRetriever.METADATA_KEY_ALBUMARTIST),
             genre = tag(MediaMetadataRetriever.METADATA_KEY_GENRE),
             year = tagYear(tag(MediaMetadataRetriever.METADATA_KEY_YEAR))
-                ?: tagYear(tag(MediaMetadataRetriever.METADATA_KEY_DATE)) ?: file.year,
+                ?: tagYear(tag(MediaMetadataRetriever.METADATA_KEY_DATE))
+                ?: (if (file.name.endsWith(".mp3", true)) id3Year(fd) else null)
+                ?: file.year,
             folder = file.folder,
             durationMs = (tag(MediaMetadataRetriever.METADATA_KEY_DURATION).toLongOrNull()
                 ?.takeIf { it > 0 } ?: file.durationMs).coerceAtLeast(0),
@@ -73,7 +75,7 @@ internal class AndroidAudioFiles(private val resolver: ContentResolver) : AudioF
                 extractor.release()
             }
         } ?: return null
-        return retrieve(uri) { tags ->
+        return retrieve(uri) { tags, _ ->
             fun number(key: Int) = tags.extractMetadata(key)?.toIntOrNull()?.takeIf { it > 0 }
             stream.copy(
                 bitrate = stream.bitrate ?: number(MediaMetadataRetriever.METADATA_KEY_BITRATE),
@@ -84,17 +86,17 @@ internal class AndroidAudioFiles(private val resolver: ContentResolver) : AudioF
         } ?: stream
     }
 
-    override suspend fun cover(uri: String, edge: Int): ByteArray? = retrieve(uri) { tags ->
+    override suspend fun cover(uri: String, edge: Int): ByteArray? = retrieve(uri) { tags, _ ->
         val embedded = tags.embeddedPicture ?: return@retrieve null
         resizeCover(embedded, edge)
     }
 
-    private suspend fun <T> retrieve(uri: String, block: (MediaMetadataRetriever) -> T?): T? =
+    private suspend fun <T> retrieve(uri: String, block: (MediaMetadataRetriever, AssetFileDescriptor) -> T?): T? =
         read(uri) { descriptor ->
             val tags = MediaMetadataRetriever()
             try {
                 tags.setDataSource(descriptor.fileDescriptor, descriptor.startOffset, descriptor.length)
-                block(tags)
+                block(tags, descriptor)
             } finally {
                 tags.release()
             }

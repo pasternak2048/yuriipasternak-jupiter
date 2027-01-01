@@ -18,6 +18,7 @@
   <a href="#home-screen-widgets">Widgets</a> &nbsp;·&nbsp;
   <a href="#listening-statistics">Statistics</a> &nbsp;·&nbsp;
   <a href="#backup-and-restore">Backup</a> &nbsp;·&nbsp;
+  <a href="#lyrics-and-tags">Lyrics &amp; tags</a> &nbsp;·&nbsp;
   <a href="#sound">Sound</a> &nbsp;·&nbsp;
   <a href="#google-cast">Cast</a> &nbsp;·&nbsp;
   <a href="#gallery">Gallery</a> &nbsp;·&nbsp;
@@ -26,7 +27,7 @@
 
 <p align="center">
   <a href="docs/screenshots/home.png"><img src="docs/screenshots/home.png" width="24%" alt="For you with playback controls and recent albums"></a>
-  <a href="docs/screenshots/player.png"><img src="docs/screenshots/player.png" width="24%" alt="Now playing with Orbit artwork and a live spectrum"></a>
+  <a href="docs/screenshots/player.png"><img src="docs/screenshots/player.png" width="24%" alt="Now playing with music-note artwork and a live spectrum"></a>
   <a href="docs/screenshots/sound.png"><img src="docs/screenshots/sound.png" width="24%" alt="ReplayGain and five-band equalizer with the Vocals preset"></a>
   <a href="docs/screenshots/collection.png"><img src="docs/screenshots/collection.png" width="24%" alt="Favorites and playlists with album art collages"></a>
 </p>
@@ -126,6 +127,28 @@ Choose **Queue → ⋮ → Save queue as playlist** to keep the mix. A queue can
   <a href="docs/screenshots/collection-landscape.png"><img src="docs/screenshots/collection-landscape.png" width="49%" alt="Playlists and their contents side by side"></a>
 </p>
 
+### Exchange playlists with other players
+
+In **Collection → Import**, choose an M3U or M3U8 file. Review the matched and skipped counts, edit the name and confirm. Jupiter keeps the first occurrence of each matched track in file order. Scan your music first so Jupiter can find it.
+
+Use **Playlist → ⋮ → Export** to save a UTF-8 playlist through Android’s file picker. The file contains paths and track details. Copy the music separately if you move to another device.
+
+## Lyrics and tags
+
+<p align="center">
+  <a href="docs/screenshots/lyrics.png"><img src="docs/screenshots/lyrics.png" width="25%" alt="Synced lyrics following the current song"></a>
+  <a href="docs/screenshots/lyrics-landscape.png"><img src="docs/screenshots/lyrics-landscape.png" width="46%" alt="Lyrics and timing controls in landscape"></a>
+  <a href="docs/screenshots/tags.png"><img src="docs/screenshots/tags.png" width="25%" alt="Edit tags and replace album artwork"></a>
+</p>
+
+**Follow a song.** Open **Player → ⋮ → Lyrics**. Jupiter looks for a matching file such as `Afterglow.lrc` beside `Afterglow.mp3`, then checks embedded lyrics. If Android hides the file, pick it manually. Jupiter saves a private copy for that track. Plain lyrics are readable too.
+
+**Jump to a verse.** Tap a timed line to seek, or scroll ahead and tap **Current line** to resume following. Use the clock to shift the lyrics by up to five seconds in 50 ms steps.
+
+**Fix a track.** Pause the song and choose **Track → ⋮ → Edit tags**. Change the title, artist, album, album artist, genre, year, track or disc number. Preview, replace or remove the cover.
+
+> **Saving edits changes the music file.** Android may ask for write access. Jupiter keeps a full copy of the first original for **Restore original**. These copies use device storage and disappear if you clear app data or uninstall. Keep a separate backup of your music.
+
 ## Library maintenance
 
 Open **Settings → Library maintenance** to compare possible duplicates or find missing titles, artists, albums, genres, years and track numbers. Matching audio samples suggest possible copies. Compare the paths and track details before changing any files. Jupiter never merges or deletes music during review.
@@ -181,8 +204,10 @@ Choose **⋮ → Track info** to see the file’s format, bitrate, sample rate, 
 - **Find the artist.** Tap the artist name on the player. Long titles and artist names scroll when they run out of room.
 - **Pick a stopping point.** Open **⋮ → Sleep timer** to stop at the end of a track or after a preset or custom interval of up to 24 hours. Tap the countdown to change it.
 - **Keep your place.** Drag the timeline for a timestamp preview. Jupiter restores the queue, current track, position, shuffle and repeat after a restart, with playback paused.
-- **Match the visuals.** The optional spectrum takes its colors from the artwork. Albums without covers get a consistent four-moon Orbit design in the app and notifications.
+- **Match the visuals.** The optional spectrum takes its colors from the artwork. Albums without covers get a consistent music-note cover per album in the app and notifications.
 - **Fine-tune Bluetooth sync.** Enable visualization and play over Bluetooth. In **Settings → Bluetooth sync**, adjust the preview in 1 ms steps. Increase the offset if the picture leads the sound. Apply saves the correction for that device. Reset returns to automatic timing. This changes only the visuals.
+
+Jupiter lowers the volume or pauses when another app takes audio focus. After headphones disconnect, playback stays paused until you press Play, even if Bluetooth reconnects.
 
 ## Google Cast
 

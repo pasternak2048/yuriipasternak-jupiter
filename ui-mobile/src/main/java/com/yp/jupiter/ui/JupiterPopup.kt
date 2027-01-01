@@ -24,10 +24,11 @@ fun ThemedDialog(
     title: String,
     onDismiss: () -> Unit,
     sheet: Boolean = false,
+    editor: Boolean = false,
     actions: (@Composable RowScope.() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    JupiterPopup(onDismiss, sheet, actions, header = {
+    JupiterPopup(onDismiss, sheet, actions, editor = editor, header = {
         Text(title, Modifier.semantics { heading() }.then(if (sheet) Modifier.slowMarquee() else Modifier),
             style = MaterialTheme.typography.titleMedium, maxLines = if (sheet) 1 else 2, overflow = TextOverflow.Ellipsis)
     }, content = content)
@@ -41,21 +42,26 @@ fun JupiterPopup(
     sheet: Boolean,
     actions: (@Composable RowScope.() -> Unit)?,
     modifier: Modifier = Modifier,
+    editor: Boolean = false,
     header: @Composable () -> Unit,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val bottom = sheet && !LocalWideLayout.current
     val body: @Composable () -> Unit = {
+        val compact = editor && LocalWideLayout.current &&
+            WindowInsets.ime.getBottom(androidx.compose.ui.platform.LocalDensity.current) > 0
         Column(modifier.fillMaxWidth().padding(horizontal = 20.dp)
-            .padding(top = if (bottom) 0.dp else 20.dp, bottom = 12.dp)) {
-            header()
-            Spacer(Modifier.height(JupiterSpacing.card))
+            .padding(top = if (bottom || compact) 0.dp else 20.dp, bottom = if (compact) 0.dp else JupiterSpacing.card)) {
+            if (!compact) {
+                header()
+                Spacer(Modifier.height(JupiterSpacing.card))
+            }
             ProvideTextStyle(MaterialTheme.typography.bodyMedium) {
                 Column(Modifier.fillMaxWidth().weight(1f, fill = false), content = content)
             }
             if (actions != null) {
                 FlowRow(
-                    Modifier.fillMaxWidth().padding(top = JupiterSpacing.card),
+                    Modifier.fillMaxWidth().padding(top = if (compact) 0.dp else JupiterSpacing.card),
                     itemVerticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(JupiterSpacing.related, androidx.compose.ui.Alignment.End),
                     verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -71,6 +77,16 @@ fun JupiterPopup(
             containerColor = colors.surfaceContainer,
             contentColor = colors.onSurface,
         ) { body() }
+    } else if (editor) {
+        Dialog(onDismissRequest = onDismiss, properties = androidx.compose.ui.window.DialogProperties(
+            usePlatformDefaultWidth = false, decorFitsSystemWindows = false,
+        )) {
+            Box(Modifier.windowInsetsPadding(WindowInsets.safeDrawing).padding(horizontal = 16.dp)
+                .widthIn(max = if (LocalWideLayout.current) 640.dp else 420.dp)) {
+                Surface(shape = MaterialTheme.shapes.large, color = colors.surfaceContainer,
+                    contentColor = colors.onSurface, content = body)
+            }
+        }
     } else {
         Dialog(onDismissRequest = onDismiss) {
             Surface(shape = MaterialTheme.shapes.large, color = colors.surfaceContainer,

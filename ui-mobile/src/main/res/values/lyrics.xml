@@ -1,0 +1,11 @@
+<resources>
+    <string name="lyrics">Lyrics</string>
+    <string name="lyrics_pick">Choose .lrc</string>
+    <string name="lyrics_auto">Use automatic</string>
+    <string name="lyrics_empty">No lyrics found</string>
+    <string name="lyrics_error">Could not read timed lyrics from this file</string>
+    <string name="lyrics_current">Current line</string>
+    <string name="lyrics_delay">Lyrics timing</string>
+    <string name="lyrics_hint">Negative values show lines earlier, positive values later. Only applies to this track.</string>
+    <string name="lyrics_save_failed">Could not save lyrics timing</string>
+</resources>

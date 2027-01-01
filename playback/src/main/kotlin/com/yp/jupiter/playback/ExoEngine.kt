@@ -55,6 +55,7 @@ internal class ExoEngine @Inject constructor(private val factory: DeckFactory) :
 
     private var generation = 0L
     private val clocks = mutableMapOf<ExoPlayer, DeckClock>()
+    var onRoute: ((android.media.AudioDeviceInfo) -> Unit)? = null
     var visualizationEnabled = true
         set(value) {
             field = value
@@ -90,7 +91,9 @@ internal class ExoEngine @Inject constructor(private val factory: DeckFactory) :
         }
 
     private fun createDeck(): ExoPlayer {
-        val clock = DeckClock().apply { captureSpectrum = visualizationEnabled }
+        val clock = DeckClock { device ->
+            if (!released && active.isPlaying) onRoute?.invoke(device)
+        }.apply { captureSpectrum = visualizationEnabled }
         return factory.create(clock).also { clocks[it] = clock; it.addListener(events) }
     }
     private fun ExoPlayer.matches(slot: Slot?) = slot != null && currentMediaItem?.mediaId == slot.item.mediaId

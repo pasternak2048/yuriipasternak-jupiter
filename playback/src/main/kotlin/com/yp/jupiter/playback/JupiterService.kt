@@ -56,6 +56,7 @@ internal class JupiterService : MediaSessionService() {
     override fun onCreate() {
         super.onCreate()
         val focus = AudioFocus(this) { coordinator.focusChanged(it) }
+        renderer.onRoute = focus::routed
         player = SessionPlayer({ client.commands.trySend(it) }) { coordinator.setPlaying(it) }
         val builder = MediaSession.Builder(this, player)
             .setCallback(object : MediaSession.Callback {

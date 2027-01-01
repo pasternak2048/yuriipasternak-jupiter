@@ -50,6 +50,39 @@ class MobileFlowTest {
         }
     }
 
+    @Test fun trackTagEditor() {
+        start()
+        tab(R.string.tab_library).performClick()
+        text(R.string.tracks).performClick()
+        awaitText(first.title)
+        action(R.string.track_actions, first.title).performScrollTo().performClick()
+        text(R.string.tags_edit).performScrollTo().performClick()
+        text(R.string.tags_save).assertIsNotEnabled()
+        text(R.string.tags_remove).performScrollTo().performClick()
+        action(R.string.tags_removed).performScrollTo().assertIsDisplayed()
+        fun enter(id: Int, value: String) {
+            compose.onNodeWithTag("tags_" + id).performScrollTo().performTextReplacement(value)
+        }
+        enter(R.string.maintenance_title, "Зорі")
+        enter(R.string.artist, "Atlas II")
+        enter(R.string.album, "South")
+        enter(R.string.album_artist, "Atlas")
+        enter(R.string.genre, "Jazz")
+        enter(R.string.maintenance_year, "23")
+        compose.onNodeWithTag("tags_" + R.string.maintenance_year).performClick()
+        text(R.string.tags_save).assertIsDisplayed().assertIsNotEnabled()
+        text(R.string.cancel).assertIsDisplayed()
+        enter(R.string.maintenance_year, "2023")
+        enter(R.string.track_number, "10")
+        enter(R.string.disc_number, "2")
+        text(R.string.tags_save).assertIsDisplayed().performClick()
+        compose.waitUntil(5000) { fixture.savedEdit.value != null }
+        val edit = requireNotNull(fixture.savedEdit.value)
+        assertEquals(first.copy(title = "Зорі", artist = "Atlas II", album = "South", albumArtist = "Atlas",
+            genre = "Jazz", year = 2023, trackNumber = 10, discNumber = 2), edit.track)
+        assertArrayEquals(byteArrayOf(), edit.artwork)
+    }
+
     @Test fun trackInfoRowsKeepEvenSpacing() {
         val song = first.copy(mimeType = "audio/flac", albumArtist = "Atlas", fileName = "Avalon.flac", year = 2025)
         compose.setContent { JupiterTheme { TrackInfo(fixture.model, song) {} } }
@@ -387,6 +420,38 @@ class MobileFlowTest {
         text(R.string.recent_searches).assertDoesNotExist()
     }
 
+    @Test fun playerLyricsFollowAndSeek() {
+        start()
+        compose.runOnIdle { fixture.model.play(music) }
+        action(R.string.open_player).performClick()
+        action(R.string.track_actions, first.title).performScrollTo().performClick()
+        text(R.string.lyrics).performScrollTo().performClick()
+        compose.onNodeWithText("Opening cue").assertIsSelected()
+        compose.onNodeWithText("Next cue").performScrollTo().performClick()
+        compose.runOnIdle {
+            assertEquals(PlaybackCommand.Seek(fixture.playbackState.value.queue.current!!, 2000L), fixture.commands.last())
+            fixture.playbackState.value = fixture.playbackState.value.copy(positionMs = 2200L)
+        }
+        compose.onNodeWithText("Next cue").assertIsSelected().assertIsDisplayed()
+        compose.onNodeWithTag("lyrics_list").performTouchInput { swipeUp() }
+        compose.runOnIdle { fixture.playbackState.value = fixture.playbackState.value.copy(positionMs = 4500L) }
+        text(R.string.lyrics_current).performClick()
+        compose.onNodeWithText("Line 2").assertIsSelected().assertIsDisplayed()
+        action(R.string.lyrics_delay).performClick()
+        compose.onNodeWithText(compose.activity.getString(R.string.sync_ms, 50)).performScrollTo().performClick()
+        text(R.string.apply).performClick()
+        compose.runOnIdle { assertEquals(50, fixture.lyricsDelay) }
+        compose.onNodeWithText("Line 2").performClick()
+        compose.runOnIdle {
+            assertEquals(PlaybackCommand.Seek(fixture.playbackState.value.queue.current!!, 4050L), fixture.commands.last())
+        }
+        action(R.string.lyrics_delay).performClick()
+        text(R.string.sync_reset).performScrollTo().performClick()
+        compose.runOnIdle { assertEquals(0, fixture.lyricsDelay) }
+        back()
+        action(R.string.queue).assertIsDisplayed()
+    }
+
     @Test fun playerSoundShortcutAndQueueSave() {
         start()
         compose.runOnIdle { fixture.model.play(music) }
@@ -459,6 +524,42 @@ class MobileFlowTest {
         text(R.string.create).assertIsDisplayed().performClick()
         compose.waitUntil(5000) { fixture.playlists.value.size == 2 }
         assertEquals(listOf(first.id), fixture.playlists.value.last().tracks)
+    }
+
+    @Test fun playlistFileRoundTrip() {
+        val songs = listOf(first.copy(fileName = "First.mp3"), second.copy(fileName = "Вітер.flac"))
+        start(songs)
+        tab(R.string.tab_collection).performClick()
+        action(R.string.playlist_import).assertIsDisplayed()
+        val resolver = compose.activity.contentResolver
+        val files = fixture.model.playlistFiles
+        val playlist = Playlist(PlaylistId(12), "Тест", listOf(second.id, first.id))
+        for (ext in listOf("m3u", "m3u8")) {
+            val uri = requireNotNull(resolver.insert(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI,
+                android.content.ContentValues().apply {
+                    put("_display_name", "Jupiter-" + java.util.UUID.randomUUID() + "." + ext)
+                    put("mime_type", "application/octet-stream")
+                    put("is_pending", 1)
+                }))
+            try {
+                compose.runOnIdle { files.write(resolver, uri, playlist) }
+                compose.waitUntil(5000) { !files.busy.value }
+                compose.runOnIdle { files.read(resolver, uri) }
+                compose.waitUntil(5000) { files.preview.value != null }
+                assertEquals(playlist.tracks, files.preview.value!!.tracks)
+                compose.onNodeWithText(compose.activity.getString(R.string.playlist_matches, 2, 0))
+                    .performScrollTo().assertIsDisplayed()
+                if (ext == "m3u") text(R.string.cancel).performClick() else text(R.string.create).performClick()
+            } finally {
+                resolver.delete(uri, null, null)
+            }
+        }
+        compose.waitUntil(5000) { fixture.playlists.value.any { it.name == playlist.name && it.tracks == playlist.tracks } }
+        compose.onNodeWithText(playlist.name).performScrollTo().performClick()
+        action(R.string.playlist_actions).performClick()
+        text(R.string.playlist_export).performScrollTo().performClick()
+        compose.onNodeWithText("M3U8").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("M3U").performScrollTo().assertIsDisplayed()
     }
 
     @Test fun playlistBulkAddDragDuplicateAndRemove() {
@@ -613,14 +714,14 @@ class MobileFlowTest {
                 durationMs = 244000, fileName = "$title.flac", year = if (i % 3 == 0) 0 else 2025 - i,
                 trackNumber = if (i % 2 == 0) 0 else i + 1)
         }
-        // Orbit samples exported by PlanetArtworkTest on the Pixel.
+        // Fallback samples exported by MusicArtworkTest on the Pixel.
         val assets = InstrumentationRegistry.getInstrumentation().context.assets
-        val orbit = List(2) { assets.open("orbit$it.png").use { stream -> stream.readBytes() } }
+        val fallbackCovers = List(2) { assets.open("orbit$it.png").use { stream -> stream.readBytes() } }
         fixture.covers = songs.associate { track ->
             val id = track.id.value.toInt()
             track.id to when (id) {
-                1 -> orbit[0]
-                4, 10 -> orbit[1]
+                1 -> fallbackCovers[0]
+                4, 10 -> fallbackCovers[1]
                 else -> sampleCover(id)
             }
         }
@@ -640,10 +741,11 @@ class MobileFlowTest {
             if (export) fixture.model.playback.send(PlaybackCommand.ToggleRepeat)
             fixture.playbackState.value = fixture.playbackState.value.copy(positionMs = 83000)
         }
-        fun capture(name: String) {
+        fun capture(name: String, dialog: Boolean = false) {
             if (!export) return
+            if (compose.mainClock.autoAdvance) compose.waitForIdle()
             Thread.sleep(750)
-            val image = compose.onRoot().captureToImage().asAndroidBitmap()
+            val image = (if (dialog) compose.onNode(isDialog()) else compose.onRoot()).captureToImage().asAndroidBitmap()
             val dir = InstrumentationRegistry.getInstrumentation().targetContext.filesDir
             java.io.File(dir, "$name.png").outputStream().use {
                 check(image.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it))
@@ -738,6 +840,27 @@ class MobileFlowTest {
             capture("collection")
             text(R.string.favorites).performScrollTo().performClick()
             capture("favorites")
+            back()
+            tab(R.string.tab_library).performClick()
+            text(R.string.tracks).performClick()
+            action(R.string.open_player).performClick()
+            val song = songs.first()
+            fixture.sampleLyrics = Lyrics(listOf(
+                "City lights in the rearview", "Windows down, the air is blue",
+                "Every turn along the coastline", "Takes me somewhere new",
+                "On the edge of summer", "We let the daylight go",
+                "One more mile together", "In the afterglow",
+                "All the houses on the hillside", "Light their windows one by one",
+                "The last train crosses over", "And the tide comes in",
+            ).mapIndexed { i, line -> LyricLine(60_000L + i * 4_000, line) })
+            action(R.string.track_actions, song.title).performScrollTo().performClick()
+            text(R.string.lyrics).performScrollTo().performClick()
+            awaitText("We let the daylight go")
+            capture("lyrics")
+            back()
+            action(R.string.track_actions, song.title).performScrollTo().performClick()
+            text(R.string.tags_edit).performScrollTo().performClick()
+            capture("tags", dialog = true)
         }
     }
 

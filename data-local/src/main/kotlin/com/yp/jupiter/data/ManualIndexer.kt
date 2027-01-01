@@ -24,7 +24,6 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
@@ -46,7 +45,7 @@ internal class ManualIndexer(
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
 ) : Indexer {
     private val dao = db.catalog()
-    private val writer = Mutex()
+    private val writer = db.catalogWriter
     private val status = MutableStateFlow<ScanState>(ScanState.Idle)
     private var active: Job? = null
     override val state = status.asStateFlow()

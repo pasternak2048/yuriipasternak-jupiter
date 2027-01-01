@@ -37,6 +37,8 @@ internal fun PlaylistMenu(model: MobileModel, id: Long, onDelete: () -> Unit) {
     var expanded by remember(id) { mutableStateOf(false) }
     var confirming by rememberSaveable(id) { mutableStateOf(false) }
     var copying by rememberSaveable(id) { mutableStateOf(false) }
+    var exporting by rememberSaveable(id) { mutableStateOf(false) }
+    if (exporting) ExportPlaylist(model, playlist) { exporting = false }
     var editing by rememberSaveable(id) { mutableStateOf(false) }
     ActionIcon(JupiterIcons.EllipsisVertical, stringResource(R.string.playlist_actions)) { expanded = true }
     if (expanded) ThemedDialog(playlist.name, { expanded = false }, sheet = true,
@@ -49,6 +51,10 @@ internal fun PlaylistMenu(model: MobileModel, id: Long, onDelete: () -> Unit) {
             DialogAction(stringResource(R.string.duplicate_playlist), icon = JupiterIcons.Copy) {
                 expanded = false
                 copying = true
+            }
+            DialogAction(stringResource(R.string.playlist_export), icon = JupiterIcons.FileOutput) {
+                expanded = false
+                exporting = true
             }
             GroupDivider()
             DialogAction(stringResource(R.string.delete_playlist), icon = JupiterIcons.Trash, destructive = true) {
@@ -81,7 +87,7 @@ internal fun PlaylistNameDialog(
     model: MobileModel, playlists: List<Playlist>, existing: Playlist? = null,
     initial: List<com.yp.jupiter.core.TrackId> = emptyList(), copyName: String? = null,
     folderName: String? = null, options: (@Composable () -> Unit)? = null,
-    onCreated: (() -> Unit)? = null, onDismiss: () -> Unit,
+    onCreated: (() -> Unit)? = null, titleRes: Int? = null, onDismiss: () -> Unit,
 ) {
     val suggestion = copyName?.let { stringResource(R.string.copy_name, it) }
     var name by rememberSaveable(existing?.id?.value) { mutableStateOf(existing?.name ?: folderName ?: suggestion.orEmpty()) }
@@ -95,12 +101,12 @@ internal fun PlaylistNameDialog(
         } else model.renamePlaylist(existing.id, name.trim())
         (onCreated ?: onDismiss)()
     }
-    val title = when {
+    val title = titleRes ?: when {
         copyName != null -> R.string.duplicate_playlist
         existing != null -> R.string.rename_playlist
         else -> R.string.new_playlist
     }
-    ThemedDialog(stringResource(title), onDismiss, actions = {
+    ThemedDialog(stringResource(title), onDismiss, editor = titleRes == R.string.playlist_import, actions = {
         CancelButton(onDismiss)
         Button(enabled = canSave, onClick = ::save) {
             Text(stringResource(if (existing == null) R.string.create else R.string.rename))
@@ -117,7 +123,7 @@ internal fun PlaylistNameDialog(
                 isError = name.isNotEmpty() && !valid,
             )
             if (options != null) {
-                Spacer(Modifier.height(12.dp))
+                Spacer(Modifier.height(JupiterSpacing.card))
                 options()
             }
         }
@@ -129,12 +135,13 @@ internal fun CancelButton(onDismiss: () -> Unit) {
     TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
 }
 
-private enum class Prompt { Actions, Add, Info, Sleep }
+private enum class Prompt { Actions, Add, Info, Sleep, Edit }
 
 @Composable
 internal fun TrackActions(
     model: MobileModel, track: Track, onRemove: (() -> Unit)? = null,
-    browse: ((Track, Category) -> Unit)? = null, openSound: (() -> Unit)? = null, onDismiss: () -> Unit,
+    browse: ((Track, Category) -> Unit)? = null, openSound: (() -> Unit)? = null,
+    openLyrics: (() -> Unit)? = null, onDismiss: () -> Unit,
 ) {
     var prompt by rememberSaveable(track.id.value) { mutableStateOf(Prompt.Actions) }
     val favorites by model.favorites.collectAsStateWithLifecycle()
@@ -153,6 +160,10 @@ internal fun TrackActions(
                     icon = JupiterIcons.SkipForward) { enqueue(next = true) }
                 DialogAction(stringResource(R.string.append), enabled = track.available,
                     icon = JupiterIcons.ListIcon) { enqueue(next = false) }
+                if (openLyrics != null) DialogAction(stringResource(R.string.lyrics), icon = JupiterIcons.Music) {
+                    onDismiss()
+                    openLyrics()
+                }
                 if (openSound != null) DialogAction(stringResource(R.string.sound), icon = JupiterIcons.SlidersHorizontal) {
                     onDismiss()
                     openSound()
@@ -177,6 +188,7 @@ internal fun TrackActions(
                     }
                 }
                 DialogAction(stringResource(R.string.track_info), icon = JupiterIcons.Info) { prompt = Prompt.Info }
+                DialogAction(stringResource(R.string.tags_edit), icon = JupiterIcons.Rename) { prompt = Prompt.Edit }
                 if (onRemove != null) {
                     GroupDivider()
                     DialogAction(stringResource(R.string.remove_from_playlist), icon = JupiterIcons.X, destructive = true) {
@@ -188,6 +200,7 @@ internal fun TrackActions(
         }
         Prompt.Add -> PlaylistPicker(model, listOf(track), onDismiss, onDismiss)
         Prompt.Info -> TrackInfo(model, track, onDismiss)
+        Prompt.Edit -> TagEditor(model, track, onDismiss)
     }
 }
 
@@ -208,6 +221,7 @@ internal fun DialogAction(
     icon: ImageVector? = null,
     destructive: Boolean = false,
     scrollLabel: Boolean = false,
+    detail: String? = null,
     onClick: () -> Unit,
 ) {
     Row(
@@ -222,9 +236,12 @@ internal fun DialogAction(
             Icon(icon, null, Modifier.size(22.dp),
                 tint = if (destructive) colors.error else if (checked) colors.primary else colors.onSurfaceVariant.copy(alpha = if (enabled) 1f else .5f))
         }
-        Text(label, Modifier.weight(1f).then(if (scrollLabel) Modifier.slowMarquee() else Modifier),
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(label, if (scrollLabel) Modifier.slowMarquee() else Modifier,
             maxLines = if (scrollLabel) 1 else Int.MAX_VALUE, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
             style = MaterialTheme.typography.bodyLarge, color = if (destructive) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface.copy(alpha = if (enabled) 1f else 0.6f))
+            if (detail != null) Caption(detail)
+        }
         if (checked && icon == null) Icon(JupiterIcons.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
     }
 }

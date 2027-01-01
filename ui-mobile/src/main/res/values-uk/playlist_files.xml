@@ -1,0 +1,12 @@
+<resources>
+    <string name="playlist_import">Імпорт плейлиста</string>
+    <string name="playlist_export">Експорт плейлиста</string>
+    <string name="playlist_matches">Знайдено %1$d · Пропущено %2$d</string>
+    <string name="playlist_skip_hint">Додаються лише знайдені в бібліотеці треки без повторів.</string>
+    <string name="playlist_file_error">Перевірте доступ до файлу та формат M3U або M3U8 (UTF-8).</string>
+    <string name="playlist_exported">Плейлист експортовано</string>
+    <string name="playlist_no_matches">Збігів немає. Перескануйте папки з музикою та повторіть імпорт.</string>
+    <string name="playlist_order_hint">Треки збережуть порядок із файлу.</string>
+    <string name="playlist_utf8">Рекомендовано для назв різними мовами</string>
+    <string name="playlist_legacy">Для програвачів, що вимагають .m3u</string>
+</resources>

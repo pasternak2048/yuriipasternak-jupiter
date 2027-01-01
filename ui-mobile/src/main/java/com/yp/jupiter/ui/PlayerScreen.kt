@@ -178,7 +178,7 @@ internal fun MiniPlayer(model: MobileModel, expanded: Boolean, onOpen: () -> Uni
 }
 
 @Composable
-internal fun PlayerScreen(model: MobileModel, onBack: () -> Unit, browse: (Track, Category) -> Unit, openSound: () -> Unit) {
+internal fun PlayerScreen(model: MobileModel, onBack: () -> Unit, browse: (Track, Category) -> Unit, openSound: () -> Unit, openLyrics: () -> Unit = {}) {
     val playback = model.playback.state.collectAsStateWithLifecycle()
     // Position ticks only invalidate the seek control, not artwork, gestures or transport.
     val state by remember(playback) {
@@ -232,7 +232,7 @@ internal fun PlayerScreen(model: MobileModel, onBack: () -> Unit, browse: (Track
                             .verticalScroll(rememberScrollState()),
                     ) {
                         if (!showSpectrum) Spacer(Modifier.weight(.18f))
-                        TrackDetails(model, track, browse, openSound)
+                        TrackDetails(model, track, browse, openSound, openLyrics)
                         if (showSpectrum) {
                             PlayerVisualization(model.playback, state, if (compact) 36.dp else 64.dp, palette)
                         } else {
@@ -257,7 +257,7 @@ internal fun PlayerScreen(model: MobileModel, onBack: () -> Unit, browse: (Track
                     Spacer(Modifier.weight(if (showSpectrum) .48f else .26f))
                     PlayerCover(model, track, edge, onBack, onPalette) { scroll.value == 0 }
                     Spacer(Modifier.height(detailGap))
-                    TrackDetails(model, track, browse, openSound)
+                    TrackDetails(model, track, browse, openSound, openLyrics)
                     Spacer(Modifier.weight(if (showSpectrum) 1f else .52f))
                     if (showSpectrum) PlayerVisualization(model.playback, state, visualHeight, palette)
                     SeekControl(playback, state, model.playback::send)
@@ -283,7 +283,7 @@ private fun PlayerCover(
 }
 
 @Composable
-private fun TrackDetails(model: MobileModel, track: Track, browse: (Track, Category) -> Unit, openSound: () -> Unit) {
+private fun TrackDetails(model: MobileModel, track: Track, browse: (Track, Category) -> Unit, openSound: () -> Unit, openLyrics: () -> Unit = {}) {
     val favorites by model.favorites.collectAsStateWithLifecycle()
     // Reserve the same metadata height as before scrolling titles.
     val typography = MaterialTheme.typography
@@ -309,7 +309,7 @@ private fun TrackDetails(model: MobileModel, track: Track, browse: (Track, Categ
             }
         }
         var actions by rememberSaveable(track.id.value) { mutableStateOf(false) }
-        if (actions) TrackActions(model, track, browse = browse, openSound = openSound) { actions = false }
+        if (actions) TrackActions(model, track, browse = browse, openSound = openSound, openLyrics = openLyrics) { actions = false }
         val liked = track.id in favorites
         ActionIcon(if (liked) JupiterIcons.HeartFilled else JupiterIcons.Heart, stringResource(R.string.favorite), active = liked) {
             model.favorite(track.id)

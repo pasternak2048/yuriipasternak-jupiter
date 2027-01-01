@@ -1,0 +1,12 @@
+<resources>
+    <string name="playlist_import">Import playlist</string>
+    <string name="playlist_export">Export playlist</string>
+    <string name="playlist_matches">Matched %1$d · Skipped %2$d</string>
+    <string name="playlist_skip_hint">Only unique local tracks matched in your library are added.</string>
+    <string name="playlist_file_error">Check file access and use an M3U or M3U8 playlist in UTF-8.</string>
+    <string name="playlist_exported">Playlist exported</string>
+    <string name="playlist_no_matches">No matches. Rescan your music folders and try importing again.</string>
+    <string name="playlist_order_hint">Tracks will keep their order from the file.</string>
+    <string name="playlist_utf8">Recommended for multilingual track names</string>
+    <string name="playlist_legacy">For players that require the .m3u extension</string>
+</resources>
