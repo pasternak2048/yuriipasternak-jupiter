@@ -1,5 +1,27 @@
 # Audio engine decision and validation plan
 
+## Hardware offload investigation — Pixel 9a, API 37, KOSS Porta Pro Wireless
+
+**Closed. PCM remains the only production mode.** Offload reduced CPU time without demonstrating battery savings. PCM preserves Jupiter’s gapless trimming, crossfade, EQ, ReplayGain and visualization.
+
+Media3 1.11.1 advertised stereo gapless offload for MP3 and AAC-LC at 44.1 and 48 kHz and Opus at 48 kHz. FLAC and Vorbis were unsupported. Muted pairs of 640 ms mono fixtures at 48 kHz showed:
+
+- PCM completed every pair. Stock Media3 offloaded MP3 and AAC, confirmed via `AudioTrack.isOffloadedPlayback`. FLAC and Ogg Opus used PCM.
+- Jupiter’s renderer with offload requested stalled around 110 ms on the first MP3 and AAC items. Restricting the EngineTrim lookahead guard to non-null codecs in a disposable build let both pairs finish. Other bypass paths can also have a null codec. Production retains the original guard.
+
+### Two-hour Bluetooth comparison
+
+An isolated release harness restarted the same 30-track local MP3 queue for four 30-minute blocks in PCM → offload → offload → PCM order. The Pixel was locked and unplugged with fixed volume and KOSS A2DP. Both modes used one deck without effects or crossfade.
+
+| Mode (60 min total) | Process CPU (% of one core) | Whole-phone charge used |
+| --- | ---: | ---: |
+| PCM | 9.35% | 85 mAh |
+| Experimental offload | ~2.58% | ~87.5 mAh |
+
+CPU fell about 72%. The first offload block lacked a final sample, so its charge estimate uses the next block’s start. The small charge difference cannot establish a battery advantage for either mode.
+
+No stalls or underruns were logged during sampled playback. After six transitions, offload reported a position about 25 seconds behind PCM at comparable elapsed time. Clock drift and audible gaps were not distinguished. Offload gaplessness remains unverified. Experimental code was removed.
+
 ## v0.4.1 background playback
 
 For long tracks, Jupiter resolves the next source early and prepares the second decoder 15 seconds before the earliest possible crossfade. Pause, seek and queue changes trigger a fresh timing check. The gain ramp and five-second playback checkpoints remain unchanged.
