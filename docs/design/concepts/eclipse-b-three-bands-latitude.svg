@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="-50 -50 100 100">
+  <title>Jupiter — Eye — Eclipse B — Latitude</title>
+  <desc>A small play control sits inside the Great Red Spot. Ganymede sits opposite Europa, Io and Callisto.</desc>
+  <defs>
+    <mask id="belts" maskUnits="userSpaceOnUse" x="-32" y="-32" width="64" height="64">
+      <circle r="31" fill="white"/>
+      <g transform="rotate(-16)">
+      <path fill="black" d="M-23.042 -20.738 A23.51 5.289 0 1 0 23.042 -20.738 L27.65 -24.886 L30.848 -20.791 L25.707 -17.326 A26 5.849 0 1 1 -25.707 -17.326 L-30.848 -20.791 L-27.65 -24.886Z"/>
+      <path fill="black" d="M-30.983 -1.022 A30.984 6.97 0 1 0 30.983 -1.022 L37.18 -1.226 L36.839 5.171 L30.699 4.309 A30.714 6.909 0 0 1 -30.699 4.309 L-36.839 5.171 L-37.18 -1.226Z"/>
+      <path fill="black" d="M-27.319 14.651 A27.517 6.19 0 0 0 27.319 14.651 L32.783 17.581 L29.071 23.21 L24.226 19.342 A24.613 5.537 0 0 1 -24.226 19.342 L-29.071 23.21 L-32.783 17.581Z"/>
+      <g transform="translate(7 8) scale(0.84)">
+      <ellipse rx="17.686" ry="14.348" fill="white"/>
+      <ellipse rx="13.4" ry="10.3" fill="black"/>
+      <g transform="rotate(16)">
+      <g transform="translate(-0.5 0) scale(0.49)">
+      <path fill="white" d="M-7.6 -8.9 Q-7.6 -13.4 -3.7 -11.1 L11.7 -2.2 Q15.6 0 11.7 2.2 L-3.7 11.1 Q-7.6 13.4 -7.6 8.9Z"/>
+      </g>
+      </g>
+      </g>
+      </g>
+      </mask>
+  </defs>
+  <circle id="background" r="50" fill="#0b0c0e"/>
+  <g id="orbit" fill="#ffffff">
+    <circle r="31" mask="url(#belts)"/>
+    <circle transform="rotate(-37)" cx="39.5" r="4.45"/>
+    <circle transform="rotate(159)" cx="39.5" r="2.6255"/>
+    <circle transform="rotate(145)" cx="39.5" r="3.0705"/>
+    <circle transform="rotate(129)" cx="39.5" r="4.094"/>
+  </g>
+</svg>
