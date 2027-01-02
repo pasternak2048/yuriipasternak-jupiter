@@ -10,10 +10,18 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.viewModelScope
 import androidx.test.platform.app.InstrumentationRegistry
 import com.yp.jupiter.core.*
-import kotlinx.coroutines.cancel
+import com.yp.jupiter.ui.designsystem.theme.JupiterTheme
+import com.yp.jupiter.ui.feature.about.HiddenSky
+import com.yp.jupiter.ui.feature.collection.CollectionScreen
+import com.yp.jupiter.ui.feature.collection.PlaylistNameDialog
+import com.yp.jupiter.ui.feature.collection.SmartMix
+import com.yp.jupiter.ui.feature.player.PlayerScreen
+import com.yp.jupiter.ui.feature.search.SearchHistory
+import com.yp.jupiter.ui.feature.track.TrackInfo
+import com.yp.jupiter.ui.navigation.JupiterRoot
+import com.yp.jupiter.ui.shared.timeLabel
 import org.junit.After
 import org.junit.Assert.*
 import org.junit.Rule
@@ -26,7 +34,7 @@ class MobileFlowTest {
     private val second = first.copy(id = TrackId(2), title = "Вітер", artist = "Atlas", addedAtMs = 1)
     private val music = listOf(first, second)
 
-    @After fun clearFixture() { fixture.model.viewModelScope.cancel() }
+    @After fun clearFixture() { fixture.clear() }
 
     // ActivityScenario waits for Android idle, which can block while a gesture awaits a Compose frame.
     private fun label(@StringRes id: Int, vararg args: Any) =
@@ -105,7 +113,7 @@ class MobileFlowTest {
         val activity = compose.activity
         val file = java.io.File.createTempFile("backup", ".json", activity.cacheDir)
         val uri = android.net.Uri.fromFile(file)
-        val backups = fixture.model.backups
+        val backups = fixture.model.preferences.backups
         try {
             compose.runOnIdle { backups.exportBackup(activity, uri) }
             awaitText(label(R.string.backup_saved))
@@ -220,9 +228,11 @@ class MobileFlowTest {
     @Test fun ukrainianSmartCardsKeepOneLine() {
         val config = android.content.res.Configuration(compose.activity.resources.configuration)
         config.setLocale(java.util.Locale.forLanguageTag("uk"))
-        val localized = compose.activity.createConfigurationContext(config)
+        val activity = compose.activity
+        val localized = activity.createConfigurationContext(config)
         compose.setContent {
             androidx.compose.runtime.CompositionLocalProvider(
+                androidx.activity.compose.LocalActivityResultRegistryOwner provides activity,
                 androidx.compose.ui.platform.LocalContext provides localized,
                 androidx.compose.ui.platform.LocalConfiguration provides config,
             ) {
@@ -299,7 +309,7 @@ class MobileFlowTest {
         text(R.string.queue_undo).performScrollTo().performClick()
         action(R.string.remove_folder, "Music").performScrollTo().assertIsEnabled()
         compose.runOnIdle {
-            assertEquals(null, fixture.model.pendingRemoval.value)
+            assertEquals(null, fixture.model.scan.pendingRemoval.value)
             assertEquals(1, fixture.folders.value.size)
         }
     }
@@ -532,7 +542,7 @@ class MobileFlowTest {
         tab(R.string.tab_collection).performClick()
         action(R.string.playlist_import).assertIsDisplayed()
         val resolver = compose.activity.contentResolver
-        val files = fixture.model.playlistFiles
+        val files = fixture.model.collection.playlistFiles
         val playlist = Playlist(PlaylistId(12), "Тест", listOf(second.id, first.id))
         for (ext in listOf("m3u", "m3u8")) {
             val uri = requireNotNull(resolver.insert(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI,
@@ -643,7 +653,7 @@ class MobileFlowTest {
             }
             fixture.model.play(songs)
         }
-        compose.waitUntil(6000) { fixture.model.shelves.value.recent.isNotEmpty() }
+        compose.waitUntil(6000) { fixture.model.home.shelves.value.recent.isNotEmpty() }
         val feed = compose.onNode(hasScrollToIndexAction() and
             !hasAnyAncestor(hasScrollToIndexAction()))
         feed.performScrollToIndex(0)
@@ -833,7 +843,7 @@ class MobileFlowTest {
             text(R.string.artists).performClick()
             capture("artists")
             tab(R.string.tab_search).performClick()
-            compose.runOnIdle { fixture.model.query.value = "Vela" }
+            compose.runOnIdle { fixture.model.search.setQuery("Vela") }
             awaitText(label(R.string.artists))
             capture("search")
             tab(R.string.tab_collection).performClick()
@@ -1444,7 +1454,10 @@ class MobileFlowTest {
         compose.onNode(hasSetTextAction()).performTextReplacement("#5293CC")
         text(R.string.apply).assertIsDisplayed().performClick()
         compose.runOnIdle { assertEquals(0xFF5293CC.toInt(), fixture.settings.value.accent) }
-        text(R.string.reset_appearance).performScrollTo().assertIsDisplayed().assertIsEnabled().performClick()
+        // The platform IME can still be resizing the activity after the color dialog closes.
+        val reset = text(R.string.reset_appearance)
+        compose.waitUntil(3000) { reset.performScrollTo().isDisplayed() }
+        reset.assertIsEnabled().performClick()
         compose.runOnIdle { assertEquals(initial, fixture.settings.value) }
         control(R.string.dark).performScrollTo().assertIsSelected()
     }

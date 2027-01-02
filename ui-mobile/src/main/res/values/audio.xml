@@ -5,7 +5,7 @@
     <string name="audio_channels">Channels</string>
     <string name="audio_kbps">%1$d kbps</string>
     <string name="audio_hz">%1$d Hz</string>
-    <string name="audio_bits">%1$d bit</string>
+    <string name="audio_bits">%1$d-bit</string>
     <string name="audio_mono">Mono</string>
     <string name="audio_stereo">Stereo</string>
 </resources>

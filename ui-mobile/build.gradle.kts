@@ -32,6 +32,8 @@ dependencies {
     // Compose 1.12 requests Espresso 3.5, which calls a removed API on Android 17.
     androidTestImplementation(libs.espresso)
     debugImplementation(libs.compose.manifest)
+    debugImplementation(libs.compose.preview)
+    debugImplementation(libs.compose.tooling)
     testImplementation(libs.junit)
     testImplementation(libs.coroutines.test)
     androidTestImplementation(libs.android.test)

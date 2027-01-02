@@ -2,6 +2,7 @@ package com.yp.jupiter.ui
 
 import com.yp.jupiter.core.*
 import com.yp.jupiter.core.Collections
+import com.yp.jupiter.ui.feature.collection.validName
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
 
@@ -86,7 +87,13 @@ internal class MobileFixture : Catalog, Collections, Preferences, Indexer {
         }
         override suspend fun restore(preview: BackupPreview) { restores++ }
     }
-    val model = MobileModel(this, this, this, playback, statistics, this, backups, statistics.map { rows ->
+    private val owner = object : androidx.lifecycle.ViewModelStoreOwner {
+        override val viewModelStore = androidx.lifecycle.ViewModelStore()
+    }
+    fun clear() = owner.viewModelStore.clear()
+
+    val model = createModel()
+    fun createModel(store: androidx.lifecycle.ViewModelStoreOwner = owner) = MobileModel(store, this, this, this, playback, statistics, this, backups, statistics.map { rows ->
         rows.map { ListeningBucket(it.track, it.lastStartMs, it.starts, it.qualifiedPlays, it.listenedMs) }
     })
 

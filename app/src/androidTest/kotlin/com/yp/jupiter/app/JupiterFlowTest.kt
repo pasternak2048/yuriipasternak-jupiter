@@ -139,6 +139,31 @@ class JupiterFlowTest {
         }
     }
 
+    @Test fun largeWidgetKeepsControlsAtMinimumHeight() {
+        compose.runOnUiThread {
+            val app = compose.activity
+            val config = android.content.res.Configuration(app.resources.configuration).apply { fontScale = 1.5f }
+            val context = app.createConfigurationContext(config)
+            val root = android.view.LayoutInflater.from(context).inflate(R.layout.widget_large, null)
+            val density = context.resources.displayMetrics.density
+            fun exact(dp: Int) = android.view.View.MeasureSpec.makeMeasureSpec(
+                (dp * density).toInt(), android.view.View.MeasureSpec.EXACTLY)
+            for (view in listOf(R.id.widget_controls, R.id.widget_timeline, R.id.widget_progress, R.id.widget_favorite)) {
+                root.findViewById<android.view.View>(view).visibility = android.view.View.VISIBLE
+            }
+            root.findViewById<android.widget.TextView>(R.id.widget_artist).text = "A long artist name"
+            root.findViewById<android.widget.TextView>(R.id.widget_elapsed).text = "1:00:00"
+            root.measure(exact(280), exact(128))
+            root.layout(0, 0, root.measuredWidth, root.measuredHeight)
+            val button = root.findViewById<android.view.View>(R.id.widget_toggle)
+            val bounds = android.graphics.Rect()
+            button.getDrawingRect(bounds)
+            (root as android.view.ViewGroup).offsetDescendantRectToMyCoords(button, bounds)
+            assertTrue("Playback controls clipped: $bounds in ${root.height}",
+                bounds.bottom <= root.height && bounds.height() >= (48 * density).toInt())
+        }
+    }
+
     @Test fun audioQualityAndWidgetControls() {
         val app = compose.activity
         assumeTrue(app.packageName == "com.yp.jupiter.instrumented")
@@ -430,7 +455,9 @@ class JupiterFlowTest {
                     verifyScreenOffTimers(foreground)
                     return@runBlocking
                 }
-                withTimeout(8_000) {
+                // With no foreground client or widget, each of the two progress
+                // assertions may wait a full checkpoint interval.
+                withTimeout(2 * com.yp.jupiter.core.CHECKPOINT_INTERVAL_MS + 4_000L) {
                     val initial = client.state.value.positionMs
                     client.state.first { it.playing && it.positionMs >= initial + 500 }
                     instrumentation.runOnMainSync { controller.pause() }

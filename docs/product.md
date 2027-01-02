@@ -24,7 +24,7 @@ Keep navigation state across tab changes. Support portrait and landscape, drag r
 
 Favorite folders are shortcuts at the top of Library → Folders. Folder playlists snapshot direct tracks by default, with optional recursive inclusion. Now playing offers track actions, artist and album navigation, repeat-one and a sleep timer with timed and end-of-track modes.
 
-Save the current queue as a playlist in playback order, keeping the first occurrence of each track. The queue header estimates remaining time for one pass.
+Save the current queue as a playlist in playback order, keeping the first occurrence of each track. Open the queue around the current track and keep its header free of duration estimates.
 
 Local playback offers optional ReplayGain (Track or Album with Track fallback) and five-band EQ. Both default off and persist per edition. Untagged tracks receive no ReplayGain adjustment. Cast receiver audio is unchanged.
 

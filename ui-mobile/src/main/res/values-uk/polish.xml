@@ -1,5 +1,4 @@
 <resources>
-    <string name="remaining_queue">Залишилось %1$s</string>
     <string name="save_queue">Зберегти чергу як плейлист</string>
     <string name="queued_message">Додано до черги</string>
     <string name="next_message">Наступний у черзі</string>

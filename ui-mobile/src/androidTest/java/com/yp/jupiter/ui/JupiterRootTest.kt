@@ -13,8 +13,9 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
-import androidx.lifecycle.viewModelScope
-import kotlinx.coroutines.cancel
+import com.yp.jupiter.ui.designsystem.theme.JupiterTheme
+import com.yp.jupiter.ui.feature.scan.ManualScan
+import com.yp.jupiter.ui.navigation.JupiterRoot
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -24,7 +25,7 @@ class JupiterRootTest {
     @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
     private val fixture = MobileFixture()
 
-    @After fun clearFixture() { fixture.model.viewModelScope.cancel() }
+    @After fun clearFixture() { fixture.clear() }
 
     private fun label(@StringRes id: Int) = compose.activity.getString(id)
     private fun tab(@StringRes id: Int) = compose.onNode(hasText(label(id)) and isSelectable())
@@ -54,7 +55,7 @@ class JupiterRootTest {
         tab(R.string.tab_search).performClick()
         compose.onNodeWithContentDescription(label(R.string.settings)).performClick()
         heading(R.string.settings).assertIsDisplayed()
-        compose.onNodeWithText(label(R.string.scan_library)).performScrollTo().performClick()
+        compose.onNodeWithText(label(R.string.music_library)).performScrollTo().performClick()
         heading(R.string.scan).assertIsDisplayed()
         compose.onNodeWithContentDescription(label(R.string.back)).performClick()
         heading(R.string.settings).assertIsDisplayed()

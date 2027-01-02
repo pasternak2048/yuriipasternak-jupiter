@@ -12,16 +12,19 @@ import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.viewModelScope
 import androidx.test.core.app.ActivityScenario
 import androidx.test.filters.SdkSuppress
 import androidx.test.platform.app.InstrumentationRegistry
 import com.yp.jupiter.core.Track
 import com.yp.jupiter.core.TrackId
+import com.yp.jupiter.ui.designsystem.theme.JupiterTheme
+import com.yp.jupiter.ui.feature.library.FolderTools
+import com.yp.jupiter.ui.feature.library.LibraryTracks
+import com.yp.jupiter.ui.feature.player.PlayerScreen
 import java.io.ByteArrayOutputStream
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
@@ -132,7 +135,7 @@ class LibraryPerformanceTest {
                 scenario.onActivity { it.window.removeOnFrameMetricsAvailableListener(listener) }
             }
         } finally {
-            fixture.model.viewModelScope.cancel()
+            fixture.clear()
             thread.quitSafely()
             thread.join(3000)
         }

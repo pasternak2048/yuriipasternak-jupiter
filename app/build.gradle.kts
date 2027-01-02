@@ -8,11 +8,13 @@ plugins {
 android {
     namespace = "com.yp.jupiter.app"
     compileSdk = 37
+    // Language switching must work offline, including installs generated from a bundle.
+    bundle.language.enableSplit = false
     defaultConfig {
         applicationId = "com.yp.jupiter"
         targetSdk = 37
-        versionCode = providers.environmentVariable("VERSION_CODE").orNull?.toInt() ?: 35
-        versionName = providers.environmentVariable("VERSION_NAME").orNull ?: "0.5.0"
+        versionCode = providers.environmentVariable("VERSION_CODE").orNull?.toInt() ?: 36
+        versionName = providers.environmentVariable("VERSION_NAME").orNull ?: "0.5.1"
         minSdk = 29
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

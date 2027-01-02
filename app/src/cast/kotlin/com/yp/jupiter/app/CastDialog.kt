@@ -29,9 +29,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.yp.jupiter.ui.JupiterPopup
-import com.yp.jupiter.ui.slowMarquee
-import com.yp.jupiter.ui.PopupBody
+import com.yp.jupiter.ui.designsystem.components.JupiterPopup
+import com.yp.jupiter.ui.designsystem.components.slowMarquee
+import com.yp.jupiter.ui.designsystem.components.PopupBody
 import androidx.mediarouter.media.MediaRouteSelector
 import androidx.mediarouter.media.MediaRouter
 import com.google.android.gms.cast.CastMediaControlIntent

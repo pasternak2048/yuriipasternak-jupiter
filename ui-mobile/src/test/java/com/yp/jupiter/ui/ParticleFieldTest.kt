@@ -2,6 +2,8 @@ package com.yp.jupiter.ui
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import com.yp.jupiter.ui.feature.player.ParticleField
+import com.yp.jupiter.ui.shared.CoverPalette
 import org.junit.Assert.*
 import org.junit.Test
 

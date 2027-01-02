@@ -2,6 +2,10 @@ package com.yp.jupiter.ui
 
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import com.yp.jupiter.ui.feature.about.GravityScene
+import com.yp.jupiter.ui.feature.about.HiddenSky
+import com.yp.jupiter.ui.feature.about.PlanetTaps
+import com.yp.jupiter.ui.feature.about.project
 import org.junit.Assert.*
 import org.junit.Test
 

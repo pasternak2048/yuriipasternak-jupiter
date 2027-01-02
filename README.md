@@ -118,7 +118,7 @@ Open **Collection** for four playlists that update as you scan and listen.
 
 ### From a queue to a playlist
 
-Use **⋮** beside a track to play it next or add it to the end. Open **Queue** to see the current song and remaining time. Drag the handles to reorder, or swipe a row to remove it and use **Undo** to bring it back.
+Use **⋮** beside a track to play it next or add it to the end. Open **Queue** to jump to the current song and see what plays next. Drag the handles to reorder, or swipe a row to remove it and use **Undo** to bring it back.
 
 Choose **Queue → ⋮ → Save queue as playlist** to keep the mix. A queue can contain repeated tracks. A saved playlist keeps the first occurrence of each track in playback order.
 
@@ -261,7 +261,13 @@ Jupiter uses Kotlin, Jetpack Compose, Media3, Room, Hilt, coroutines and Flow. T
 | [`:core`](core) | Shared contracts, queue policy and domain models |
 | [`:data-local`](data-local) | MediaStore and selected-folder indexing, Room persistence |
 | [`:playback`](playback) | Media3 service, audio processing, transitions and optional Cast sender |
-| [`:ui-mobile`](ui-mobile) | Compose screens, adaptive layouts and localized resources |
+| [`:ui-mobile`](ui-mobile) | Shared Compose design system, adaptive screens and feature ViewModels |
+
+### Mobile UI
+
+The [mobile UI packages](docs/architecture.md#mobile-ui-packages) share typography, spacing, motion and controls across portrait and landscape. Seven feature ViewModels share a single library snapshot and artwork cache. Search restores the query and rebuilds matches from the current catalog. Playback stays in the media service.
+
+Open [ComponentPreviews.kt](ui-mobile/src/debug/java/com/yp/jupiter/ui/designsystem/ComponentPreviews.kt) in Android Studio with the debug variant selected to preview dark, large-text Ukrainian and wide layouts.
 
 ### Build locally
 

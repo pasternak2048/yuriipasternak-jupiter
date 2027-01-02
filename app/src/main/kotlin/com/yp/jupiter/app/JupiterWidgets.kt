@@ -13,7 +13,7 @@ import android.os.Build
 import android.os.PowerManager
 import com.yp.jupiter.core.TrackId
 import com.yp.jupiter.core.Collections
-import com.yp.jupiter.ui.widgetTint
+import com.yp.jupiter.ui.shared.widgetTint
 import android.util.SizeF
 import android.widget.RemoteViews
 import com.yp.jupiter.core.Catalog
@@ -21,7 +21,6 @@ import com.yp.jupiter.core.Playback
 import com.yp.jupiter.core.PlaybackCommand
 import com.yp.jupiter.core.PlaybackStore
 import com.yp.jupiter.core.Track
-import com.yp.jupiter.ui.withJupiterLanguage
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton

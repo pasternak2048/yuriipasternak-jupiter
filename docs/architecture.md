@@ -29,6 +29,25 @@ Each arrow means a compile-time dependency within Jupiter. The three libraries i
 
 A single module would simplify the first build but permit UI and renderer dependencies to spread. The five approved boundaries protect two concrete change points, rendering and presentation. Keep features in packages until build cost or reuse warrants a split. [Android modularization patterns](https://developer.android.com/topic/modularization/patterns) inform the dependency direction.
 
+### Mobile UI packages
+
+Within `:ui-mobile`, keep reusable visuals independent of screen state. The activity builds a lightweight `MobileModel` that wires the existing core ports to seven independently retained ViewModels. The activity’s ViewModelStore owns their lifetimes. Navigation between tabs does not restart work.
+
+- Library owns the catalog projection, shared artwork cache and feedback channel. Statistics shares one replayed statistics stream with Home and provides play counts and history.
+- Search saves only its query through SavedStateHandle. Rebuild results from the current catalog. Home derives shelves from the same catalog, statistics and distinct current track IDs. Heavy projections run off the main thread and keep the five-second subscription grace period.
+- Collection routes playlist changes through existing core operations and owns file exchange. Scan retains folder-removal undo and serializes changes to source grants. Settings shares one writer lock with backup restore.
+- Playback remains service-owned. Recreating screens must never issue a scan or start playback.
+
+| Package | Responsibility |
+|---|---|
+| `designsystem.theme`, `designsystem.icons` | Color, typography, shape, spacing and motion definitions, adaptive layout flag and Lucide vectors. |
+| `designsystem.components` | Controls, text, fields, headers, dialogs and feedback. Accept values, slots and callbacks. Keep feature logic and view models out. |
+| `shared` | Reusable music UI such as artwork, track rows, mini-player, gestures and reordering. |
+| `feature.*` | Screen-specific state and interactions. Cross-feature track menus and track lists live in `feature.track` because they coordinate playlists, editing and playback. |
+| `navigation` | Entry points, destinations, back handling, layout frame, rail and bottom navigation. |
+
+Use debug-only component previews for visual checks. Run `ComponentTest` for control semantics, touch targets and font scaling, and `MobileFlowTest` for screen behavior in both orientations. Keep launcher widgets in `:app` because Android hosts their RemoteViews.
+
 ## Technology choices
 
 | Choice | Why use it here | Cost and alternative |

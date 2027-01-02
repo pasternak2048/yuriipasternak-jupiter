@@ -1,11 +1,16 @@
 package com.yp.jupiter.ui
 
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.VectorPath
 import androidx.compose.ui.unit.dp
+import com.yp.jupiter.ui.designsystem.icons.JupiterIcons
+import com.yp.jupiter.ui.designsystem.theme.DefaultAccent
+import com.yp.jupiter.ui.designsystem.theme.accentBorder
+import com.yp.jupiter.ui.designsystem.theme.jupiterColors
+import com.yp.jupiter.ui.feature.settings.accentSwatches
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull

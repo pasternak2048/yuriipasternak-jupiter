@@ -8,8 +8,8 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.*
-import com.yp.jupiter.ui.ThemedDialog
-import com.yp.jupiter.ui.PopupBody
+import com.yp.jupiter.ui.designsystem.components.ThemedDialog
+import com.yp.jupiter.ui.designsystem.components.PopupBody
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
