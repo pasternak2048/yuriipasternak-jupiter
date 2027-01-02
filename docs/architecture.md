@@ -31,7 +31,7 @@ A single module would simplify the first build but permit UI and renderer depend
 
 ### Mobile UI packages
 
-Within `:ui-mobile`, keep reusable visuals independent of screen state. The activity builds a lightweight `MobileModel` that wires the existing core ports to seven independently retained ViewModels. The activity’s ViewModelStore owns their lifetimes. Navigation between tabs does not restart work.
+Within `:ui-mobile`, keep reusable visuals independent of screen state. The activity builds a lightweight `MobileModel` that wires the existing core ports to eight independently retained ViewModels. The activity’s ViewModelStore owns their lifetimes. Navigation between tabs does not restart work. Challenges observes local listening evidence when enabled. Core selects targets and evaluates progress, while data-local owns the private journal and Room 7 evidence. See [Challenges](challenges.md).
 
 - Library owns the catalog projection, shared artwork cache and feedback channel. Statistics shares one replayed statistics stream with Home and provides play counts and history.
 - Search saves only its query through SavedStateHandle. Rebuild results from the current catalog. Home derives shelves from the same catalog, statistics and distinct current track IDs. Heavy projections run off the main thread and keep the five-second subscription grace period.

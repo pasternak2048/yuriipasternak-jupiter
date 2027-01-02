@@ -248,8 +248,10 @@ internal class PlaybackCoordinator(
         next: QueueState = queue,
         at: Long = position,
         listening: ListeningEvent? = event,
+        naturalEnd: Boolean = false,
+        interruption: Boolean = false,
     ): Boolean {
-        if (!store.save(Checkpoint(++sequence, next, at, listening))) {
+        if (!store.save(Checkpoint(++sequence, next, at, listening, naturalEnd, interruption))) {
             fail(PlaybackFailure.STORAGE)
             return false
         }
@@ -324,7 +326,7 @@ internal class PlaybackCoordinator(
         val target = current?.let { resolve(it, selected) }
         val start = if (resume) position else 0L
         val retained = if (resume) event else null
-        if (!save(next, start, retained)) return
+        if (!save(next, start, retained, interruption = resume)) return
         generation++
         if (current == null || (sleepDeadlineMs == 0L && !resume)) {
             sleepDeadlineMs = null
@@ -381,7 +383,7 @@ internal class PlaybackCoordinator(
                 position = command.positionMs.coerceIn(0, track?.durationMs?.takeIf { it > 0 } ?: Long.MAX_VALUE)
                 engine.current?.let { engine.seek(position) }
                 prepareNext()
-                save()
+                save(interruption = true)
                 show()
             }
             else -> {
@@ -440,7 +442,7 @@ internal class PlaybackCoordinator(
                 releaseFocus()
             }
             show()
-            save()
+            save(interruption = true)
         }
     }
 
@@ -452,7 +454,7 @@ internal class PlaybackCoordinator(
             engine.pause()
             applyGain(1f)
             releaseFocus()
-            save()
+            save(interruption = true)
         } else if (engine.current == null) {
             if (queue.current == null) {
                 val first = queue.order.firstOrNull() ?: return
@@ -516,7 +518,7 @@ internal class PlaybackCoordinator(
         enqueue {
             if (engine.current?.entry != next.entry || policy.successor(queue) != next.entry) return@enqueue
             sync(at, false)
-            if (!save()) return@enqueue
+            if (!save(naturalEnd = true)) return@enqueue
             queue = queue.copy(current = next.entry)
             track = next.track
             event = null
@@ -533,7 +535,7 @@ internal class PlaybackCoordinator(
 
     override fun onEnded() = forActiveGeneration {
         sync(active = false)
-        if (!save()) return@forActiveGeneration
+        if (!save(naturalEnd = true)) return@forActiveGeneration
         val next = if (sleepDeadlineMs == 0L) null else policy.successor(queue)
         if (next != null) {
             select(queue.copy(current = next), true)
@@ -553,7 +555,7 @@ internal class PlaybackCoordinator(
         sync(active = false)
         fail(reason)
         engine.stop()
-        save()
+        save(interruption = true)
     }
 
     fun close() {

@@ -10,6 +10,7 @@ import androidx.room.PrimaryKey
 import androidx.room.Query
 import androidx.room.Upsert
 import androidx.room.withTransaction
+import com.yp.jupiter.core.ChallengePlay
 import com.yp.jupiter.core.Checkpoint
 import com.yp.jupiter.core.EntryId
 import com.yp.jupiter.core.ListeningEvent
@@ -75,6 +76,9 @@ internal data class PlayRow(
     val durationMs: Long,
     val qualified: Boolean,
     val positionMs: Long,
+    @ColumnInfo(defaultValue = "0") val finished: Boolean = false,
+    @ColumnInfo(defaultValue = "0") val shuffled: Boolean = false,
+    @ColumnInfo(defaultValue = "1") val interrupted: Boolean = true,
 ) {
     fun event() = ListeningEvent(PlayId(playId), TrackId(trackId), startedAtMs, listenedMs, durationMs, qualified)
 }
@@ -116,8 +120,13 @@ internal interface PlaybackDao {
     suspend fun putPlay(row: PlayRow)
 
     @Query("""UPDATE play_events SET listenedMs = :listened, durationMs = :duration,
-        qualified = :qualified, positionMs = :position WHERE playId = :id""")
-    suspend fun advancePlay(id: String, listened: Long, duration: Long, qualified: Boolean, position: Long)
+        qualified = :qualified, positionMs = :position, finished = :finished,
+        interrupted = :interrupted WHERE playId = :id""")
+    suspend fun advancePlay(id: String, listened: Long, duration: Long, qualified: Boolean, position: Long,
+                            finished: Boolean, interrupted: Boolean)
+
+    @Query("SELECT * FROM play_events ORDER BY startedAtMs, rowid")
+    fun challengePlays(): Flow<List<PlayRow>>
 
     @Query("""
         SELECT trackId, MAX(startedAtMs) AS lastStartMs, COUNT(*) AS starts,
@@ -148,7 +157,7 @@ internal fun QueueState.rows(): List<QueueRow>? {
     }
 }
 
-internal fun ListeningEvent.row(entry: EntryId, positionMs: Long, prior: PlayRow?): PlayRow? {
+internal fun ListeningEvent.row(entry: EntryId, checkpoint: Checkpoint, prior: PlayRow?): PlayRow? {
     if (listenedMs < 0L) return null
     if (prior != null) {
         if (prior.trackId != track.value || prior.entryId != entry.value) return null
@@ -157,13 +166,20 @@ internal fun ListeningEvent.row(entry: EntryId, positionMs: Long, prior: PlayRow
     return PlayRow(
         id.value, entry.value, track.value, startedAtMs, listenedMs, durationMs,
         qualified = qualified || prior?.qualified == true || qualifies(listenedMs, durationMs),
-        positionMs = positionMs,
+        positionMs = checkpoint.positionMs,
+        finished = prior?.finished == true || checkpoint.naturalEnd,
+        shuffled = prior?.shuffled ?: checkpoint.queue.shuffle,
+        interrupted = prior?.interrupted == true || checkpoint.interruption,
     )
 }
 
 internal class RoomPlaybackStore(private val database: JupiterDatabase) : PlaybackStore {
     private val dao = database.playback()
     @Volatile private var committed: Checkpoint? = null
+
+    override val challengePlays = dao.challengePlays().map { rows ->
+        rows.map { ChallengePlay(it.event(), it.finished, it.shuffled, it.interrupted) }
+    }.flowOn(Dispatchers.Default)
 
     override val history = dao.history().map { rows ->
         rows.map { ListeningBucket(TrackId(it.trackId), it.lastStartMs, it.starts, it.qualifiedPlays, it.listenedMs) }
@@ -206,7 +222,7 @@ internal class RoomPlaybackStore(private val database: JupiterDatabase) : Playba
         val play = checkpoint.event?.let { event ->
             val current = queue.current ?: return@withTransaction false
             if (event.track != queue.currentTrack) return@withTransaction false
-            event.row(current, checkpoint.positionMs, prior) ?: return@withTransaction false
+            event.row(current, checkpoint, prior) ?: return@withTransaction false
         }
 
         if (saved?.revision == queue.revision) {
@@ -228,7 +244,8 @@ internal class RoomPlaybackStore(private val database: JupiterDatabase) : Playba
         // upsert conflicts and rewriting indexed keys for position checkpoints.
         if (play != null && play != prior) {
             if (prior == null) dao.putPlay(play)
-            else dao.advancePlay(play.playId, play.listenedMs, play.durationMs, play.qualified, play.positionMs)
+            else dao.advancePlay(play.playId, play.listenedMs, play.durationMs, play.qualified,
+                play.positionMs, play.finished, play.interrupted)
         }
         val session = SessionRow(
             sequence = checkpoint.sequence, revision = queue.revision,

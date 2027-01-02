@@ -53,6 +53,10 @@ Both editions use the Jupiter launcher name and have independent app storage. Ab
 - [Edit embedded tags and artwork](../tasks/metadata-editor.md) with Android write consent and a private original for recovery.
 - Respect [audio interruptions](../tasks/audio-focus.md) and require explicit playback after a headset disconnect.
 
+## Jupiter Challenges
+
+[Jupiter Challenges](challenges.md) is an optional offline way to explore the local library. Open the trophy on For You or Listening statistics to opt in. The [challenge catalog](challenge-catalog.md) lists 60 daily objectives, 60 weekly objectives and 60 permanent achievements. Personalized challenges draw from indexed music and listening history, including newly added artists and release years.
+
 ## Deferred and outstanding
 
 A native Android/Google TV interface and Artist Graph remain deferred. Casting to a receiver does not provide a native TV app. [Audio compatibility](audio-validation.md) needs measured device results before final engine approval. See the [execution record](../tasks/implementation.md).

@@ -1,0 +1,723 @@
+<resources>
+    <!-- Each catalog entry contains a title followed by a localizable objective. Preserve {{tokens}}. -->
+    <string-array name="challenge_d01">
+        <item>Перший контакт</item>
+        <item>Послухайте трек, який ще не слухали.</item>
+    </string-array>
+    <string-array name="challenge_d02">
+        <item>Невідомий сигнал</item>
+        <item>Послухайте три треки, які ще не слухали.</item>
+    </string-array>
+    <string-array name="challenge_d03">
+        <item>Нові горизонти</item>
+        <item>Відкрийте для себе нового виконавця.</item>
+    </string-array>
+    <string-array name="challenge_d04">
+        <item>Незвідана територія</item>
+        <item>Послухайте трек з альбому, який ще не слухали.</item>
+    </string-array>
+    <string-array name="challenge_d05">
+        <item>Повторне відкриття</item>
+        <item>Послухайте трек, який не вмикали щонайменше 90 днів.</item>
+    </string-array>
+    <string-array name="challenge_d06">
+        <item>Загублений супутник</item>
+        <item>Послухайте трек, який не вмикали щонайменше {{days}} днів.</item>
+    </string-array>
+    <string-array name="challenge_d07">
+        <item>Забута зоря</item>
+        <item>Послухайте один із треків із найменшою кількістю прослуховувань.</item>
+    </string-array>
+    <string-array name="challenge_d08">
+        <item>Свіже поповнення</item>
+        <item>Послухайте трек, доданий за останні сім днів.</item>
+    </string-array>
+    <string-array name="challenge_d09">
+        <item>На дальній полиці</item>
+        <item>Послухайте один із перших треків, доданих до бібліотеки.</item>
+    </string-array>
+    <string-array name="challenge_d10">
+        <item>Прихований вимір</item>
+        <item>Відкрийте для себе новий жанр.</item>
+    </string-array>
+    <string-array name="challenge_d11">
+        <item>У центрі уваги</item>
+        <item>Послухайте музику {{artist}}.</item>
+    </string-array>
+    <string-array name="challenge_d12">
+        <item>Подвійний сигнал</item>
+        <item>Послухайте два різні треки {{artist}}.</item>
+    </string-array>
+    <string-array name="challenge_d13">
+        <item>На орбіті виконавця</item>
+        <item>Послухайте три треки одного виконавця.</item>
+    </string-array>
+    <string-array name="challenge_d14">
+        <item>Дослідник</item>
+        <item>Послухайте п’ятьох різних виконавців.</item>
+    </string-array>
+    <string-array name="challenge_d15">
+        <item>Подвійна зоря</item>
+        <item>Послухайте музику обох виконавців — {{artistA}} і {{artistB}}.</item>
+    </string-array>
+    <string-array name="challenge_d16">
+        <item>Давній гість</item>
+        <item>Поверніться до виконавця, якого не слухали щонайменше 30 днів.</item>
+    </string-array>
+    <string-array name="challenge_d17">
+        <item>Поза десяткою</item>
+        <item>Послухайте виконавця поза вашою першою десяткою за весь час.</item>
+    </string-array>
+    <string-array name="challenge_d18">
+        <item>Абеткова орбіта</item>
+        <item>Послухайте виконавця, чиє ім’я починається на «{{letter}}».</item>
+    </string-array>
+    <string-array name="challenge_d19">
+        <item>Різні світи</item>
+        <item>Послухайте поспіль три треки різних виконавців.</item>
+    </string-array>
+    <string-array name="challenge_d20">
+        <item>Прихована перлина</item>
+        <item>Послухайте трек {{artist}}, який ще не слухали.</item>
+    </string-array>
+    <string-array name="challenge_d21">
+        <item>Мандрівник у часі</item>
+        <item>Послухайте пісню 1990-х років.</item>
+    </string-array>
+    <string-array name="challenge_d22">
+        <item>Капсула часу</item>
+        <item>Послухайте музику {{year}} року.</item>
+    </string-array>
+    <string-array name="challenge_d23">
+        <item>Стрибок у часі</item>
+        <item>Послухайте музику {{decade}} років.</item>
+    </string-array>
+    <string-array name="challenge_d24">
+        <item>Покоління</item>
+        <item>Послухайте треки з трьох різних десятиліть.</item>
+    </string-array>
+    <string-array name="challenge_d25">
+        <item>Давнє світло</item>
+        <item>Послухайте один із найдавніших релізів у бібліотеці.</item>
+    </string-array>
+    <string-array name="challenge_d26">
+        <item>Сучасна епоха</item>
+        <item>Послухайте один із найновіших релізів у бібліотеці.</item>
+    </string-array>
+    <string-array name="challenge_d27">
+        <item>До міленіуму</item>
+        <item>Послухайте трек, що вийшов до 2000 року.</item>
+    </string-array>
+    <string-array name="challenge_d28">
+        <item>Нове тисячоліття</item>
+        <item>Послухайте трек, що вийшов у 2000 році або пізніше.</item>
+    </string-array>
+    <string-array name="challenge_d29">
+        <item>Міст крізь час</item>
+        <item>Послухайте два треки, між роками виходу яких щонайменше 20 років.</item>
+    </string-array>
+    <string-array name="challenge_d30">
+        <item>Паралельні роки</item>
+        <item>Послухайте три різні треки {{year}} року.</item>
+    </string-array>
+    <string-array name="challenge_d31">
+        <item>Альбом дня</item>
+        <item>Послухайте трек з альбому «{{album}}».</item>
+    </string-array>
+    <string-array name="challenge_d32">
+        <item>Перший розділ</item>
+        <item>Послухайте перший трек альбому «{{album}}».</item>
+    </string-array>
+    <string-array name="challenge_d33">
+        <item>Останній розділ</item>
+        <item>Послухайте останній трек альбому «{{album}}».</item>
+    </string-array>
+    <string-array name="challenge_d34">
+        <item>Знайомство з альбомами</item>
+        <item>Послухайте треки з трьох різних альбомів.</item>
+    </string-array>
+    <string-array name="challenge_d35">
+        <item>Подвійний сеанс</item>
+        <item>Послухайте два різні треки з альбому «{{album}}».</item>
+    </string-array>
+    <string-array name="challenge_d36">
+        <item>Зміна частоти</item>
+        <item>Послухайте музику в жанрі «{{genre}}».</item>
+    </string-array>
+    <string-array name="challenge_d37">
+        <item>Між жанрами</item>
+        <item>Послухайте музику трьох різних жанрів.</item>
+    </string-array>
+    <string-array name="challenge_d38">
+        <item>Інша частота</item>
+        <item>Послухайте музику поза трійкою улюблених жанрів.</item>
+    </string-array>
+    <string-array name="challenge_d39">
+        <item>Поєднання жанрів</item>
+        <item>Послухайте музику двох жанрів — «{{genreA}}» і «{{genreB}}».</item>
+    </string-array>
+    <string-array name="challenge_d40">
+        <item>За номером</item>
+        <item>Послухайте трек № {{position}} з альбому «{{album}}».</item>
+    </string-array>
+    <string-array name="challenge_d41">
+        <item>Ранкове світло</item>
+        <item>Послухайте музику між 06:00 і 09:00.</item>
+    </string-array>
+    <string-array name="challenge_d42">
+        <item>Сонячний полудень</item>
+        <item>Послухайте музику між 12:00 і 14:00.</item>
+    </string-array>
+    <string-array name="challenge_d43">
+        <item>На заході сонця</item>
+        <item>Послухайте музику між 18:00 і 21:00.</item>
+    </string-array>
+    <string-array name="challenge_d44">
+        <item>Нічне небо</item>
+        <item>Послухайте музику між 21:00 і північчю.</item>
+    </string-array>
+    <string-array name="challenge_d45">
+        <item>Коротка передача</item>
+        <item>Послухайте трек, коротший за дві хвилини.</item>
+    </string-array>
+    <string-array name="challenge_d46">
+        <item>Далека подорож</item>
+        <item>Послухайте трек, довший за шість хвилин.</item>
+    </string-array>
+    <string-array name="challenge_d47">
+        <item>Коротка втеча</item>
+        <item>Слухайте музику 15 хвилин.</item>
+    </string-array>
+    <string-array name="challenge_d48">
+        <item>Пів оберту</item>
+        <item>Слухайте музику 30 хвилин.</item>
+    </string-array>
+    <string-array name="challenge_d49">
+        <item>Безперервний політ</item>
+        <item>Слухайте музику 20 хвилин без перерви.</item>
+    </string-array>
+    <string-array name="challenge_d50">
+        <item>Без пропусків</item>
+        <item>Дослухайте п’ять треків поспіль без пропусків.</item>
+    </string-array>
+    <string-array name="challenge_d51">
+        <item>Експедиція папками</item>
+        <item>Послухайте музику з папки «{{folder}}».</item>
+    </string-array>
+    <string-array name="challenge_d52">
+        <item>Місія в плейлисті</item>
+        <item>Послухайте три треки з плейлиста «{{playlist}}».</item>
+    </string-array>
+    <string-array name="challenge_d53">
+        <item>Улюблена частота</item>
+        <item>Послухайте три різні улюблені треки.</item>
+    </string-array>
+    <string-array name="challenge_d54">
+        <item>За межами звичного</item>
+        <item>Послухайте п’ять треків поза улюбленими.</item>
+    </string-array>
+    <string-array name="challenge_d55">
+        <item>Полювання на літери</item>
+        <item>Послухайте пісню, назва якої починається на «{{letter}}».</item>
+    </string-array>
+    <string-array name="challenge_d56">
+        <item>Світло без втрат</item>
+        <item>Послухайте трек у форматі без втрат якості.</item>
+    </string-array>
+    <string-array name="challenge_d57">
+        <item>Формат сигналу</item>
+        <item>Послухайте трек у форматі {{format}}.</item>
+    </string-array>
+    <string-array name="challenge_d58">
+        <item>Пісня дня</item>
+        <item>Послухайте «{{track}}» у виконанні {{artist}}.</item>
+    </string-array>
+    <string-array name="challenge_d59">
+        <item>Забуте улюблене</item>
+        <item>Поверніться до улюбленого треку, який не слухали щонайменше 30 днів.</item>
+    </string-array>
+    <string-array name="challenge_d60">
+        <item>Випадкова зустріч</item>
+        <item>Послухайте п’ять різних треків у випадковому порядку.</item>
+    </string-array>
+    <string-array name="challenge_w01">
+        <item>Далекий космос</item>
+        <item>Відкрийте 20 нових для себе треків.</item>
+    </string-array>
+    <string-array name="challenge_w02">
+        <item>За обрієм</item>
+        <item>Відкрийте десять нових для себе виконавців.</item>
+    </string-array>
+    <string-array name="challenge_w03">
+        <item>Нові сузір’я</item>
+        <item>Послухайте музику з п’яти альбомів, які ще не слухали.</item>
+    </string-array>
+    <string-array name="challenge_w04">
+        <item>Невідомий Всесвіт</item>
+        <item>Відкрийте для себе три нові жанри.</item>
+    </string-array>
+    <string-array name="challenge_w05">
+        <item>Запилені архіви</item>
+        <item>Поверніться до десяти треків, які не слухали щонайменше 90 днів.</item>
+    </string-array>
+    <string-array name="challenge_w06">
+        <item>Забута галактика</item>
+        <item>Поверніться до п’яти виконавців, яких не слухали щонайменше 60 днів.</item>
+    </string-array>
+    <string-array name="challenge_w07">
+        <item>Свіжа добірка</item>
+        <item>Послухайте десять нещодавно доданих треків.</item>
+    </string-array>
+    <string-array name="challenge_w08">
+        <item>Експедиція бібліотекою</item>
+        <item>Послухайте 100 різних треків.</item>
+    </string-array>
+    <string-array name="challenge_w09">
+        <item>Заховані скарби</item>
+        <item>Послухайте 15 треків, які раніше слухали лише раз.</item>
+    </string-array>
+    <string-array name="challenge_w10">
+        <item>Поза чартами</item>
+        <item>Послухайте 30 треків поза вашими 50 найпопулярнішими.</item>
+    </string-array>
+    <string-array name="challenge_w11">
+        <item>Виконавець тижня</item>
+        <item>Послухайте десять різних треків {{artist}}.</item>
+    </string-array>
+    <string-array name="challenge_w12">
+        <item>Серед зірок</item>
+        <item>Послухайте 30 різних виконавців.</item>
+    </string-array>
+    <string-array name="challenge_w13">
+        <item>Глибоке занурення</item>
+        <item>Послухайте музику з трьох альбомів {{artist}}.</item>
+    </string-array>
+    <string-array name="challenge_w14">
+        <item>Спільний Всесвіт</item>
+        <item>Послухайте по п’ять треків кожного виконавця — {{artistA}} і {{artistB}}.</item>
+    </string-array>
+    <string-array name="challenge_w15">
+        <item>Сім сонць</item>
+        <item>Сім днів поспіль слухайте щодня іншого виконавця.</item>
+    </string-array>
+    <string-array name="challenge_w16">
+        <item>Марафон виконавця</item>
+        <item>Слухайте музику {{artist}} дві години.</item>
+    </string-array>
+    <string-array name="challenge_w17">
+        <item>Повна колекція</item>
+        <item>Послухайте всі треки {{artist}} у бібліотеці.</item>
+    </string-array>
+    <string-array name="challenge_w18">
+        <item>Рідкісні сигнали</item>
+        <item>Послухайте десять виконавців поза вашою першою двадцяткою.</item>
+    </string-array>
+    <string-array name="challenge_w19">
+        <item>Абетка виконавців</item>
+        <item>Послухайте виконавців, чиї імена починаються з десяти різних літер.</item>
+    </string-array>
+    <string-array name="challenge_w20">
+        <item>Спектр виконавців</item>
+        <item>Послухайте п’ятьох різних виконавців у жанрі «{{genre}}».</item>
+    </string-array>
+    <string-array name="challenge_w21">
+        <item>Повна орбіта</item>
+        <item>Дослухайте три альбоми.</item>
+    </string-array>
+    <string-array name="challenge_w22">
+        <item>Від початку до кінця</item>
+        <item>Прослухайте весь альбом «{{album}}» за порядком треків.</item>
+    </string-array>
+    <string-array name="challenge_w23">
+        <item>Колекціонер альбомів</item>
+        <item>Послухайте музику з 20 різних альбомів.</item>
+    </string-array>
+    <string-array name="challenge_w24">
+        <item>Початкові титри</item>
+        <item>Послухайте перші треки п’яти альбомів.</item>
+    </string-array>
+    <string-array name="challenge_w25">
+        <item>Фінальні титри</item>
+        <item>Послухайте останні треки п’яти альбомів.</item>
+    </string-array>
+    <string-array name="challenge_w26">
+        <item>Альбомний марафон</item>
+        <item>Дослухайте п’ять альбомів.</item>
+    </string-array>
+    <string-array name="challenge_w27">
+        <item>Подвійна орбіта</item>
+        <item>Дослухайте два альбоми {{artist}}.</item>
+    </string-array>
+    <string-array name="challenge_w28">
+        <item>Недоторканий вініл</item>
+        <item>Прослухайте повністю новий для вас альбом «{{album}}».</item>
+    </string-array>
+    <string-array name="challenge_w29">
+        <item>Занурення в альбом</item>
+        <item>Прослухайте весь альбом «{{album}}» без пропусків.</item>
+    </string-array>
+    <string-array name="challenge_w30">
+        <item>Паралельні альбоми</item>
+        <item>Дослухайте по одному альбому в жанрах «{{genreA}}» і «{{genreB}}».</item>
+    </string-array>
+    <string-array name="challenge_w31">
+        <item>Мандрівник жанрами</item>
+        <item>Послухайте музику семи різних жанрів.</item>
+    </string-array>
+    <string-array name="challenge_w32">
+        <item>Знавець жанру</item>
+        <item>Послухайте 25 різних треків у жанрі «{{genre}}».</item>
+    </string-array>
+    <string-array name="challenge_w33">
+        <item>Інший Всесвіт</item>
+        <item>Дві години слухайте музику поза своїм найпопулярнішим жанром.</item>
+    </string-array>
+    <string-array name="challenge_w34">
+        <item>Крізь десятиліття</item>
+        <item>Послухайте музику з п’яти різних десятиліть.</item>
+    </string-array>
+    <string-array name="challenge_w35">
+        <item>Рік тижня</item>
+        <item>Послухайте десять різних треків {{year}} року.</item>
+    </string-array>
+    <string-array name="challenge_w36">
+        <item>Ретроградний рух</item>
+        <item>Послухайте 20 треків {{decade}} років.</item>
+    </string-array>
+    <string-array name="challenge_w37">
+        <item>Музична хроніка</item>
+        <item>Послухайте треки, що вийшли у 15 різних роках.</item>
+    </string-array>
+    <string-array name="challenge_w38">
+        <item>На межі століть</item>
+        <item>Послухайте десять треків, що вийшли до 2000 року, і десять — у 2000 році або пізніше.</item>
+    </string-array>
+    <string-array name="challenge_w39">
+        <item>Машина часу</item>
+        <item>Послухайте треки, роки виходу яких охоплюють щонайменше 40 років.</item>
+    </string-array>
+    <string-array name="challenge_w40">
+        <item>Три виміри</item>
+        <item>За день відкрийте три жанри, три десятиліття і трьох виконавців.</item>
+    </string-array>
+    <string-array name="challenge_w41">
+        <item>Марафон</item>
+        <item>Слухайте музику десять годин.</item>
+    </string-array>
+    <string-array name="challenge_w42">
+        <item>Щоденна орбіта</item>
+        <item>Слухайте музику щодня сім днів поспіль.</item>
+    </string-array>
+    <string-array name="challenge_w43">
+        <item>Сталість</item>
+        <item>Слухайте музику щонайменше 30 хвилин на день упродовж п’яти днів.</item>
+    </string-array>
+    <string-array name="challenge_w44">
+        <item>Ранкова звичка</item>
+        <item>Слухайте музику до 09:00 у три різні дні.</item>
+    </string-array>
+    <string-array name="challenge_w45">
+        <item>Вечірній ритуал</item>
+        <item>Слухайте музику після 18:00 у п’ять різних днів.</item>
+    </string-array>
+    <string-array name="challenge_w46">
+        <item>Музичні вихідні</item>
+        <item>Слухайте музику три години за вихідні.</item>
+    </string-array>
+    <string-array name="challenge_w47">
+        <item>Довга дистанція</item>
+        <item>Послухайте десять треків, довших за шість хвилин.</item>
+    </string-array>
+    <string-array name="challenge_w48">
+        <item>Короткі історії</item>
+        <item>Послухайте 15 треків, коротших за три хвилини.</item>
+    </string-array>
+    <string-array name="challenge_w49">
+        <item>Без зупинок</item>
+        <item>Дослухайте 25 треків поспіль без пропусків.</item>
+    </string-array>
+    <string-array name="challenge_w50">
+        <item>Уважне слухання</item>
+        <item>Прослухайте 50 різних треків від початку до кінця.</item>
+    </string-array>
+    <string-array name="challenge_w51">
+        <item>Дослідник плейлистів</item>
+        <item>Послухайте музику з п’яти плейлистів.</item>
+    </string-array>
+    <string-array name="challenge_w52">
+        <item>Експедиція плейлистом</item>
+        <item>Дослухайте всі треки плейлиста «{{playlist}}».</item>
+    </string-array>
+    <string-array name="challenge_w53">
+        <item>Навігатор папками</item>
+        <item>Послухайте музику з десяти різних папок.</item>
+    </string-array>
+    <string-array name="challenge_w54">
+        <item>У глибині папки</item>
+        <item>Послухайте 20 різних треків із папки «{{folder}}».</item>
+    </string-array>
+    <string-array name="challenge_w55">
+        <item>Улюблені вихідні</item>
+        <item>Послухайте 25 різних улюблених треків.</item>
+    </string-array>
+    <string-array name="challenge_w56">
+        <item>Нові улюблені</item>
+        <item>Відкрийте п’ять нових треків і додайте їх до улюблених.</item>
+    </string-array>
+    <string-array name="challenge_w57">
+        <item>Подорож без втрат</item>
+        <item>Дві години слухайте музику у форматах без втрат якості.</item>
+    </string-array>
+    <string-array name="challenge_w58">
+        <item>Дослідник форматів</item>
+        <item>Послухайте музику у трьох різних аудіоформатах.</item>
+    </string-array>
+    <string-array name="challenge_w59">
+        <item>Особистий рекорд</item>
+        <item>Переверште кількість різних треків за минулий тиждень.</item>
+    </string-array>
+    <string-array name="challenge_w60">
+        <item>Рівновага Всесвіту</item>
+        <item>Послухайте щонайменше по десять треків п’яти різних виконавців.</item>
+    </string-array>
+    <string-array name="challenge_a01">
+        <item>Зліт</item>
+        <item>Послухайте 100 треків.</item>
+    </string-array>
+    <string-array name="challenge_a02">
+        <item>Друга космічна</item>
+        <item>Послухайте 500 треків.</item>
+    </string-array>
+    <string-array name="challenge_a03">
+        <item>Низька орбіта</item>
+        <item>Послухайте 1 000 треків.</item>
+    </string-array>
+    <string-array name="challenge_a04">
+        <item>Між планетами</item>
+        <item>Послухайте 5 000 треків.</item>
+    </string-array>
+    <string-array name="challenge_a05">
+        <item>Між зорями</item>
+        <item>Послухайте 10 000 треків.</item>
+    </string-array>
+    <string-array name="challenge_a06">
+        <item>Галактичний масштаб</item>
+        <item>Послухайте 25 000 треків.</item>
+    </string-array>
+    <string-array name="challenge_a07">
+        <item>Космічний масштаб</item>
+        <item>Послухайте 50 000 треків.</item>
+    </string-array>
+    <string-array name="challenge_a08">
+        <item>Нескінченність</item>
+        <item>Послухайте 100 000 треків.</item>
+    </string-array>
+    <string-array name="challenge_a09">
+        <item>Меркурій</item>
+        <item>Слухайте музику одну годину.</item>
+    </string-array>
+    <string-array name="challenge_a10">
+        <item>Венера</item>
+        <item>Слухайте музику 5 годин.</item>
+    </string-array>
+    <string-array name="challenge_a11">
+        <item>Земля</item>
+        <item>Слухайте музику 10 годин.</item>
+    </string-array>
+    <string-array name="challenge_a12">
+        <item>Марс</item>
+        <item>Слухайте музику 25 годин.</item>
+    </string-array>
+    <string-array name="challenge_a13">
+        <item>Іо</item>
+        <item>Слухайте музику 50 годин.</item>
+    </string-array>
+    <string-array name="challenge_a14">
+        <item>Європа</item>
+        <item>Слухайте музику 100 годин.</item>
+    </string-array>
+    <string-array name="challenge_a15">
+        <item>Каллісто</item>
+        <item>Слухайте музику 250 годин.</item>
+    </string-array>
+    <string-array name="challenge_a16">
+        <item>Ганімед</item>
+        <item>Слухайте музику 500 годин.</item>
+    </string-array>
+    <string-array name="challenge_a17">
+        <item>Юпітер</item>
+        <item>Слухайте музику 1 000 годин.</item>
+    </string-array>
+    <string-array name="challenge_a18">
+        <item>Сатурн</item>
+        <item>Слухайте музику 2 500 годин.</item>
+    </string-array>
+    <string-array name="challenge_a19">
+        <item>Уран</item>
+        <item>Слухайте музику 5 000 годин.</item>
+    </string-array>
+    <string-array name="challenge_a20">
+        <item>Нептун</item>
+        <item>Слухайте музику 10 000 годин.</item>
+    </string-array>
+    <string-array name="challenge_a21">
+        <item>Перші кроки</item>
+        <item>Послухайте 10 різних треків.</item>
+    </string-array>
+    <string-array name="challenge_a22">
+        <item>Першопроходець</item>
+        <item>Послухайте 100 різних треків.</item>
+    </string-array>
+    <string-array name="challenge_a23">
+        <item>Картограф</item>
+        <item>Послухайте 500 різних треків.</item>
+    </string-array>
+    <string-array name="challenge_a24">
+        <item>Астроном</item>
+        <item>Послухайте 1 000 різних треків.</item>
+    </string-array>
+    <string-array name="challenge_a25">
+        <item>Зоряна мапа</item>
+        <item>Послухайте 2 500 різних треків.</item>
+    </string-array>
+    <string-array name="challenge_a26">
+        <item>Мапа галактики</item>
+        <item>Послухайте 5 000 різних треків.</item>
+    </string-array>
+    <string-array name="challenge_a27">
+        <item>Мапа Всесвіту</item>
+        <item>Послухайте 10 000 різних треків.</item>
+    </string-array>
+    <string-array name="challenge_a28">
+        <item>Чверть Місяця</item>
+        <item>Послухайте 25% треків бібліотеки.</item>
+    </string-array>
+    <string-array name="challenge_a29">
+        <item>Півмісяць</item>
+        <item>Послухайте 50% треків бібліотеки.</item>
+    </string-array>
+    <string-array name="challenge_a30">
+        <item>Опуклий Місяць</item>
+        <item>Послухайте 75% треків бібліотеки.</item>
+    </string-array>
+    <string-array name="challenge_a31">
+        <item>Повня</item>
+        <item>Послухайте всі треки бібліотеки.</item>
+    </string-array>
+    <string-array name="challenge_a32">
+        <item>Другий оберт</item>
+        <item>Послухайте кожен трек бібліотеки щонайменше двічі.</item>
+    </string-array>
+    <string-array name="challenge_a33">
+        <item>Зоряне скупчення</item>
+        <item>Послухайте 25 різних виконавців.</item>
+    </string-array>
+    <string-array name="challenge_a34">
+        <item>Сузір’я</item>
+        <item>Послухайте 100 різних виконавців.</item>
+    </string-array>
+    <string-array name="challenge_a35">
+        <item>Чумацький Шлях</item>
+        <item>Послухайте 500 різних виконавців.</item>
+    </string-array>
+    <string-array name="challenge_a36">
+        <item>Андромеда</item>
+        <item>Послухайте 1 000 різних виконавців.</item>
+    </string-array>
+    <string-array name="challenge_a37">
+        <item>Вірний супутник</item>
+        <item>Зберіть 100 прослуховувань треків одного виконавця.</item>
+    </string-array>
+    <string-array name="challenge_a38">
+        <item>Сила тяжіння</item>
+        <item>Слухайте музику одного виконавця 100 годин.</item>
+    </string-array>
+    <string-array name="challenge_a39">
+        <item>Дискографія</item>
+        <item>Послухайте всі треки виконавця, який має в бібліотеці щонайменше 20 треків.</item>
+    </string-array>
+    <string-array name="challenge_a40">
+        <item>Колекціонер вінілу</item>
+        <item>Дослухайте десять різних альбомів.</item>
+    </string-array>
+    <string-array name="challenge_a41">
+        <item>Крамниця платівок</item>
+        <item>Дослухайте 50 різних альбомів.</item>
+    </string-array>
+    <string-array name="challenge_a42">
+        <item>Хранитель архіву</item>
+        <item>Дослухайте 100 різних альбомів.</item>
+    </string-array>
+    <string-array name="challenge_a43">
+        <item>Спектр</item>
+        <item>Послухайте музику десяти жанрів.</item>
+    </string-array>
+    <string-array name="challenge_a44">
+        <item>Повний спектр</item>
+        <item>Послухайте музику 25 жанрів.</item>
+    </string-array>
+    <string-array name="challenge_a45">
+        <item>Музичний історик</item>
+        <item>Послухайте музику 50 різних років випуску.</item>
+    </string-array>
+    <string-array name="challenge_a46">
+        <item>Крізь час</item>
+        <item>Послухайте музику семи різних десятиліть.</item>
+    </string-array>
+    <string-array name="challenge_a47">
+        <item>Перший тиждень</item>
+        <item>Слухайте музику сім днів поспіль.</item>
+    </string-array>
+    <string-array name="challenge_a48">
+        <item>Місячний цикл</item>
+        <item>Слухайте музику 28 днів поспіль.</item>
+    </string-array>
+    <string-array name="challenge_a49">
+        <item>Пора року</item>
+        <item>Слухайте музику 90 днів поспіль.</item>
+    </string-array>
+    <string-array name="challenge_a50">
+        <item>Обертаючись навколо Сонця</item>
+        <item>Слухайте музику 365 днів поспіль.</item>
+    </string-array>
+    <string-array name="challenge_a51">
+        <item>Рання пташка</item>
+        <item>Слухайте музику до 09:00 у 30 різних днів.</item>
+    </string-array>
+    <string-array name="challenge_a52">
+        <item>Нічна сова</item>
+        <item>Слухайте музику після 21:00 у 30 різних днів.</item>
+    </string-array>
+    <string-array name="challenge_a53">
+        <item>Цілодобово</item>
+        <item>Послухайте музику в кожну з 24 годин доби за весь час.</item>
+    </string-array>
+    <string-array name="challenge_a54">
+        <item>Чотири пори року</item>
+        <item>Послухайте музику в кожну пору року.</item>
+    </string-array>
+    <string-array name="challenge_a55">
+        <item>На повторі</item>
+        <item>Послухайте один трек 100 разів.</item>
+    </string-array>
+    <string-array name="challenge_a56">
+        <item>Особистий гімн</item>
+        <item>Послухайте один трек 500 разів.</item>
+    </string-array>
+    <string-array name="challenge_a57">
+        <item>Куратор</item>
+        <item>Створіть десять плейлистів.</item>
+    </string-array>
+    <string-array name="challenge_a58">
+        <item>Серце Юпітера</item>
+        <item>Додайте 100 різних треків до улюблених.</item>
+    </string-array>
+    <string-array name="challenge_a59">
+        <item>Виклик прийнято</item>
+        <item>Виконайте десять викликів.</item>
+    </string-array>
+    <string-array name="challenge_a60">
+        <item>Майстер Юпітера</item>
+        <item>Виконайте 500 викликів.</item>
+    </string-array>
+</resources>

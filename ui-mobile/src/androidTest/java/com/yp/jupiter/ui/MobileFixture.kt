@@ -92,10 +92,21 @@ internal class MobileFixture : Catalog, Collections, Preferences, Indexer {
     }
     fun clear() = owner.viewModelStore.clear()
 
+    val challengeEvents = MutableStateFlow(emptyList<ChallengePlay>())
+    private val journal = object : ChallengeStorage {
+        private var active = false
+        private var snapshot = ChallengeJournal()
+        override val enabled get() = active
+        override fun setEnabled(enabled: Boolean) { active = enabled }
+        override suspend fun read() = snapshot
+        override suspend fun save(journal: ChallengeJournal) { snapshot = journal }
+        override fun favoritesAdded() = emptyMap<Long, Long>()
+        override fun playlistsCreated() = 0
+    }
     val model = createModel()
     fun createModel(store: androidx.lifecycle.ViewModelStoreOwner = owner) = MobileModel(store, this, this, this, playback, statistics, this, backups, statistics.map { rows ->
         rows.map { ListeningBucket(it.track, it.lastStartMs, it.starts, it.qualifiedPlays, it.listenedMs) }
-    })
+    }, journal, challengeEvents)
 
     override suspend fun track(id: TrackId) = tracks.value.firstOrNull { it.id == id }
     var covers: Map<TrackId, ByteArray> = emptyMap()

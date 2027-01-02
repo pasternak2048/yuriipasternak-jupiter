@@ -21,6 +21,9 @@ internal object JupiterIcons {
     val Copy by icon("copy", "M8 8h12v12H8z", "M15 5V3H3v12h2")
     val Trash by icon("trash", "M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7")
     val Statistics by icon("statistics", "M3 3v17h18", "M8 15v-4", "M13 15V5", "M18 15V8")
+    val Trophy by icon("trophy", "M6 9H4.5a2.5 2.5 0 0 1 0-5H6", "M18 9h1.5a2.5 2.5 0 0 0 0-5H18",
+        "M4 22h16", "M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22",
+        "M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22", "M18 2H6v7a6 6 0 0 0 12 0V2Z")
     val Upload by icon("upload", "M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4", "M12 15V3m-5 5 5-5 5 5")
     val Download by icon("download", "M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4", "M12 3v12m-5-5 5 5 5-5")
     val History by icon("history", "M3 5v5h5", "M3 10a9 9 0 1 1 1 7", "M12 7v5l3 2")

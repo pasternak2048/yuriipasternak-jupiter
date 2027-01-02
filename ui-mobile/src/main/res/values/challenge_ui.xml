@@ -1,0 +1,22 @@
+<resources>
+    <string name="challenges_title">Challenges</string>
+    <string name="challenges_enabled">Listening challenges</string>
+    <string name="challenges_intro">Discover music from your library with daily and weekly goals. Build streaks and earn achievements. Progress stays on this device.</string>
+    <string name="challenges_daily">Daily</string>
+    <string name="challenges_weekly">Weekly</string>
+    <string name="challenges_lifetime">Lifetime</string>
+    <string name="challenges_history">Completed challenges</string>
+    <string name="challenges_empty_history">Your completed challenges will appear here.</string>
+    <string name="challenges_empty">No matching challenges yet. Add more music or listen to a few tracks to unlock new goals.</string>
+    <string name="challenges_done">Completed</string>
+    <string name="challenges_best">Personal best</string>
+    <string name="challenges_days">Streak in days</string>
+    <string name="challenges_weeks">Streak in weeks</string>
+    <string name="challenges_unlocked">Achievements unlocked</string>
+    <string name="challenges_plays">Listening milestones</string>
+    <string name="challenges_hours">Listening time</string>
+    <string name="challenges_library">Library discovery</string>
+    <string name="challenges_music">Artists, albums and genres</string>
+    <string name="challenges_habits">Streaks and habits</string>
+    <string name="challenges_special">Special achievements</string>
+</resources>

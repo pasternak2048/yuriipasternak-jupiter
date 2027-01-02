@@ -1,6 +1,6 @@
 # Mobile MVP coverage
 
-**Acceptance map · v0.5.1.** Each row is required unless explicitly identified as a prototype aid. See the [implementation record](../tasks/implementation.md) for executed checks. The [product baseline](product.md) and [design contract](design/DESIGN.md) apply alongside [v0.0.1 HTML](design/Jupiter-prototype-v0.0.1.html) and [tokens](design/tokens.json). Line numbers refer to the [recorded prototype](../tasks/architecture-discovery.md). See the [architecture](architecture.md) for ownership and [audio plan](audio-validation.md) for signal tests.
+**Acceptance map · v0.6.0.** Each row is required unless explicitly identified as a prototype aid. See the [implementation record](../tasks/implementation.md) for executed checks. The [product baseline](product.md) and [design contract](design/DESIGN.md) apply alongside [v0.0.1 HTML](design/Jupiter-prototype-v0.0.1.html) and [tokens](design/tokens.json). Line numbers refer to the [recorded prototype](../tasks/architecture-discovery.md). See the [architecture](architecture.md) for ownership and [audio plan](audio-validation.md) for signal tests.
 
 ## Surfaces and behavior
 
@@ -52,3 +52,5 @@
 - **Navigation and statistics.** Confirm return target from nested screens, including Settings opened from the player, and whether the local history/statistics projections and All lists exhaust the required presentation. No separate statistics screen appears in the reference.
 
 Exclude the explicit state-injection toolbar, fixture covers and tracks, demo notice, artificial timers and fake permission grants. Preserve the real interactions they exercise. Escalate unresolved presentation and copy before UI work. No additional screens are approved here.
+
+Optional [Jupiter Challenges](challenges.md) checks cover both entry points, opt-in, rotating goals, lifetime progress, history and disabling. See the [test record](../tasks/challenges.md).

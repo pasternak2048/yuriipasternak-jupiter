@@ -8,6 +8,7 @@ import android.os.LocaleList
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import com.yp.jupiter.core.Catalog
+import com.yp.jupiter.data.LocalChallenges
 import com.yp.jupiter.core.Collections
 import com.yp.jupiter.core.Indexer
 import com.yp.jupiter.core.LibraryBackup
@@ -37,9 +38,11 @@ class MainActivity : JupiterActivity() {
     @Inject lateinit var store: PlaybackStore
     @Inject lateinit var preferences: Preferences
     @Inject lateinit var backup: LibraryBackup
+    @Inject lateinit var challenges: LocalChallenges
 
     private val model by lazy {
-        MobileModel(this, catalog, collections, indexer, playback, store.statistics, preferences, backup, store.history)
+        MobileModel(this, catalog, collections, indexer, playback, store.statistics, preferences, backup,
+            store.history, challenges, store.challengePlays)
     }
 
     override fun attachBaseContext(newBase: Context) {

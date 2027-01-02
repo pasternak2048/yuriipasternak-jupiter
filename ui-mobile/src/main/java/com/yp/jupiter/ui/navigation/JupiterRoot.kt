@@ -51,6 +51,7 @@ import com.yp.jupiter.ui.designsystem.theme.JupiterTheme
 import com.yp.jupiter.ui.designsystem.theme.LocalWideLayout
 import com.yp.jupiter.ui.feature.about.AboutScreen
 import com.yp.jupiter.ui.feature.backup.BackupScreen
+import com.yp.jupiter.ui.feature.challenges.ChallengesScreen
 import com.yp.jupiter.ui.feature.collection.CollectionScreen
 import com.yp.jupiter.ui.feature.collection.PlaylistMenu
 import com.yp.jupiter.ui.feature.collection.PlaylistScreen
@@ -227,7 +228,8 @@ private fun JupiterNavigation(model: MobileModel, output: @Composable () -> Unit
         if (!browsing) Header(
             title = title,
             onBack = if (entry != null) ::back else null,
-            onSettings = if (options || entry == Entry.About || entry == Entry.Maintenance || entry == Entry.Backup || entry == Entry.Queue) null else ({
+            onSettings = if (options || entry == Entry.About || entry == Entry.Maintenance || entry == Entry.Backup ||
+                entry == Entry.Queue || entry == Entry.Challenges) null else ({
                 acknowledgeScan()
                 overlay = Entry.Settings
             }),
@@ -235,6 +237,11 @@ private fun JupiterNavigation(model: MobileModel, output: @Composable () -> Unit
             subtitle = if (entry == Entry.Player) ({ PlayerTimer(model) }) else null,
             search = if (searching) ({ SearchField(model.search, history) { showHistory = it } }) else null,
         ) {
+            if ((tab == Tab.ForYou && entry == null) || (entry == Entry.Shelf && shelf == Shelf.Statistics)) {
+                ActionIcon(JupiterIcons.Trophy, stringResource(R.string.challenges_title)) {
+                    overlay = Entry.Challenges
+                }
+            }
             if (home) ActionIcon(JupiterIcons.Statistics, stringResource(R.string.listening_statistics)) {
                 screens.removeState(Entry.Shelf.name)
                 shelf = Shelf.Statistics
@@ -321,6 +328,7 @@ private fun JupiterNavigation(model: MobileModel, output: @Composable () -> Unit
                         Entry.About -> AboutScreen(model)
                         Entry.Maintenance -> MaintenanceScreen(model)
                         Entry.Backup -> BackupScreen(model)
+                        Entry.Challenges -> ChallengesScreen(model)
                         Entry.Scan -> ScanScreen(model) { goTo(Tab.Library) }
                         Entry.Lyrics -> LyricsScreen(model)
                         Entry.Player -> PlayerScreen(model, ::back, ::browseTrack, openLyrics = { overlay = Entry.Lyrics }, openSound = {

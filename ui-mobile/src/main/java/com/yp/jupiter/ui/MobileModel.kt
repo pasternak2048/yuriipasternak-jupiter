@@ -9,6 +9,9 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.savedstate.SavedStateRegistryOwner
 import com.yp.jupiter.core.Catalog
+import com.yp.jupiter.core.ChallengePlay
+import com.yp.jupiter.core.ChallengeStorage
+import com.yp.jupiter.ui.feature.challenges.ChallengesViewModel
 import com.yp.jupiter.core.Collections
 import com.yp.jupiter.core.Indexer
 import com.yp.jupiter.core.LibraryBackup
@@ -46,6 +49,8 @@ class MobileModel(
     store: Preferences,
     backup: LibraryBackup,
     history: Flow<List<ListeningBucket>>,
+    challengeStorage: ChallengeStorage,
+    challengePlays: Flow<List<ChallengePlay>>,
 ) {
     private val source = owner.retained { LibraryViewModel(catalog) }
     internal val library = source.library
@@ -58,6 +63,9 @@ class MobileModel(
     }
     internal val scan = owner.retained { ScanViewModel(indexer, feedback) }
     internal val collection = owner.retained { CollectionViewModel(collections, catalog, feedback) }
+    internal val challenges = owner.retained {
+        ChallengesViewModel(challengeStorage, library, challengePlays, collections.playlists, collections.favorites, feedback)
+    }
     internal val preferences = owner.retained { SettingsViewModel(store, backup, playback, indexer, feedback) }
 
     internal fun play(tracks: List<Track>, index: Int = 0, shuffled: Boolean = false) {

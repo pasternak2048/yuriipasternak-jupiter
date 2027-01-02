@@ -1,0 +1,22 @@
+<resources>
+    <string name="challenges_title">Виклики</string>
+    <string name="challenges_enabled">Музичні виклики</string>
+    <string name="challenges_intro">Відкривайте музику зі своєї бібліотеки завдяки щоденним і щотижневим завданням. Збирайте серії та здобувайте нагороди. Прогрес зберігається на цьому пристрої.</string>
+    <string name="challenges_daily">Щодня</string>
+    <string name="challenges_weekly">Щотижня</string>
+    <string name="challenges_lifetime">За весь час</string>
+    <string name="challenges_history">Виконані виклики</string>
+    <string name="challenges_empty_history">Тут з’являться виконані виклики.</string>
+    <string name="challenges_empty">Поки немає відповідних викликів. Додайте більше музики або послухайте кілька треків, щоб отримати нові завдання.</string>
+    <string name="challenges_done">Виконано</string>
+    <string name="challenges_best">Рекорд</string>
+    <string name="challenges_days">Серія у днях</string>
+    <string name="challenges_weeks">Серія в тижнях</string>
+    <string name="challenges_unlocked">Здобуті нагороди</string>
+    <string name="challenges_plays">Кількість прослуховувань</string>
+    <string name="challenges_hours">Час прослуховування</string>
+    <string name="challenges_library">Дослідження бібліотеки</string>
+    <string name="challenges_music">Виконавці, альбоми й жанри</string>
+    <string name="challenges_habits">Серії та звички</string>
+    <string name="challenges_special">Особливі нагороди</string>
+</resources>

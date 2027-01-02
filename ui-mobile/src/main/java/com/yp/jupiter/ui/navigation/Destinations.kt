@@ -22,6 +22,7 @@ internal enum class Entry(@StringRes val title: Int) {
     Scan(R.string.scan),
     Maintenance(R.string.maintenance),
     Backup(R.string.backup_title),
+    Challenges(R.string.challenges_title),
     Player(R.string.playing),
     Lyrics(R.string.lyrics),
     Queue(R.string.queue),

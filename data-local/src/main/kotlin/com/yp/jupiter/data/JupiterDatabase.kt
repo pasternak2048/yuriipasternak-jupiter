@@ -27,7 +27,7 @@ import javax.inject.Singleton
         FavoriteRow::class, PlaylistRow::class, PlaylistItemRow::class, SettingsRow::class,
         SessionRow::class, QueueRow::class, PlayRow::class,
     ],
-    version = 6,
+    version = 7,
     exportSchema = true,
 )
 internal abstract class JupiterDatabase : RoomDatabase() {
@@ -86,6 +86,15 @@ internal val migration5To6 = object : Migration(5, 6) {
     }
 }
 
+internal val migration6To7 = object : Migration(6, 7) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        // Historical rows cannot establish uninterrupted playback.
+        db.execSQL("ALTER TABLE play_events ADD COLUMN finished INTEGER NOT NULL DEFAULT 0")
+        db.execSQL("ALTER TABLE play_events ADD COLUMN shuffled INTEGER NOT NULL DEFAULT 0")
+        db.execSQL("ALTER TABLE play_events ADD COLUMN interrupted INTEGER NOT NULL DEFAULT 1")
+    }
+}
+
 @Module
 @InstallIn(SingletonComponent::class)
 internal object StorageModule {
@@ -93,7 +102,7 @@ internal object StorageModule {
     @Singleton
     fun database(@ApplicationContext context: Context): JupiterDatabase =
         Room.databaseBuilder(context, JupiterDatabase::class.java, "jupiter.db")
-            .addMigrations(migration1To2, migration2To3, migration3To4, migration4To5, migration5To6).build()
+            .addMigrations(migration1To2, migration2To3, migration3To4, migration4To5, migration5To6, migration6To7).build()
 
     @Provides
     @Singleton
@@ -105,7 +114,8 @@ internal object StorageModule {
 
     @Provides
     @Singleton
-    fun collections(database: JupiterDatabase): Collections = RoomCollections(database)
+    fun collections(database: JupiterDatabase, challenges: LocalChallenges): Collections =
+        RoomCollections(database, challenges)
 
     @Provides
     @Singleton

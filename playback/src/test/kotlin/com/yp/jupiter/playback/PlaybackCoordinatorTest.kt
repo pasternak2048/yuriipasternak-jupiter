@@ -65,6 +65,7 @@ class PlaybackCoordinatorTest {
 
     private class Store(var saved: Checkpoint = Checkpoint()) : PlaybackStore {
         val events = mutableMapOf<PlayId, ListeningEvent>()
+        val finished = mutableSetOf<PlayId>()
         var onNextSave: (suspend () -> Unit)? = null
         override val statistics = flowOf(emptyList<TrackStats>())
         override val history = flowOf(emptyList<com.yp.jupiter.core.ListeningBucket>())
@@ -75,7 +76,10 @@ class PlaybackCoordinatorTest {
             onNextSave = null
             action?.invoke()
             saved = checkpoint
-            checkpoint.event?.let { events[it.id] = it }
+            checkpoint.event?.let {
+                events[it.id] = it
+                if (checkpoint.naturalEnd) finished.add(it.id)
+            }
             return true
         }
     }
@@ -348,7 +352,9 @@ class PlaybackCoordinatorTest {
         f.send(Start(listOf(f.a)))
         f.waitFor(4500)
         f.send(Seek(f.state.queue.current!!, 18_000))
+        assertTrue(f.store.saved.interruption)
         f.send(Toggle)
+        assertTrue(f.store.saved.interruption)
         f.waitFor(60000)
         assertFalse(f.store.saved.event!!.qualified)
         assertEquals(4500, f.store.saved.event!!.listenedMs)
@@ -358,6 +364,21 @@ class PlaybackCoordinatorTest {
         assertEquals(10000, f.store.saved.event!!.listenedMs)
         assertTrue(f.store.saved.event!!.qualified)
         assertEquals(1, f.store.events.size)
+    }
+
+    @Test fun naturalEndsDistinguishHandoffsFromManualSkips() = runTest {
+        val f = Fixture(this)
+        f.send(Start(listOf(f.a, f.b, f.a)))
+        f.send(Next)
+        assertTrue(f.store.finished.isEmpty())
+        val handoff = f.store.saved.event!!.id
+        f.deck.advance()
+        runCurrent()
+        assertEquals(setOf(handoff), f.store.finished)
+        val last = f.store.saved.event!!.id
+        f.deck.listener!!.onEnded()
+        runCurrent()
+        assertEquals(setOf(handoff, last), f.store.finished)
     }
 
     @Test fun handoffSwitchesTheOccurrenceOnceAndRejectsStaleSeek() = runTest {

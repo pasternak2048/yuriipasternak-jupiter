@@ -39,7 +39,7 @@ class RoomStorageTest {
     private lateinit var db: JupiterDatabase
 
     private fun open() = Room.databaseBuilder(context, JupiterDatabase::class.java, name)
-        .addMigrations(migration1To2, migration2To3, migration3To4, migration4To5, migration5To6).build()
+        .addMigrations(migration1To2, migration2To3, migration3To4, migration4To5, migration5To6, migration6To7).build()
 
     @Before
     fun setUp() {
@@ -69,7 +69,8 @@ class RoomStorageTest {
         library.createPlaylist("Road", tracks.reversed())
         library.createPlaylist("Empty", emptyList())
         RoomPreferences(db.library()).saveSettings(UserSettings(lightTheme = true))
-        db.playback().putPlay(PlayRow("listen", "entry", tracks.first().value, 10, 40_000, 80_000, true, 50_000))
+        db.playback().putPlay(PlayRow("listen", "entry", tracks.first().value, 10, 40_000, 80_000, true, 50_000,
+            finished = true, shuffled = true, interrupted = false))
         val bytes = java.io.ByteArrayOutputStream()
         RoomBackup(db).export(bytes, extras)
         return bytes.toByteArray()
@@ -94,6 +95,8 @@ class RoomStorageTest {
         assertEquals(2, local.matched)
         assertEquals(extras, local.extras)
         backup.restore(local)
+        val evidence = player.challengePlays.first().single()
+        assertTrue(evidence.finished && evidence.shuffled && !evidence.interrupted)
         assertEquals(listOf(TrackId(2), TrackId(1)), library.playlists.first().first().tracks)
         val queue = QueueState(listOf(QueueEntry(EntryId("active"), TrackId(1))), revision = 1)
         assertTrue(player.save(Checkpoint(1, queue, 100, ListeningEvent(PlayId("active"), TrackId(1), 5))))
@@ -121,11 +124,21 @@ class RoomStorageTest {
         val backup = RoomBackup(db)
         val preview = backup.preview(bytes.inputStream())
         assertTrue(runCatching { backup.preview(bytes.copyOf(bytes.size - 3).inputStream()) }.isFailure)
-        assertTrue(runCatching { backup.preview(String(bytes).replace("\"jupiter\":1", "\"jupiter\":8").byteInputStream()) }.isFailure)
+        assertTrue(runCatching { backup.preview(String(bytes).replace("\"jupiter\":2", "\"jupiter\":8").byteInputStream()) }.isFailure)
         db.catalog().putSources(listOf(SourceRow("source", "song0", 1, identityEvidence = "different")))
         assertTrue(runCatching { backup.restore(preview) }.isFailure)
         assertEquals(listOf(TrackId(1)), RoomCollections(db).favorites.first())
         assertEquals(2, RoomCollections(db).playlists.first().size)
+    }
+
+    @Test fun legacyBackupRetainsPlaysWithoutInferringChallengeEvidence() = runBlocking {
+        val legacy = String(exportSample()).replace("\"jupiter\":2", "\"jupiter\":1")
+            .replace("50000,true,true,false]", "50000]")
+        val backup = RoomBackup(db)
+        backup.restore(backup.preview(legacy.byteInputStream()))
+        val play = RoomPlaybackStore(db).challengePlays.first().single()
+        assertTrue(play.event.qualified && play.interrupted)
+        assertFalse(play.finished || play.shuffled)
     }
 
     @Test fun duplicateCandidatesIgnoreAliasesAndUnavailableSources() = runBlocking {
@@ -171,11 +184,15 @@ class RoomStorageTest {
             old.execSQL("INSERT INTO sources VALUES ('primary','content://42',42,'primary:Music/Set/03 Intro.mp3',1,20,1,NULL,'e',0)")
             old.execSQL("INSERT INTO settings VALUES (1,1,-1,0,1,9)")
             old.execSQL("INSERT INTO session VALUES (1,1,0,NULL,0,1,0,NULL)")
+            old.execSQL("INSERT INTO play_events VALUES ('old','entry',42,10,10000,10000,1,10000)")
             old.version = 1
         }
         db = open()
         val track = requireNotNull(db.catalog().track(42)).track()
         val queue = RoomPlaybackStore(db).restore().queue
+        val oldPlay = RoomPlaybackStore(db).challengePlays.first().single()
+        assertTrue(oldPlay.event.qualified && oldPlay.interrupted)
+        assertFalse(oldPlay.finished || oldPlay.shuffled)
         assertTrue(queue.repeat)
         assertFalse(queue.repeatOne)
         assertEquals("Title", track.title)
@@ -185,6 +202,26 @@ class RoomStorageTest {
         assertTrue(track.tagsPending)
         assertEquals("Music/Set", track.folder)
         assertEquals(UserSettings(true, -1, TransitionSettings(false, true, 9)), RoomPreferences(db.library()).settings.first())
+    }
+
+    @Test
+    fun challengeEvidenceSurvivesCheckpointsAndDoesNotLeakBetweenListens() = runBlocking {
+        val id = seed()
+        val store = RoomPlaybackStore(db)
+        val queue = QueueState(listOf(QueueEntry(EntryId("one"), id)), shuffle = true, revision = 1)
+        val first = ListeningEvent(PlayId("z"), id, 1, 1000, 4000)
+        val next = queue.copy(shuffle = false, revision = 2)
+        assertTrue(store.save(Checkpoint(1, queue, 1000, first)))
+        assertTrue(store.save(Checkpoint(2, next, 1000, first, interruption = true)))
+        assertTrue(store.save(Checkpoint(3, next, 4000, first.advance(3000), naturalEnd = true)))
+        assertTrue(store.save(Checkpoint(4, next, 4000, first.advance(3000))))
+        assertTrue(store.save(Checkpoint(5, next, 1000, first.copy(id = PlayId("a"), startedAtMs = 20))))
+        db.close()
+        db = open()
+        val plays = RoomPlaybackStore(db).challengePlays.first()
+        assertEquals(listOf("z", "a"), plays.map { it.event.id.value })
+        assertTrue(plays.first().run { finished && interrupted && shuffled })
+        assertFalse(plays.last().run { finished || interrupted || shuffled })
     }
 
     @Test

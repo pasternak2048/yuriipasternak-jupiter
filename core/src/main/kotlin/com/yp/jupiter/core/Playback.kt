@@ -37,6 +37,14 @@ data class ListeningEvent(
     }
 }
 
+/** One occurrence, with evidence that cannot be inferred from hourly listening totals. */
+data class ChallengePlay(
+    val event: ListeningEvent,
+    val finished: Boolean = false,
+    val shuffled: Boolean = false,
+    val interrupted: Boolean = false,
+)
+
 data class TrackStats(
     val track: TrackId,
     val lastStartMs: Long,
@@ -50,6 +58,9 @@ data class Checkpoint(
     val queue: QueueState = QueueState(),
     val positionMs: Long = 0,
     val event: ListeningEvent? = null,
+    /** One-way evidence for this write. Once recorded it belongs to the occurrence. */
+    val naturalEnd: Boolean = false,
+    val interruption: Boolean = false,
 )
 
 /** One track in a local calendar hour, attributed to the start of each listen. */
@@ -62,6 +73,7 @@ data class ListeningBucket(
 )
 
 interface PlaybackStore {
+    val challengePlays: Flow<List<ChallengePlay>> get() = kotlinx.coroutines.flow.flowOf(emptyList())
     val history: Flow<List<ListeningBucket>>
     val statistics: Flow<List<TrackStats>>
     suspend fun restore(): Checkpoint

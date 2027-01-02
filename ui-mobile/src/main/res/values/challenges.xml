@@ -1,0 +1,723 @@
+<resources>
+    <!-- Each catalog entry contains a title followed by a localizable objective. Preserve {{tokens}}. -->
+    <string-array name="challenge_d01">
+        <item>First Contact</item>
+        <item>Listen to an unplayed track.</item>
+    </string-array>
+    <string-array name="challenge_d02">
+        <item>Unknown Signal</item>
+        <item>Listen to three unplayed tracks.</item>
+    </string-array>
+    <string-array name="challenge_d03">
+        <item>New Horizons</item>
+        <item>Listen to an artist you\'ve never played.</item>
+    </string-array>
+    <string-array name="challenge_d04">
+        <item>Uncharted Territory</item>
+        <item>Listen to an album you\'ve never explored.</item>
+    </string-array>
+    <string-array name="challenge_d05">
+        <item>Rediscovery</item>
+        <item>Listen to a track untouched for 90 days.</item>
+    </string-array>
+    <string-array name="challenge_d06">
+        <item>Lost Satellite</item>
+        <item>Listen to a track untouched for {{days}} days.</item>
+    </string-array>
+    <string-array name="challenge_d07">
+        <item>Forgotten Star</item>
+        <item>Listen to one of your least-played tracks.</item>
+    </string-array>
+    <string-array name="challenge_d08">
+        <item>Fresh Arrival</item>
+        <item>Listen to a track added within the last seven days.</item>
+    </string-array>
+    <string-array name="challenge_d09">
+        <item>Dust Collector</item>
+        <item>Listen to one of your oldest library additions.</item>
+    </string-array>
+    <string-array name="challenge_d10">
+        <item>Hidden Dimension</item>
+        <item>Discover a genre you\'ve never played.</item>
+    </string-array>
+    <string-array name="challenge_d11">
+        <item>Spotlight</item>
+        <item>Listen to {{artist}}.</item>
+    </string-array>
+    <string-array name="challenge_d12">
+        <item>Double Signal</item>
+        <item>Listen to two different tracks by {{artist}}.</item>
+    </string-array>
+    <string-array name="challenge_d13">
+        <item>Artist Orbit</item>
+        <item>Listen to three tracks by the same artist.</item>
+    </string-array>
+    <string-array name="challenge_d14">
+        <item>Explorer</item>
+        <item>Listen to five different artists.</item>
+    </string-array>
+    <string-array name="challenge_d15">
+        <item>Binary Stars</item>
+        <item>Listen to both {{artistA}} and {{artistB}}.</item>
+    </string-array>
+    <string-array name="challenge_d16">
+        <item>Returning Visitor</item>
+        <item>Revisit an artist unheard for 30 days.</item>
+    </string-array>
+    <string-array name="challenge_d17">
+        <item>Beyond the Favorite</item>
+        <item>Listen to an artist outside your lifetime top ten.</item>
+    </string-array>
+    <string-array name="challenge_d18">
+        <item>Alphabetical Orbit</item>
+        <item>Listen to an artist whose name starts with {{letter}}.</item>
+    </string-array>
+    <string-array name="challenge_d19">
+        <item>Different Worlds</item>
+        <item>Listen to three consecutive tracks by different artists.</item>
+    </string-array>
+    <string-array name="challenge_d20">
+        <item>Deep Cut</item>
+        <item>Listen to an unplayed track by {{artist}}.</item>
+    </string-array>
+    <string-array name="challenge_d21">
+        <item>Time Traveler</item>
+        <item>Listen to a song from the 1990s.</item>
+    </string-array>
+    <string-array name="challenge_d22">
+        <item>Time Capsule</item>
+        <item>Listen to music from {{year}}.</item>
+    </string-array>
+    <string-array name="challenge_d23">
+        <item>Decade Jump</item>
+        <item>Listen to music from the {{decade}}.</item>
+    </string-array>
+    <string-array name="challenge_d24">
+        <item>Generations</item>
+        <item>Listen to tracks from three different decades.</item>
+    </string-array>
+    <string-array name="challenge_d25">
+        <item>Ancient Light</item>
+        <item>Listen to one of the oldest releases in your library.</item>
+    </string-array>
+    <string-array name="challenge_d26">
+        <item>Modern Era</item>
+        <item>Listen to one of the newest releases in your library.</item>
+    </string-array>
+    <string-array name="challenge_d27">
+        <item>Before the Millennium</item>
+        <item>Listen to a track released before 2000.</item>
+    </string-array>
+    <string-array name="challenge_d28">
+        <item>New Millennium</item>
+        <item>Listen to a track released in or after 2000.</item>
+    </string-array>
+    <string-array name="challenge_d29">
+        <item>Time Bridge</item>
+        <item>Listen to two tracks released at least 20 years apart.</item>
+    </string-array>
+    <string-array name="challenge_d30">
+        <item>Parallel Years</item>
+        <item>Listen to three different tracks released in {{year}}.</item>
+    </string-array>
+    <string-array name="challenge_d31">
+        <item>Album of the Day</item>
+        <item>Listen to a track from {{album}}.</item>
+    </string-array>
+    <string-array name="challenge_d32">
+        <item>First Chapter</item>
+        <item>Listen to the opening track of {{album}}.</item>
+    </string-array>
+    <string-array name="challenge_d33">
+        <item>Final Chapter</item>
+        <item>Listen to the closing track of {{album}}.</item>
+    </string-array>
+    <string-array name="challenge_d34">
+        <item>Album Sampler</item>
+        <item>Listen to three different albums.</item>
+    </string-array>
+    <string-array name="challenge_d35">
+        <item>Double Feature</item>
+        <item>Listen to two different tracks from {{album}}.</item>
+    </string-array>
+    <string-array name="challenge_d36">
+        <item>Frequency Shift</item>
+        <item>Listen to {{genre}}.</item>
+    </string-array>
+    <string-array name="challenge_d37">
+        <item>Genre Hopper</item>
+        <item>Listen to three different genres.</item>
+    </string-array>
+    <string-array name="challenge_d38">
+        <item>Different Frequency</item>
+        <item>Listen to a genre outside your top three.</item>
+    </string-array>
+    <string-array name="challenge_d39">
+        <item>Genre Fusion</item>
+        <item>Listen to both {{genreA}} and {{genreB}}.</item>
+    </string-array>
+    <string-array name="challenge_d40">
+        <item>Inside Track</item>
+        <item>Listen to track number {{position}} from {{album}}.</item>
+    </string-array>
+    <string-array name="challenge_d41">
+        <item>Morning Light</item>
+        <item>Listen between 06:00 and 09:00.</item>
+    </string-array>
+    <string-array name="challenge_d42">
+        <item>Solar Noon</item>
+        <item>Listen between 12:00 and 14:00.</item>
+    </string-array>
+    <string-array name="challenge_d43">
+        <item>Sunset Session</item>
+        <item>Listen between 18:00 and 21:00.</item>
+    </string-array>
+    <string-array name="challenge_d44">
+        <item>Night Sky</item>
+        <item>Listen between 21:00 and midnight.</item>
+    </string-array>
+    <string-array name="challenge_d45">
+        <item>Short Transmission</item>
+        <item>Listen to a track shorter than two minutes.</item>
+    </string-array>
+    <string-array name="challenge_d46">
+        <item>Long Journey</item>
+        <item>Listen to a track longer than six minutes.</item>
+    </string-array>
+    <string-array name="challenge_d47">
+        <item>Quick Escape</item>
+        <item>Listen for 15 minutes.</item>
+    </string-array>
+    <string-array name="challenge_d48">
+        <item>Half Orbit</item>
+        <item>Listen for 30 minutes.</item>
+    </string-array>
+    <string-array name="challenge_d49">
+        <item>Continuous Flight</item>
+        <item>Listen continuously for 20 minutes.</item>
+    </string-array>
+    <string-array name="challenge_d50">
+        <item>No Skips</item>
+        <item>Complete five consecutive tracks without skipping.</item>
+    </string-array>
+    <string-array name="challenge_d51">
+        <item>Folder Expedition</item>
+        <item>Listen to music from {{folder}}.</item>
+    </string-array>
+    <string-array name="challenge_d52">
+        <item>Playlist Mission</item>
+        <item>Listen to three tracks from {{playlist}}.</item>
+    </string-array>
+    <string-array name="challenge_d53">
+        <item>Favorite Frequency</item>
+        <item>Listen to three different favorite tracks.</item>
+    </string-array>
+    <string-array name="challenge_d54">
+        <item>Outside the Comfort Zone</item>
+        <item>Listen to five tracks outside your favorites.</item>
+    </string-array>
+    <string-array name="challenge_d55">
+        <item>Letter Hunt</item>
+        <item>Listen to a song beginning with {{letter}}.</item>
+    </string-array>
+    <string-array name="challenge_d56">
+        <item>Lossless Light</item>
+        <item>Listen to a lossless track.</item>
+    </string-array>
+    <string-array name="challenge_d57">
+        <item>Signal Format</item>
+        <item>Listen to a track in {{format}}.</item>
+    </string-array>
+    <string-array name="challenge_d58">
+        <item>Song of the Day</item>
+        <item>Listen to {{track}} by {{artist}}.</item>
+    </string-array>
+    <string-array name="challenge_d59">
+        <item>Hidden Favorite</item>
+        <item>Revisit a favorite you haven\'t played for 30 days.</item>
+    </string-array>
+    <string-array name="challenge_d60">
+        <item>Random Encounter</item>
+        <item>Listen to five different tracks using shuffle.</item>
+    </string-array>
+    <string-array name="challenge_w01">
+        <item>Deep Space</item>
+        <item>Discover 20 unplayed tracks.</item>
+    </string-array>
+    <string-array name="challenge_w02">
+        <item>Beyond the Horizon</item>
+        <item>Discover ten previously unplayed artists.</item>
+    </string-array>
+    <string-array name="challenge_w03">
+        <item>New Constellations</item>
+        <item>Explore five previously unplayed albums.</item>
+    </string-array>
+    <string-array name="challenge_w04">
+        <item>Unknown Universe</item>
+        <item>Explore three previously unplayed genres.</item>
+    </string-array>
+    <string-array name="challenge_w05">
+        <item>Dusty Archives</item>
+        <item>Revisit ten tracks untouched for 90 days.</item>
+    </string-array>
+    <string-array name="challenge_w06">
+        <item>Forgotten Galaxy</item>
+        <item>Revisit five artists unheard for 60 days.</item>
+    </string-array>
+    <string-array name="challenge_w07">
+        <item>Fresh Collection</item>
+        <item>Listen to ten recently added tracks.</item>
+    </string-array>
+    <string-array name="challenge_w08">
+        <item>Library Expedition</item>
+        <item>Listen to 100 unique tracks.</item>
+    </string-array>
+    <string-array name="challenge_w09">
+        <item>Hidden Treasures</item>
+        <item>Listen to 15 tracks previously played only once.</item>
+    </string-array>
+    <string-array name="challenge_w10">
+        <item>Beyond the Charts</item>
+        <item>Listen to 30 tracks outside your top 50.</item>
+    </string-array>
+    <string-array name="challenge_w11">
+        <item>Artist of the Week</item>
+        <item>Listen to ten different tracks by {{artist}}.</item>
+    </string-array>
+    <string-array name="challenge_w12">
+        <item>Across the Stars</item>
+        <item>Listen to 30 different artists.</item>
+    </string-array>
+    <string-array name="challenge_w13">
+        <item>Deep Dive</item>
+        <item>Listen to music from three albums by {{artist}}.</item>
+    </string-array>
+    <string-array name="challenge_w14">
+        <item>Shared Universe</item>
+        <item>Listen to five tracks each by {{artistA}} and {{artistB}}.</item>
+    </string-array>
+    <string-array name="challenge_w15">
+        <item>Seven Suns</item>
+        <item>Listen to a different artist each day for seven days.</item>
+    </string-array>
+    <string-array name="challenge_w16">
+        <item>Artist Marathon</item>
+        <item>Spend two hours listening to {{artist}}.</item>
+    </string-array>
+    <string-array name="challenge_w17">
+        <item>Complete Collection</item>
+        <item>Listen to every library track by {{artist}}.</item>
+    </string-array>
+    <string-array name="challenge_w18">
+        <item>Rare Signals</item>
+        <item>Listen to ten artists outside your top 20.</item>
+    </string-array>
+    <string-array name="challenge_w19">
+        <item>Alphabet Explorer</item>
+        <item>Listen to artists beginning with ten different letters.</item>
+    </string-array>
+    <string-array name="challenge_w20">
+        <item>Artist Spectrum</item>
+        <item>Listen to five different artists within {{genre}}.</item>
+    </string-array>
+    <string-array name="challenge_w21">
+        <item>Full Orbit</item>
+        <item>Finish three albums.</item>
+    </string-array>
+    <string-array name="challenge_w22">
+        <item>Complete Journey</item>
+        <item>Finish {{album}} in track order.</item>
+    </string-array>
+    <string-array name="challenge_w23">
+        <item>Album Collector</item>
+        <item>Explore 20 different albums.</item>
+    </string-array>
+    <string-array name="challenge_w24">
+        <item>Opening Credits</item>
+        <item>Listen to the opening tracks of five albums.</item>
+    </string-array>
+    <string-array name="challenge_w25">
+        <item>Closing Credits</item>
+        <item>Listen to the closing tracks of five albums.</item>
+    </string-array>
+    <string-array name="challenge_w26">
+        <item>Album Marathon</item>
+        <item>Finish five albums.</item>
+    </string-array>
+    <string-array name="challenge_w27">
+        <item>Double Orbit</item>
+        <item>Finish two albums by {{artist}}.</item>
+    </string-array>
+    <string-array name="challenge_w28">
+        <item>Untouched Vinyl</item>
+        <item>Finish {{album}}, an album you\'ve never played before.</item>
+    </string-array>
+    <string-array name="challenge_w29">
+        <item>Album Immersion</item>
+        <item>Listen to all of {{album}} without skipping.</item>
+    </string-array>
+    <string-array name="challenge_w30">
+        <item>Parallel Albums</item>
+        <item>Finish one album each from {{genreA}} and {{genreB}}.</item>
+    </string-array>
+    <string-array name="challenge_w31">
+        <item>Genre Voyager</item>
+        <item>Explore seven different genres.</item>
+    </string-array>
+    <string-array name="challenge_w32">
+        <item>Genre Specialist</item>
+        <item>Listen to 25 different tracks from {{genre}}.</item>
+    </string-array>
+    <string-array name="challenge_w33">
+        <item>Alternative Universe</item>
+        <item>Spend two hours outside your most-played genre.</item>
+    </string-array>
+    <string-array name="challenge_w34">
+        <item>Decade Explorer</item>
+        <item>Listen to music from five different decades.</item>
+    </string-array>
+    <string-array name="challenge_w35">
+        <item>Year of the Week</item>
+        <item>Listen to ten different tracks from {{year}}.</item>
+    </string-array>
+    <string-array name="challenge_w36">
+        <item>Retrograde</item>
+        <item>Listen to 20 tracks from the {{decade}}.</item>
+    </string-array>
+    <string-array name="challenge_w37">
+        <item>Musical Timeline</item>
+        <item>Listen to tracks from 15 different release years.</item>
+    </string-array>
+    <string-array name="challenge_w38">
+        <item>Century Crossing</item>
+        <item>Listen to ten tracks released before 2000 and ten from 2000 or later.</item>
+    </string-array>
+    <string-array name="challenge_w39">
+        <item>Time Machine</item>
+        <item>Listen to tracks spanning at least 40 release years.</item>
+    </string-array>
+    <string-array name="challenge_w40">
+        <item>Three Dimensions</item>
+        <item>Explore three genres, three decades and three artists in one day.</item>
+    </string-array>
+    <string-array name="challenge_w41">
+        <item>Marathon</item>
+        <item>Listen for ten hours.</item>
+    </string-array>
+    <string-array name="challenge_w42">
+        <item>Daily Orbit</item>
+        <item>Listen every day for seven days.</item>
+    </string-array>
+    <string-array name="challenge_w43">
+        <item>Consistency</item>
+        <item>Listen for at least 30 minutes on five days.</item>
+    </string-array>
+    <string-array name="challenge_w44">
+        <item>Morning Routine</item>
+        <item>Listen before 09:00 on three days.</item>
+    </string-array>
+    <string-array name="challenge_w45">
+        <item>Evening Ritual</item>
+        <item>Listen after 18:00 on five days.</item>
+    </string-array>
+    <string-array name="challenge_w46">
+        <item>Weekend Escape</item>
+        <item>Listen for three hours across the weekend.</item>
+    </string-array>
+    <string-array name="challenge_w47">
+        <item>Long Distance</item>
+        <item>Listen to ten tracks longer than six minutes.</item>
+    </string-array>
+    <string-array name="challenge_w48">
+        <item>Short Stories</item>
+        <item>Listen to 15 tracks shorter than three minutes.</item>
+    </string-array>
+    <string-array name="challenge_w49">
+        <item>Uninterrupted</item>
+        <item>Complete 25 consecutive tracks without skipping.</item>
+    </string-array>
+    <string-array name="challenge_w50">
+        <item>Deep Listening</item>
+        <item>Complete 50 different tracks from beginning to end.</item>
+    </string-array>
+    <string-array name="challenge_w51">
+        <item>Playlist Explorer</item>
+        <item>Listen to music from five playlists.</item>
+    </string-array>
+    <string-array name="challenge_w52">
+        <item>Playlist Expedition</item>
+        <item>Complete every track in {{playlist}}.</item>
+    </string-array>
+    <string-array name="challenge_w53">
+        <item>Folder Navigator</item>
+        <item>Listen to music from ten different folders.</item>
+    </string-array>
+    <string-array name="challenge_w54">
+        <item>Directory Dive</item>
+        <item>Listen to 20 different tracks from {{folder}}.</item>
+    </string-array>
+    <string-array name="challenge_w55">
+        <item>Favorite Weekend</item>
+        <item>Listen to 25 different favorites.</item>
+    </string-array>
+    <string-array name="challenge_w56">
+        <item>New Favorites</item>
+        <item>Discover and favorite five previously unplayed tracks.</item>
+    </string-array>
+    <string-array name="challenge_w57">
+        <item>Lossless Journey</item>
+        <item>Spend two hours listening to lossless music.</item>
+    </string-array>
+    <string-array name="challenge_w58">
+        <item>Format Explorer</item>
+        <item>Listen to three different audio formats.</item>
+    </string-array>
+    <string-array name="challenge_w59">
+        <item>Personal Best</item>
+        <item>Exceed your previous week\'s unique track count.</item>
+    </string-array>
+    <string-array name="challenge_w60">
+        <item>Balanced Universe</item>
+        <item>Listen to at least ten tracks from each of five artists.</item>
+    </string-array>
+    <string-array name="challenge_a01">
+        <item>Liftoff</item>
+        <item>Play 100 tracks.</item>
+    </string-array>
+    <string-array name="challenge_a02">
+        <item>Escape Velocity</item>
+        <item>Play 500 tracks.</item>
+    </string-array>
+    <string-array name="challenge_a03">
+        <item>Low Orbit</item>
+        <item>Play 1,000 tracks.</item>
+    </string-array>
+    <string-array name="challenge_a04">
+        <item>Interplanetary</item>
+        <item>Play 5,000 tracks.</item>
+    </string-array>
+    <string-array name="challenge_a05">
+        <item>Interstellar</item>
+        <item>Play 10,000 tracks.</item>
+    </string-array>
+    <string-array name="challenge_a06">
+        <item>Galactic</item>
+        <item>Play 25,000 tracks.</item>
+    </string-array>
+    <string-array name="challenge_a07">
+        <item>Cosmic</item>
+        <item>Play 50,000 tracks.</item>
+    </string-array>
+    <string-array name="challenge_a08">
+        <item>Infinity</item>
+        <item>Play 100,000 tracks.</item>
+    </string-array>
+    <string-array name="challenge_a09">
+        <item>Mercury</item>
+        <item>Listen for one hour.</item>
+    </string-array>
+    <string-array name="challenge_a10">
+        <item>Venus</item>
+        <item>Listen for five hours.</item>
+    </string-array>
+    <string-array name="challenge_a11">
+        <item>Earth</item>
+        <item>Listen for ten hours.</item>
+    </string-array>
+    <string-array name="challenge_a12">
+        <item>Mars</item>
+        <item>Listen for 25 hours.</item>
+    </string-array>
+    <string-array name="challenge_a13">
+        <item>Io</item>
+        <item>Listen for 50 hours.</item>
+    </string-array>
+    <string-array name="challenge_a14">
+        <item>Europa</item>
+        <item>Listen for 100 hours.</item>
+    </string-array>
+    <string-array name="challenge_a15">
+        <item>Callisto</item>
+        <item>Listen for 250 hours.</item>
+    </string-array>
+    <string-array name="challenge_a16">
+        <item>Ganymede</item>
+        <item>Listen for 500 hours.</item>
+    </string-array>
+    <string-array name="challenge_a17">
+        <item>Jupiter</item>
+        <item>Listen for 1,000 hours.</item>
+    </string-array>
+    <string-array name="challenge_a18">
+        <item>Saturn</item>
+        <item>Listen for 2,500 hours.</item>
+    </string-array>
+    <string-array name="challenge_a19">
+        <item>Uranus</item>
+        <item>Listen for 5,000 hours.</item>
+    </string-array>
+    <string-array name="challenge_a20">
+        <item>Neptune</item>
+        <item>Listen for 10,000 hours.</item>
+    </string-array>
+    <string-array name="challenge_a21">
+        <item>First Steps</item>
+        <item>Listen to ten unique tracks.</item>
+    </string-array>
+    <string-array name="challenge_a22">
+        <item>Pathfinder</item>
+        <item>Listen to 100 unique tracks.</item>
+    </string-array>
+    <string-array name="challenge_a23">
+        <item>Cartographer</item>
+        <item>Listen to 500 unique tracks.</item>
+    </string-array>
+    <string-array name="challenge_a24">
+        <item>Astronomer</item>
+        <item>Listen to 1,000 unique tracks.</item>
+    </string-array>
+    <string-array name="challenge_a25">
+        <item>Star Mapper</item>
+        <item>Listen to 2,500 unique tracks.</item>
+    </string-array>
+    <string-array name="challenge_a26">
+        <item>Galaxy Mapper</item>
+        <item>Listen to 5,000 unique tracks.</item>
+    </string-array>
+    <string-array name="challenge_a27">
+        <item>Universe Mapper</item>
+        <item>Listen to 10,000 unique tracks.</item>
+    </string-array>
+    <string-array name="challenge_a28">
+        <item>Quarter Moon</item>
+        <item>Explore 25% of your library.</item>
+    </string-array>
+    <string-array name="challenge_a29">
+        <item>Half Moon</item>
+        <item>Explore 50% of your library.</item>
+    </string-array>
+    <string-array name="challenge_a30">
+        <item>Waxing Gibbous</item>
+        <item>Explore 75% of your library.</item>
+    </string-array>
+    <string-array name="challenge_a31">
+        <item>Full Moon</item>
+        <item>Explore 100% of your library.</item>
+    </string-array>
+    <string-array name="challenge_a32">
+        <item>Second Revolution</item>
+        <item>Listen to every library track at least twice.</item>
+    </string-array>
+    <string-array name="challenge_a33">
+        <item>Star Cluster</item>
+        <item>Listen to 25 different artists.</item>
+    </string-array>
+    <string-array name="challenge_a34">
+        <item>Constellation</item>
+        <item>Listen to 100 different artists.</item>
+    </string-array>
+    <string-array name="challenge_a35">
+        <item>Milky Way</item>
+        <item>Listen to 500 different artists.</item>
+    </string-array>
+    <string-array name="challenge_a36">
+        <item>Andromeda</item>
+        <item>Listen to 1,000 different artists.</item>
+    </string-array>
+    <string-array name="challenge_a37">
+        <item>Loyal Satellite</item>
+        <item>Accumulate 100 plays for one artist.</item>
+    </string-array>
+    <string-array name="challenge_a38">
+        <item>Gravitational Pull</item>
+        <item>Spend 100 hours with one artist.</item>
+    </string-array>
+    <string-array name="challenge_a39">
+        <item>Discography</item>
+        <item>Explore every library track by one artist with at least 20 tracks.</item>
+    </string-array>
+    <string-array name="challenge_a40">
+        <item>Vinyl Collector</item>
+        <item>Finish ten different albums.</item>
+    </string-array>
+    <string-array name="challenge_a41">
+        <item>Record Store</item>
+        <item>Finish 50 different albums.</item>
+    </string-array>
+    <string-array name="challenge_a42">
+        <item>Archive Keeper</item>
+        <item>Finish 100 different albums.</item>
+    </string-array>
+    <string-array name="challenge_a43">
+        <item>Spectrum</item>
+        <item>Explore ten genres.</item>
+    </string-array>
+    <string-array name="challenge_a44">
+        <item>Full Spectrum</item>
+        <item>Explore 25 genres.</item>
+    </string-array>
+    <string-array name="challenge_a45">
+        <item>Musical Historian</item>
+        <item>Explore 50 different release years.</item>
+    </string-array>
+    <string-array name="challenge_a46">
+        <item>Across Time</item>
+        <item>Explore seven different decades.</item>
+    </string-array>
+    <string-array name="challenge_a47">
+        <item>First Week</item>
+        <item>Maintain a seven-day listening streak.</item>
+    </string-array>
+    <string-array name="challenge_a48">
+        <item>Lunar Cycle</item>
+        <item>Maintain a 28-day listening streak.</item>
+    </string-array>
+    <string-array name="challenge_a49">
+        <item>Season</item>
+        <item>Maintain a 90-day listening streak.</item>
+    </string-array>
+    <string-array name="challenge_a50">
+        <item>Solar Revolution</item>
+        <item>Maintain a 365-day listening streak.</item>
+    </string-array>
+    <string-array name="challenge_a51">
+        <item>Early Bird</item>
+        <item>Listen before 09:00 on 30 different days.</item>
+    </string-array>
+    <string-array name="challenge_a52">
+        <item>Night Owl</item>
+        <item>Listen after 21:00 on 30 different days.</item>
+    </string-array>
+    <string-array name="challenge_a53">
+        <item>Around the Clock</item>
+        <item>Listen during every hour of the day across your history.</item>
+    </string-array>
+    <string-array name="challenge_a54">
+        <item>Four Seasons</item>
+        <item>Listen during every season of the year.</item>
+    </string-array>
+    <string-array name="challenge_a55">
+        <item>On Repeat</item>
+        <item>Play one track 100 times.</item>
+    </string-array>
+    <string-array name="challenge_a56">
+        <item>Personal Anthem</item>
+        <item>Play one track 500 times.</item>
+    </string-array>
+    <string-array name="challenge_a57">
+        <item>Curator</item>
+        <item>Create ten playlists.</item>
+    </string-array>
+    <string-array name="challenge_a58">
+        <item>Heart of Jupiter</item>
+        <item>Favorite 100 different tracks.</item>
+    </string-array>
+    <string-array name="challenge_a59">
+        <item>Challenge Accepted</item>
+        <item>Complete ten challenges.</item>
+    </string-array>
+    <string-array name="challenge_a60">
+        <item>Master of Jupiter</item>
+        <item>Complete 500 challenges.</item>
+    </string-array>
+</resources>

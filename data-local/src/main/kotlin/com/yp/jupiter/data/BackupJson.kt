@@ -40,7 +40,7 @@ internal fun writeBackup(output: OutputStream, data: BackupData) {
     val json = JsonWriter(OutputStreamWriter(bounded, StandardCharsets.UTF_8).buffered())
     with(json) {
         beginObject()
-        name("jupiter").value(1L)
+        name("jupiter").value(2L)
         val settings = data.settings
         val mix = settings.transitions
         val extras = data.extras
@@ -78,7 +78,8 @@ internal fun writeBackup(output: OutputStream, data: BackupData) {
         data.events.forEach { row ->
             beginArray().value(row.playId).value(row.entryId).value(ids.getValue(row.trackId))
                 .value(row.startedAtMs).value(row.listenedMs).value(row.durationMs)
-                .value(row.qualified).value(row.positionMs).endArray()
+                .value(row.qualified).value(row.positionMs)
+                .value(row.finished).value(row.shuffled).value(row.interrupted).endArray()
         }
         endArray()
         endObject()
@@ -130,7 +131,7 @@ internal fun readBackup(input: InputStream): BackupData {
     return with(reader) {
         beginObject()
         field("jupiter")
-        require(number() == 1L)
+        val version = number(min = 1, max = 2)
         field("settings")
         beginArray()
         val light = nextBoolean()
@@ -175,7 +176,10 @@ internal fun readBackup(input: InputStream): BackupData {
                 val id = text(128)
                 require(id.isNotBlank() && plays.add(id))
                 PlayRow(id, text(128).also { require(it.isNotBlank()) }, number(), number(),
-                    number(max = Long.MAX_VALUE / MAX_ROWS), number(), nextBoolean(), number())
+                    number(max = Long.MAX_VALUE / MAX_ROWS), number(), nextBoolean(), number(),
+                    finished = version >= 2 && nextBoolean(),
+                    shuffled = version >= 2 && nextBoolean(),
+                    interrupted = version == 1L || nextBoolean())
             }
         }
         endObject()

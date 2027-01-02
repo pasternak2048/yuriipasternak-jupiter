@@ -129,7 +129,10 @@ internal fun playlistNameKey(name: String): String? =
         it.isBlank() || it == "улюблені" || it == "favorites"
     }
 
-internal class RoomCollections(private val database: JupiterDatabase) : Collections {
+internal class RoomCollections(
+    private val database: JupiterDatabase,
+    private val challenges: LocalChallenges? = null,
+) : Collections {
     private val dao = database.library()
 
     override val favorites: Flow<List<TrackId>> = dao.favorites()
@@ -152,9 +155,13 @@ internal class RoomCollections(private val database: JupiterDatabase) : Collecti
         .flowOn(Dispatchers.Default)
 
     override suspend fun toggleFavorite(id: TrackId) {
-        database.withTransaction {
-            if (dao.removeFavorite(id.value) == 0) dao.addFavorite(id.value, System.currentTimeMillis())
+        val at = System.currentTimeMillis()
+        val added = database.withTransaction {
+            val add = dao.removeFavorite(id.value) == 0
+            if (add) dao.addFavorite(id.value, at)
+            add
         }
+        if (added) challenges?.liked(id.value, at)
     }
 
     override suspend fun deletePlaylist(playlist: PlaylistId): Boolean =
@@ -173,7 +180,7 @@ internal class RoomCollections(private val database: JupiterDatabase) : Collecti
             if (id == -1L) return@withTransaction false
             dao.insertMembers(tracks.distinct().mapIndexed { i, track -> PlaylistItemRow(id, track.value, i) })
             true
-        }
+        }.also { if (it) challenges?.created() }
     }
 
     override suspend fun replaceTracks(id: PlaylistId, expected: List<TrackId>, tracks: List<TrackId>) =
