@@ -231,8 +231,8 @@ private fun Badge(card: ChallengeCard) {
             drawArc(colors.primary, -90f, 360f * progress.value, false, style = ring)
             val planet = radius * .43f
             val stroke = Stroke(1.5.dp.toPx())
-            when (card.id.first()) {
-                'D' -> {
+            when {
+                card.id.startsWith('D') -> {
                     drawCircle(ink, radius * .31f)
                     repeat(8) { i ->
                         rotate(45f * i) {
@@ -241,7 +241,7 @@ private fun Badge(card: ChallengeCard) {
                         }
                     }
                 }
-                'W' -> {
+                card.id.startsWith('W') || card.id in "A28".."A31" || card.id == "A48" -> {
                     drawCircle(ink, planet * 1.12f)
                     drawCircle(colors.surfaceContainer, planet, center + Offset(planet * .48f, -planet * .35f))
                     drawCircle(ink, 2.dp.toPx(), center + Offset(planet * .84f, -planet * .6f))
