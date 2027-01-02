@@ -5,7 +5,6 @@ import android.content.ClipboardManager
 import android.os.Build
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -28,12 +27,12 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
@@ -45,10 +44,8 @@ import com.yp.jupiter.ui.designsystem.components.PopupBody
 import com.yp.jupiter.ui.designsystem.components.ThemedDialog
 import com.yp.jupiter.ui.designsystem.components.focusOutline
 import com.yp.jupiter.ui.designsystem.icons.JupiterIcons
-import com.yp.jupiter.ui.designsystem.theme.DefaultAccent
 import com.yp.jupiter.ui.designsystem.theme.JupiterSpacing
 import com.yp.jupiter.ui.designsystem.theme.isLight
-import com.yp.jupiter.ui.designsystem.theme.jupiterColors
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -175,24 +172,37 @@ private fun Notices(close: () -> Unit) {
 
 @Composable
 private fun Planet(edge: Dp, tap: () -> Unit) {
-    val light = MaterialTheme.colorScheme.isLight
-    val colors = remember(light) { jupiterColors(dark = !light, accent = DefaultAccent) }
-    val tilt = remember { Animatable(-36f) }
+    val tilt = remember { Animatable(-16f) }
     var replay by remember { mutableIntStateOf(0) }
     LaunchedEffect(replay) {
-        tilt.snapTo(-36f)
-        tilt.animateTo(-20f, tween(720))
+        tilt.snapTo(-16f)
+        tilt.animateTo(0f, tween(720))
     }
-    Canvas(
-        Modifier.size(edge).clip(CircleShape).semantics { contentDescription = "Jupiter" }.clickable(
+    val tint = if (MaterialTheme.colorScheme.isLight) MaterialTheme.colorScheme.onBackground else Color.White
+    Box(
+        modifier = Modifier.size(edge).clip(CircleShape).clickable(
+            // The moons provide tap feedback without flashing over the planet.
+            interactionSource = null,
+            indication = null,
             role = Role.Button,
             onClickLabel = stringResource(R.string.replay_planet_animation),
         ) {
             replay++
             tap()
-        }
+        },
     ) {
-        drawJupiter(colors, tilt.value)
+        Icon(
+            painter = painterResource(R.drawable.jupiter_eclipse_planet),
+            contentDescription = "Jupiter",
+            tint = tint,
+            modifier = Modifier.matchParentSize(),
+        )
+        Icon(
+            painter = painterResource(R.drawable.jupiter_eclipse_moons),
+            contentDescription = null,
+            tint = tint,
+            modifier = Modifier.matchParentSize().graphicsLayer { rotationZ = tilt.value },
+        )
     }
 }
 
@@ -206,7 +216,7 @@ internal fun DrawScope.drawJupiter(colors: ColorScheme, orbitTilt: Float? = null
                 size = Size(3.14f * r, 1.35f * r),
                 alpha = if (front) 1f else .55f, style = Stroke(.043f * r))
             if (front) {
-                // Match the launcher vector and Orbit covers, including moon diameter ratios.
+                // Legacy Orbit artwork for the appearance preview.
                 val scale = r / 19.71f
                 val moon = 1.7f * scale
                 drawCircle(colors.primary, moon, center + Offset(25.8f, -7.4f) * scale)

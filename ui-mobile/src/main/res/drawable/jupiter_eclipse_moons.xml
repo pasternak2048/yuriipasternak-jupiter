@@ -1,0 +1,13 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="100dp" android:height="100dp"
+    android:viewportWidth="100" android:viewportHeight="100">
+    <!-- Softened Eclipse B. All negative space must stay transparent for themed icons. -->
+    <group android:translateX="50" android:translateY="50">
+        <!-- Layout D at radius 40.375: Ganymede -37°, Europa 165°, Io 145°, Callisto 123°. -->
+        <path android:fillColor="#FFFFFF"
+            android:pathData="M27.79491,-24.29828a4.45,4.45 0,1 1,8.9 0a4.45,4.45 0,1 1,-8.9 0Z
+                M-41.62476,10.44982a2.6255,2.6255 0,1 1,5.251 0a2.6255,2.6255 0,1 1,-5.251 0Z
+                M-36.14376,23.15815a3.0705,3.0705 0,1 1,6.141 0a3.0705,3.0705 0,1 1,-6.141 0Z
+                M-26.0838,33.86132a4.094,4.094 0,1 1,8.188 0a4.094,4.094 0,1 1,-8.188 0Z" />
+    </group>
+</vector>

@@ -1427,10 +1427,51 @@ class MobileFlowTest {
     }
 
     @Test
+    fun aboutReplayMovesOnlyMoons() {
+        start()
+        action(R.string.settings).performClick()
+        text(R.string.about).performScrollTo().performClick()
+        val planet = compose.onNodeWithContentDescription("Jupiter").assertIsDisplayed()
+        compose.waitForIdle()
+        compose.mainClock.autoAdvance = false
+        try {
+            fun frame() = planet.captureToImage().asAndroidBitmap()
+            val resting = frame()
+            planet.performClick()
+            compose.mainClock.advanceTimeBy(144)
+            val moving = frame()
+            val edge = resting.width
+            var changed = 0
+            for (y in 0 until edge) for (x in 0 until edge) {
+                if (resting.getPixel(x, y) == moving.getPixel(x, y)) continue
+                val dx = x - edge / 2
+                val dy = y - edge / 2
+                check(dx * dx + dy * dy > edge * edge * 0.33f * 0.33f) { "Planet moved at ($x, $y)" }
+                changed++
+            }
+            check(changed > 0) { "Moons did not move" }
+            compose.mainClock.advanceTimeBy(800)
+            check(resting.sameAs(frame())) { "Moons did not return to their launcher positions" }
+        } finally {
+            compose.mainClock.autoAdvance = true
+        }
+    }
+
+    @Test
     fun aboutShowsAuthorAndReturnsToSettings() {
         start()
         action(R.string.settings).performClick()
         text(R.string.about).performScrollTo().performClick()
+        val planet = compose.onNodeWithContentDescription("Jupiter").assertIsDisplayed()
+        val args = InstrumentationRegistry.getArguments()
+        if (args.getString("screenshots") == "true") {
+            args.getString("additionalTestOutputDir")?.let { dir ->
+                val icon = planet.captureToImage().asAndroidBitmap()
+                java.io.File(dir, "about-icon.png").outputStream().use {
+                    check(icon.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it))
+                }
+            }
+        }
         compose.onNodeWithText("Yurii Pasternak").performScrollTo().assertIsDisplayed()
         text(R.string.about_github).performScrollTo().assertIsDisplayed()
         text(R.string.about_news).performScrollTo().assertIsDisplayed()

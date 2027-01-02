@@ -1,0 +1,30 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="100dp" android:height="100dp"
+    android:viewportWidth="100" android:viewportHeight="100">
+    <!-- Softened Eclipse B. All negative space must stay transparent for themed icons. -->
+    <group android:translateX="50" android:translateY="50">
+        <group android:rotation="-16">
+            <group>
+                <!-- Opposite winding leaves the eye clear underneath the white rim. -->
+                <clip-path android:pathData="M-31,0a31,31 0,1 1,62 0a31,31 0,1 1,-62 0Z
+                    M-5,8a12,9.2 0,1 0,24 0a12,9.2 0,1 0,-24 0Z" />
+                <path android:fillColor="#FFFFFF" android:fillType="evenOdd"
+                    android:pathData="M-40,-40H40V40H-40Z
+                        M-24.306 -19.241 A24.535 4.26 0 1 0 24.306 -19.241 L29.167 -23.089 L32.051 -18.884 L26.709 -15.737 A26.848 4.662 0 1 1 -26.709 -15.737 L-32.051 -18.884 L-29.167 -23.089Z
+                        M-30.993 0.637 A30.994 5.382 0 0 0 30.993 0.637 L37.192 0.764 L36.522 7.068 L30.435 5.89 A30.453 5.288 0 0 1 -30.435 5.89 L-36.522 7.068 L-37.192 0.764Z
+                        M-26.589 15.939 A26.732 4.642 0 0 0 26.589 15.939 L31.907 19.127 L27.99 24.503 L23.325 20.419 A23.593 4.097 0 0 1 -23.325 20.419 L-27.99 24.503 L-31.907 19.127Z" />
+            </group>
+            <group android:translateX="7" android:translateY="8" android:scaleX="0.84" android:scaleY="0.84">
+                <path android:fillColor="#FFFFFF" android:fillType="evenOdd"
+                    android:pathData="M-17.686,0a17.686,14.348 0,1 1,35.372 0a17.686,14.348 0,1 1,-35.372 0Z
+                        M-13.4,0a13.4,10.3 0,1 1,26.8 0a13.4,10.3 0,1 1,-26.8 0Z" />
+                <group android:rotation="16">
+                    <group android:translateX="-0.5" android:scaleX="0.49" android:scaleY="0.49">
+                        <path android:fillColor="#FFFFFF"
+                            android:pathData="M-7.6 -8.9 Q-7.6 -13.4 -3.7 -11.1 L11.7 -2.2 Q15.6 0 11.7 2.2 L-3.7 11.1 Q-7.6 13.4 -7.6 8.9Z" />
+                    </group>
+                </group>
+            </group>
+        </group>
+    </group>
+</vector>

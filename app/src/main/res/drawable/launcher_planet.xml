@@ -1,36 +1,4 @@
-<vector xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:aapt="http://schemas.android.com/aapt"
-    android:width="108dp" android:height="108dp"
-    android:viewportWidth="108" android:viewportHeight="108">
-    <!-- About planet in the default dark theme, scaled to the adaptive icon safe zone. -->
-    <group android:rotation="-20" android:pivotX="54" android:pivotY="54">
-        <path android:strokeColor="#FFFFFF" android:strokeAlpha="0.55" android:strokeWidth="0.85"
-            android:pathData="M23,54a31,13.3 0,0 1,62 0" />
-    </group>
-    <group android:pivotX="54" android:pivotY="54" android:scaleX="0.73" android:scaleY="0.73">
-        <path android:fillColor="#17FFFFFF" android:pathData="M21.06,54a32.94,32.94 0,1 0,65.88 0a32.94,32.94 0,1 0,-65.88 0" />
-        <group android:rotation="-14" android:pivotX="54" android:pivotY="54">
-            <clip-path android:pathData="M27,54a27,27 0,1 0,54 0a27,27 0,1 0,-54 0" />
-            <path android:fillColor="#FFFFFF" android:pathData="M27,27h54v54h-54Z" />
-            <path android:fillColor="#700B0C0E"
-                android:pathData="M27,32.94h54v3.51h-54Z M27,41.31h54v6.75h-54Z M27,56.43h54v3.24h-54Z M27,62.64h54v7.56h-54Z M27,73.71h54v1.62h-54Z" />
-            <path android:fillColor="#FFFFFF" android:pathData="M54.54,64.8a8.64,4.86 0,1 0,17.28 0a8.64,4.86 0,1 0,-17.28 0" />
-            <path android:fillColor="#101410" android:pathData="M56.97,64.8a6.21,2.97 0,1 0,12.42 0a6.21,2.97 0,1 0,-12.42 0" />
-            <path android:pathData="M27,27h54v54h-54Z">
-                <aapt:attr name="android:fillColor">
-                    <gradient android:type="radial" android:centerX="41.85" android:centerY="41.85"
-                        android:gradientRadius="44.55" android:startColor="#000B0C0E" android:endColor="#8C0B0C0E" />
-                </aapt:attr>
-            </path>
-        </group>
-    </group>
-    <group android:rotation="-20" android:pivotX="54" android:pivotY="54">
-        <path android:strokeColor="#FFFFFF" android:strokeAlpha="1" android:strokeWidth="0.85"
-            android:pathData="M85,54a31,13.3 0,0 1,-62 0" />
-        <!-- Europa, Io, Callisto and Ganymede. -->
-        <path android:fillColor="#FFFFFF" android:pathData="M24.901,59.621a1.003,1.003 0,1 0,2.006 0a1.003,1.003 0,1 0,-2.006 0" />
-        <path android:fillColor="#D6D6D6" android:pathData="M28.069,62.004a1.173,1.173 0,1 0,2.346 0a1.173,1.173 0,1 0,-2.346 0" />
-        <path android:fillColor="#A6A6A6" android:pathData="M32.098,64.038a1.564,1.564 0,1 0,3.128 0a1.564,1.564 0,1 0,-3.128 0" />
-        <path android:fillColor="#FFFFFF" android:pathData="M78.1,46.6a1.7,1.7 0,1 0,3.4 0a1.7,1.7 0,1 0,-3.4 0" />
-    </group>
-</vector>
+<!-- The visible adaptive icon spans 72 of the layer's 108 dp. -->
+<inset xmlns:android="http://schemas.android.com/apk/res/android"
+    android:drawable="@drawable/jupiter_eclipse"
+    android:inset="16.666667%" />
