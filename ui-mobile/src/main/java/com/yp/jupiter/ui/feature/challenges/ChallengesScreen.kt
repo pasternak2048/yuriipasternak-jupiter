@@ -217,8 +217,44 @@ private fun ChallengeRow(card: ChallengeCard, history: Boolean) {
     }
 }
 
+private enum class Emblem { Sun, Moon, Planet }
+
+private fun celestialEmblem(id: String) = when (id) {
+    "D41", "D42", "D43", "W15", "W44", "A50", "A51" -> Emblem.Sun
+    "D44", "W45", in "A13".."A16", in "A28".."A31", "A48", "A52" -> Emblem.Moon
+    "D06", "D13", "D18", "D19", "D48", "W21", "W27", "W42", "W60",
+    "A03", "A04", in "A09".."A12", in "A17".."A20", "A32", "A37", "A38" -> Emblem.Planet
+    else -> null
+}
+
+private fun challengeIcon(id: String) = with(JupiterIcons) {
+    when (id) {
+        "D03", "D46", "D47", "D49", "W22", "W46", "W47", "A01", "A02", "A21" -> Rocket
+        "D15", "W03", "W12", "W14", "W40", in "A05".."A07", in "A23".."A27",
+        in "A33".."A36" -> Constellation
+        "D50", "W49", "A08" -> Infinity
+        "D05", "D09", "D16", in "D21".."D30", "W05", "W06", in "W34".."W39",
+        "A45", "A46" -> History
+        "D45", "W41", "W43", "W48", "W50", "A47", "A49", "A53", "A54" -> Clock
+        "D11", "D14", "D20", "W02", "W11", "W13", "W16", "W17", "W19" -> UserRound
+        "D02", "D12", in "D36".."D39", "D56", "D57", "W18", "W20", in "W31".."W33",
+        "W57", "W58", "A43", "A44" -> Spectrum
+        in "D31".."D35", "D40", in "W23".."W26", in "W28".."W30", in "A39".."A42" -> Disc
+        "D51", "W53", "W54" -> Folder
+        "D52", "W51", "W52", "A57" -> ListIcon
+        "D53", "D59", "W55", "W56", "A58" -> Heart
+        "D04", "D10", "D17", "D54", "D55", "W08", "W09", "W10", "A22" -> Search
+        "D58", "A56" -> Music
+        "D60" -> Shuffle
+        "A55" -> Repeat
+        "W59", "A59", "A60" -> Trophy
+        else -> Starlight
+    }
+}
+
 @Composable
 private fun Badge(card: ChallengeCard) {
+    val emblem = celestialEmblem(card.id)
     val colors = MaterialTheme.colorScheme
     val fraction = if (card.completed) 1f else (card.progress.toFloat() / card.target.coerceAtLeast(1)).coerceIn(0f, 1f)
     val progress = animateFloatAsState(fraction, tween(JupiterMotion.content), label = "Challenge progress")
@@ -231,8 +267,9 @@ private fun Badge(card: ChallengeCard) {
             drawArc(colors.primary, -90f, 360f * progress.value, false, style = ring)
             val planet = radius * .43f
             val stroke = Stroke(1.5.dp.toPx())
-            when {
-                card.id.startsWith('D') -> {
+            when (emblem) {
+                null -> Unit
+                Emblem.Sun -> {
                     drawCircle(ink, radius * .31f)
                     repeat(8) { i ->
                         rotate(45f * i) {
@@ -241,12 +278,12 @@ private fun Badge(card: ChallengeCard) {
                         }
                     }
                 }
-                card.id.startsWith('W') || card.id in "A28".."A31" || card.id == "A48" -> {
+                Emblem.Moon -> {
                     drawCircle(ink, planet * 1.12f)
                     drawCircle(colors.surfaceContainer, planet, center + Offset(planet * .48f, -planet * .35f))
                     drawCircle(ink, 2.dp.toPx(), center + Offset(planet * .84f, -planet * .6f))
                 }
-                else -> rotate(-25f) {
+                Emblem.Planet -> rotate(-25f) {
                     val orbit = Size(planet * 3.3f, planet * .64f)
                     val origin = center - Offset(orbit.width / 2, orbit.height / 2)
                     drawArc(ink, 180f, 180f, false, origin, orbit, style = stroke)
@@ -257,6 +294,7 @@ private fun Badge(card: ChallengeCard) {
                 }
             }
         }
+        if (emblem == null) Icon(challengeIcon(card.id), null, Modifier.size(24.dp), tint = ink)
         if (card.completed) {
             Icon(JupiterIcons.Check, null, Modifier.align(Alignment.BottomEnd).size(18.dp)
                 .background(colors.primaryContainer, androidx.compose.foundation.shape.CircleShape).padding(2.dp),

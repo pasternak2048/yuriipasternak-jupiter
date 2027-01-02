@@ -13,6 +13,12 @@ import androidx.compose.ui.unit.dp
  * as equivalent paths. The license ships in assets/licenses/lucide-0.456.0.txt.
  */
 internal object JupiterIcons {
+    val Starlight by icon("starlight", "M10 3Q11 12 19 13Q11 14 10 22Q9 14 1 13Q9 12 10 3Z", "M19 2v6M16 5h6")
+    val Constellation by icon("constellation", "M5 15l4-8 6 5 4-7M15 12l3 7",
+        circle(5, 15, 2), circle(9, 7, 2), circle(15, 12, 2), circle(19, 5, 2), circle(18, 19, 2))
+    val Rocket by icon("rocket", "M7 13Q10 3 21 3Q21 14 11 17Z", circle(15, 9, 2),
+        "M9 9H6L2 13h5M15 15v3l-4 4v-5M7 17l-4 4")
+    val Infinity by icon("infinity", "M12 12C8 5 2 5 2 12S8 19 12 12S22 5 22 12S16 19 12 12Z")
     val FileInput by icon("file-input", "M4 22h14a2 2 0 0 0 2-2V7l-5-5H6a2 2 0 0 0-2 2v4",
         "M14 2v4a2 2 0 0 0 2 2h4", "M2 15h10", "m9 18 3-3-3-3")
     val FileOutput by icon("file-output", "M14 2v4a2 2 0 0 0 2 2h4", "M4 7V4a2 2 0 0 1 2-2 2 2 0 0 0-2 2",
