@@ -1,6 +1,6 @@
 # Jupiter Challenges
 
-**Status** — Implemented locally. Open the trophy on For You or Listening statistics, then enable Music challenges. The [catalog of 180 objectives](challenge-catalog.md) is available in English and Ukrainian.
+Available since **v0.6.0**. Open the trophy on For You or Listening statistics, then enable Listening challenges. All [180 objectives](challenge-catalog.md) are available in English and Ukrainian in the app.
 
 ## Product scope
 

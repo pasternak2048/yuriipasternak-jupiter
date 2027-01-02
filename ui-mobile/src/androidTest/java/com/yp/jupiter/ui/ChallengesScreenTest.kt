@@ -1,6 +1,7 @@
 package com.yp.jupiter.ui
 
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -29,13 +30,25 @@ class ChallengesScreenTest {
     private fun action(id: Int) = compose.onNodeWithContentDescription(label(id))
     private fun back() = compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
 
+    private fun capture(name: String) {
+        if (InstrumentationRegistry.getArguments().getString("screenshots") != "true") return
+        compose.waitForIdle()
+        Thread.sleep(850)
+        val image = compose.onRoot().captureToImage().asAndroidBitmap()
+        java.io.File(compose.activity.filesDir, "$name.png").outputStream().use {
+            image.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it)
+        }
+    }
+
     @Test fun enableBrowseRestoreAndDisableFromStatistics() {
         InstrumentationRegistry.getArguments().getString("expectedOrientation")?.let {
             assertEquals(it.toInt(), compose.activity.resources.configuration.orientation)
         }
         fixture.folders.value = listOf(ScanRoot(ScanRootId("test"), "Music", true))
+        val artists = listOf("Vela North", "Lumen Field", "Arden Vale", "Iris Lake", "North Atlas")
+        val albums = listOf("Distant Light", "Quiet Hours", "Low Tide")
         fixture.tracks.value = (1L..30L).map {
-            Track(TrackId(it), "Track $it", "Artist ${it % 5}", "Album ${it % 3}",
+            Track(TrackId(it), "Meridian $it", artists[it.toInt() % 5], albums[it.toInt() % 3],
                 "Ambient", "Music", 180_000, 1, 0, year = 1990 + it.toInt())
         }
         val restoration = StateRestorationTester(compose)
@@ -56,9 +69,12 @@ class ChallengesScreenTest {
         assertEquals(assigned, fixture.model.challenges.board.value!!.daily.map { it.id })
         text(R.string.challenges_daily).assertIsSelected()
         text(R.string.challenges_days).assertIsDisplayed()
+        capture("challenges")
         text(R.string.challenges_weekly).performClick().assertIsSelected()
         text(R.string.challenges_weeks).assertIsDisplayed()
+        capture("weekly")
         text(R.string.challenges_lifetime).performClick()
+        capture("achievements")
         restoration.emulateSavedInstanceStateRestore()
         text(R.string.challenges_lifetime).assertIsSelected()
         text(R.string.challenges_unlocked).assertIsDisplayed()

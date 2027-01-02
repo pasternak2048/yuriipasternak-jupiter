@@ -17,6 +17,7 @@
   <a href="#your-library">Library</a> &nbsp;·&nbsp;
   <a href="#home-screen-widgets">Widgets</a> &nbsp;·&nbsp;
   <a href="#listening-statistics">Statistics</a> &nbsp;·&nbsp;
+  <a href="#jupiter-challenges">Challenges</a> &nbsp;·&nbsp;
   <a href="#backup-and-restore">Backup</a> &nbsp;·&nbsp;
   <a href="#lyrics-and-tags">Lyrics &amp; tags</a> &nbsp;·&nbsp;
   <a href="#sound">Sound</a> &nbsp;·&nbsp;
@@ -105,6 +106,30 @@ A play counts after **30 seconds or half the track**, whichever comes first. Rep
   <a href="docs/screenshots/statistics-landscape.png"><img src="docs/screenshots/statistics-landscape.png" width="48%" alt="Weekly activity and comparison in landscape"></a>
 </p>
 
+### Jupiter Challenges
+
+Looking for something to play? Tap the trophy on **For You** or **Listening statistics** and enable **Listening challenges**. Jupiter picks goals from your own library. As you add music, new artists, albums, genres and years become eligible for future draws.
+
+<p align="center">
+  <a href="docs/screenshots/challenges.png"><img src="docs/screenshots/challenges.png" width="30%" alt="Daily challenges and progress rings"></a>
+  <a href="docs/screenshots/weekly.png"><img src="docs/screenshots/weekly.png" width="30%" alt="Weekly goals and streak"></a>
+  <a href="docs/screenshots/achievements.png"><img src="docs/screenshots/achievements.png" width="30%" alt="Lifetime achievements and unlocked badges"></a>
+</p>
+
+| Collection | How it works | Try this |
+| --- | --- | --- |
+| Daily | Up to three goals each day from 60 templates | **First Contact** · Listen to a track you’ve never played. |
+| Weekly | Up to three goals each week from 60 templates | **Artist Marathon** · Spend two hours with a featured artist. |
+| Lifetime | All 60 milestones progress together | **Full Moon** · Listen to every track in your library. |
+
+Complete one goal to keep that day’s or week’s streak going. Tap the history icon to revisit completed challenges. Everything runs offline, and participation is optional.
+
+<p align="center">
+  <a href="docs/screenshots/challenges-landscape.png"><img src="docs/screenshots/challenges-landscape.png" width="80%" alt="Challenges in landscape with the streak summary beside daily goals"></a>
+</p>
+
+[Browse all 180 challenges](docs/challenge-catalog.md) · [How progress and streaks work](docs/challenges.md)
+
 ### Smart playlists
 
 Open **Collection** for four playlists that update as you scan and listen.
@@ -156,6 +181,8 @@ Open **Settings → Library maintenance** to compare possible duplicates or find
 **Upgrading from an earlier version?** Rescan once to check existing tracks for year and title tags. Tracks without a year sort last in either direction.
 
 ## Backup and restore
+
+Jupiter reads both v1 and v2 backups. New v2 backups include additional listening details. Challenge assignments, streaks and awards stay on the device.
 
 1. Open **Settings → Backup & restore → Create backup**. Choose a private location for the **unencrypted JSON file**.
 2. On the destination device or edition, copy your music separately and scan it first.
@@ -265,7 +292,7 @@ Jupiter uses Kotlin, Jetpack Compose, Media3, Room, Hilt, coroutines and Flow. T
 
 ### Mobile UI
 
-The [mobile UI packages](docs/architecture.md#mobile-ui-packages) share typography, spacing, motion and controls across portrait and landscape. Seven feature ViewModels share a single library snapshot and artwork cache. Search restores the query and rebuilds matches from the current catalog. Playback stays in the media service.
+The [mobile UI packages](docs/architecture.md#mobile-ui-packages) share typography, spacing, motion and controls across portrait and landscape. Eight feature ViewModels share a single library snapshot and artwork cache. Search restores the query and rebuilds matches from the current catalog. Playback stays in the media service.
 
 Open [ComponentPreviews.kt](ui-mobile/src/debug/java/com/yp/jupiter/ui/designsystem/ComponentPreviews.kt) in Android Studio with the debug variant selected to preview dark, large-text Ukrainian and wide layouts.
 
